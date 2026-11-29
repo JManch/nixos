@@ -271,7 +271,7 @@ in
 
       windowRules = {
         # https://github.com/hyprwm/Hyprland/issues/6543
-        fix-xwayland-drags = {
+        "fix-xwayland-drags" = {
           match = {
             xwayland = true;
             class = "";
@@ -283,17 +283,24 @@ in
           no_focus = true;
         };
 
-        no-gaps-when-only = mkIf cfg.noGapsWhenOnly {
+        "no-gaps-when-only" = mkIf cfg.noGapsWhenOnly {
           match.workspace = "w[tv1]s[false]";
           match.float = false;
           border_size = 0;
           rounding = 0;
         };
 
-        single-window-hide-border = mkIf (!cfg.noGapsWhenOnly) {
+        "single-window-hide-border" = mkIf (!cfg.noGapsWhenOnly) {
           match.float = false;
           match.workspace = "w[t1]s[false]";
           border_size = 0;
+        };
+
+        "hyprland-file-picker" = {
+          match.class = "hyprland-file-picker";
+          float = true;
+          size = "monitor_w*0.6 monitor_h*0.6";
+          center = true;
         };
       };
 

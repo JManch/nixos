@@ -68,9 +68,7 @@ let
 
         nh os ${
           if (cmd == "diff") then "build" else cmd
-        } "$flake" --keep-going --hostname ${hostname} --out-link ~/result-${hostname} --diff always ${
-          optionalString (cmd != "diff" && cmd != "build") "--show-activation-logs "
-        }"$@"
+        } "$flake" --keep-going --hostname ${hostname} --out-link ~/result-${hostname} --diff always "$@"
       '';
     }
   ) rebuildCmds;

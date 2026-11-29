@@ -1,8 +1,8 @@
 diff --git a/include/bar.hpp b/include/bar.hpp
-index 2dc51379..f040ff9c 100644
+index 316d127..503aea1 100644
 --- a/include/bar.hpp
 +++ b/include/bar.hpp
-@@ -74,6 +74,8 @@ class Bar : public sigc::trackable {
+@@ -94,6 +94,8 @@ class Bar : public sigc::trackable {
    void show();
    void hide();
    void handleSignal(int);
@@ -11,19 +11,19 @@ index 2dc51379..f040ff9c 100644
    util::KillSignalAction getOnSigusr1Action();
    util::KillSignalAction getOnSigusr2Action();
  
-@@ -97,6 +99,7 @@ class Bar : public sigc::trackable {
+@@ -123,6 +125,7 @@ class Bar : public sigc::trackable {
   private:
-   void onMap(GdkEventAny*);
+   void onMap();
    auto setupWidgets() -> void;
 +  auto createModules() -> void;
    void getModules(const Factory&, const std::string&, waybar::Group*);
    void setupAltFormatKeyForModule(const std::string& module_name);
    void setupAltFormatKeyForModuleList(const char* module_list_name);
 diff --git a/include/client.hpp b/include/client.hpp
-index 7971c132..54021dc4 100644
+index 984e362..5105479 100644
 --- a/include/client.hpp
 +++ b/include/client.hpp
-@@ -21,6 +21,8 @@ class Client {
+@@ -24,6 +24,8 @@ class Client {
    static Client* inst();
    int main(int argc, char* argv[]);
    void reset();
@@ -32,7 +32,7 @@ index 7971c132..54021dc4 100644
  
    Glib::RefPtr<Gtk::Application> gtk_app;
    Glib::RefPtr<Gdk::Display> gdk_display;
-@@ -60,6 +62,8 @@ class Client {
+@@ -66,6 +68,8 @@ class Client {
    std::list<struct waybar_output> outputs_;
    std::unique_ptr<CssReloadHelper> m_cssReloadHelper;
    std::string m_cssFile;
@@ -42,7 +42,7 @@ index 7971c132..54021dc4 100644
    sigc::connection monitor_removed_connection_;
    std::list<waybar_output*> pending_outputs_;
 diff --git a/include/util/kill_signal.hpp b/include/util/kill_signal.hpp
-index 221c554a..7a1e2811 100644
+index 221c554..7a1e281 100644
 --- a/include/util/kill_signal.hpp
 +++ b/include/util/kill_signal.hpp
 @@ -9,6 +9,7 @@ namespace waybar::util {
@@ -62,7 +62,7 @@ index 221c554a..7a1e2811 100644
      {"HIDE", KillSignalAction::HIDE},
      {"NOOP", KillSignalAction::NOOP}};
 diff --git a/man/waybar.5.scd.in b/man/waybar.5.scd.in
-index ff2af1bc..353ec3a6 100644
+index 594e886..e82cf9b 100644
 --- a/man/waybar.5.scd.in
 +++ b/man/waybar.5.scd.in
 @@ -159,15 +159,16 @@ The visual display elements for waybar use a CSS stylesheet. Waybar supports *st
@@ -83,13 +83,13 @@ index ff2af1bc..353ec3a6 100644
 +	Default value: *reload*. ++
 +	*soft-reload* re-reads the config and stylesheet and rebuilds the modules inside the existing windows, instead of recreating the bars -- and with them their layer surfaces -- as *reload* does. Window-level options (*position*, *height*, *width*, *layer*, *margin*, *mode*, *output*) still need a full *reload*.
  
- # MODULE FORMAT
- 
+ *blur* ++
+ 	typeof: bool ++
 diff --git a/src/bar.cpp b/src/bar.cpp
-index d84aafed..0ae74dbe 100644
+index e15df37..8025a00 100644
 --- a/src/bar.cpp
 +++ b/src/bar.cpp
-@@ -649,6 +649,12 @@ auto waybar::Bar::setupWidgets() -> void {
+@@ -817,6 +817,12 @@ auto waybar::Bar::setupWidgets() -> void {
    }
    box_.pack_end(right_, expand_right, expand_right);
  
@@ -102,7 +102,7 @@ index d84aafed..0ae74dbe 100644
    // Convert to button code for every module that is used.
    setupAltFormatKeyForModuleList("modules-left");
    setupAltFormatKeyForModuleList("modules-right");
-@@ -677,6 +683,37 @@ auto waybar::Bar::setupWidgets() -> void {
+@@ -845,6 +851,50 @@ auto waybar::Bar::setupWidgets() -> void {
    }
  }
  
@@ -135,16 +135,29 @@ index d84aafed..0ae74dbe 100644
 +
 +  createModules();
 +  window.show_all();
++
++  /* Module dispatchers are created pending and drop every emit() until dispatchPending() runs
++   * once, which the constructor does from an idle callback. Do the same for the new modules,
++   * otherwise they never update and the bar is left empty. */
++  Glib::signal_idle().connect(sigc::track_obj(
++                                  [this] {
++                                    for (auto const& module : modules_all_) {
++                                      module->dp.dispatchPending();
++                                    }
++                                    return false;
++                                  },
++                                  *this),
++                              Glib::PRIORITY_DEFAULT);
 +}
 +
  void waybar::Bar::onConfigure(GdkEventConfigure* ev) {
    /*
     * GTK wants new size for the window.
 diff --git a/src/client.cpp b/src/client.cpp
-index d09de5bd..68da5462 100644
+index a090f06..a911357 100644
 --- a/src/client.cpp
 +++ b/src/client.cpp
-@@ -351,6 +351,7 @@ int waybar::Client::main(int argc, char* argv[]) {
+@@ -372,6 +372,7 @@ int waybar::Client::main(int argc, char* argv[]) {
      throw std::runtime_error("Bar need to run under Wayland");
    }
    wl_display = gdk_wayland_display_get_wl_display(gdk_display->gobj());
@@ -152,7 +165,7 @@ index d09de5bd..68da5462 100644
    config.load(config_opt);
    if (!portal) {
      try {
-@@ -394,6 +395,41 @@ int waybar::Client::main(int argc, char* argv[]) {
+@@ -415,6 +416,41 @@ int waybar::Client::main(int argc, char* argv[]) {
    return 0;
  }
  
@@ -195,10 +208,10 @@ index d09de5bd..68da5462 100644
    gtk_app->quit();
    // delete signal handler for css changes
 diff --git a/src/main.cpp b/src/main.cpp
-index 5e070b5a..551afbf0 100644
+index 730a38a..247b003 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
-@@ -120,6 +120,11 @@ void handleUserSignal(int signal, bool& reload) {
+@@ -130,6 +130,11 @@ void handleUserSignal(int signal, bool& reload) {
          reload = true;
          waybar::Client::inst()->reset();
          return;

@@ -1,0 +1,102 @@
+diff --git a/README.md b/README.md
+index d4e8319..5ce5640 100644
+--- a/README.md
++++ b/README.md
+@@ -272,6 +272,8 @@ sudo apt-get install python3 p7zip-full python3-pil python3-psutil python3-slugi
+         'Rmk2': ("reMarkable 2", (1404, 1872), Palette16, 1.0),
+         'RmkPP': ("reMarkable Paper Pro", (1620, 2160), Palette16, 1.0),
+         'RmkPPMove': ("reMarkable Paper Pro Move", (954, 1696), Palette16, 1.0),
++        'SNManta': ("Supernote Manta", (1920, 2560), Palette16, 1.0),
++        'SNNomad': ("Supernote Nomad", (1404, 1872), Palette16, 1.0),
+         'OTHER': ("Other", (0, 0), Palette16, 1.0),
+ ```
+ 
+@@ -287,7 +289,7 @@ MAIN:
+   -p PROFILE, --profile PROFILE
+                         Device profile (Available options: K1, K2, KDX, K34, K57, KPW, KV, KPW34, K810, KO, K11, KPW5, KPW6, KS1860, KS1920,
+                         KS1240, KS1324, KS, KCS, KS3, KSCS, KoMT, KoG, KoGHD, KoA, KoAHD, KoAH2O, KoAO, KoN, KoC, KoCC, KoL, KoLC, KoF, KoS, KoE,
+-                        Rmk1, Rmk2, RmkPP, RmkPPMove, OTHER, 1072x1448, 1264x1680, 1404x1872, 1536x2048, 1650x2200, 1860x2480, 2400x3200)
++                        Rmk1, Rmk2, RmkPP, RmkPPMove, SNManta, SNNomad, OTHER, 1072x1448, 1264x1680, 1404x1872, 1536x2048, 1650x2200, 1860x2480, 2400x3200)
+                         [Default=KV]
+   -m, --manga-style     Manga style (right-to-left reading and splitting)
+   --lightnovel          Only resize images and preserve original file structure.
+diff --git a/kindlecomicconverter/KCC_gui.py b/kindlecomicconverter/KCC_gui.py
+index bec90c9..3e83f6d 100644
+--- a/kindlecomicconverter/KCC_gui.py
++++ b/kindlecomicconverter/KCC_gui.py
+@@ -1690,7 +1690,7 @@ class KCCGUI(QObject, KCC_ui.Ui_mainWindow):
+                              'DefaultUpscale': False, 'ForceColor': False, 'Label': 'K34'},
+             "Kobo Nia": {'PVOptions': False, 'ForceExpert': False, 'DefaultFormat': 1, 'DefaultUpscale': True, 'ForceColor': False,
+                          'Label': 'KoN'},
+-            "Kobo Clara 2E/BW": {'PVOptions': False, 'ForceExpert': False, 'DefaultFormat': 1, 'DefaultUpscale': True, 'ForceColor': False,
++            "Kobo Clara 2E/BW": {'PVOptions': False, 'ForceExpert': False, 'DefaultFormat': 2, 'DefaultUpscale': True, 'ForceColor': False,
+                               'Label': 'KoC'},
+             "Kobo Clara Colour": {'PVOptions': False, 'ForceExpert': False, 'DefaultFormat': 1, 'DefaultUpscale': True, 'ForceColor': True,
+                               'Label': 'KoCC'},
+@@ -1708,6 +1708,10 @@ class KCCGUI(QObject, KCC_ui.Ui_mainWindow):
+                              'Label': 'RmkPP'},
+             "reMarkable Paper Pro Move": {'PVOptions': False, 'ForceExpert': False, 'DefaultFormat': 4, 'DefaultUpscale': True, 'ForceColor': True,
+                              'Label': 'RmkPPMove'},
++            "Supernote Manta": {'PVOptions': False, 'ForceExpert': False, 'DefaultFormat': 2, 'DefaultUpscale': True, 'ForceColor': False,
++                                'Label': 'SNManta'},
++            "Supernote Nomad": {'PVOptions': False, 'ForceExpert': False, 'DefaultFormat': 2, 'DefaultUpscale': True, 'ForceColor': False,
++                                'Label': 'SNNomad'},
+             "Other": {'PVOptions': False, 'ForceExpert': True, 'DefaultFormat': 2, 'DefaultUpscale': False, 'ForceColor': False,
+                       'Label': 'OTHER'},
+         }
+@@ -1736,6 +1740,9 @@ class KCCGUI(QObject, KCC_ui.Ui_mainWindow):
+             "reMarkable Paper Pro",
+             "reMarkable 1/2/Pure",
+             "Separator",
++            "Supernote Manta",
++            "Supernote Nomad",
++            "Separator",
+             "Other",
+             *ProfileData.FIXED_RES_STRINGS,
+             "Separator",
+@@ -1855,7 +1862,7 @@ class KCCGUI(QObject, KCC_ui.Ui_mainWindow):
+ 
+         self.modeChange(1)
+         for profile in profilesGUI:
+-            if profile == "Other" or profile in ProfileData.FIXED_RES_STRINGS:
++            if profile == "Other" or profile in ProfileData.FIXED_RES_STRINGS or profile.startswith('Supernote'):
+                 GUI.deviceBox.addItem(self.icons.deviceOther, profile)
+             elif profile == "Separator":
+                 GUI.deviceBox.insertSeparator(GUI.deviceBox.count() + 1)
+diff --git a/kindlecomicconverter/comic2ebook.py b/kindlecomicconverter/comic2ebook.py
+index 23c36b9..5425110 100755
+--- a/kindlecomicconverter/comic2ebook.py
++++ b/kindlecomicconverter/comic2ebook.py
+@@ -1675,6 +1675,8 @@ def checkOptions(options):
+             options.format = 'MOBI'
+         elif options.profile in image.ProfileData.ProfilesRemarkable.keys():
+             options.format = 'PDF'
++        elif options.profile in image.ProfileData.ProfilesSupernote.keys() or options.profile == 'KoC':
++            options.format = 'CBZ'
+         else:
+             options.format = 'EPUB'
+ 
+diff --git a/kindlecomicconverter/image.py b/kindlecomicconverter/image.py
+index 4b1c1fc..ad1f75e 100755
+--- a/kindlecomicconverter/image.py
++++ b/kindlecomicconverter/image.py
+@@ -148,6 +148,11 @@ class ProfileData:
+         'RmkPPMove': ("reMarkable Paper Pro Move", (954, 1696), Palette16, 1.0),
+     }
+ 
++    ProfilesSupernote = {
++        'SNManta': ("Supernote Manta", (1920, 2560), Palette16, 1.0),
++        'SNNomad': ("Supernote Nomad", (1404, 1872), Palette16, 1.0),
++    }
++
+     FIXED_RESOLUTIONS = [
+         (1072, 1448),
+         (1264, 1680),
+@@ -171,6 +176,7 @@ class ProfileData:
+         **ProfilesKindle,
+         **ProfilesKobo,
+         **ProfilesRemarkable,
++        **ProfilesSupernote,
+         'OTHER': ("Other", (0, 0), Palette16, 1.0),
+         **ProfilesFixed
+     }

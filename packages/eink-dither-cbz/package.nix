@@ -7,7 +7,7 @@
   writeShellApplication,
 }:
 writeShellApplication {
-  name = "kobo-dither-cbz";
+  name = "eink-dither-cbz";
 
   runtimeInputs = [
     zip
@@ -18,10 +18,10 @@ writeShellApplication {
   ];
 
   text = ''
-    echo "Assuming images are already resized so use this script AFTER processing with KCC"
+    echo "Assuming images are already resized to the device resolution so use this script AFTER processing with KCC"
 
     if [[ $# -eq 0 ]]; then
-      echo "Usage: $0 input.cbz"
+      echo "Usage: $0 input.cbz..."
       exit 1
     fi
 
@@ -35,18 +35,21 @@ writeShellApplication {
 
       unzip -q "$input_cbz" -d "$workdir"
 
-      find "$workdir" -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) | while read -r file; do
+      # Dither to the 16 grey levels of an e-ink panel. Output is a lossless
+      # 4-bit greyscale PNG since JPEG compression would smear the dither
+      # pattern (the palette levels are multiples of 17 so 4-bit is exact).
+      find "$workdir" -type f \( -iname "*.png" -o -iname "*.jpg" -o -iname "*.jpeg" \) | while IFS= read -r file; do
+        out="''${file%.*}.png"
         magick "$file" \
-          -colorspace Lab \
-          -filter LanczosSharp \
-          -colorspace sRGB \
-          -gravity center \
           -grayscale Rec709Luminance \
           -colorspace sRGB \
           -dither FloydSteinberg \
           -remap "${./eink_cmap.gif}" \
-          -quality 75 \
-          "$file"
+          -type Grayscale \
+          -depth 4 \
+          "$out.tmp.png"
+        rm "$file"
+        mv "$out.tmp.png" "$out"
       done
 
       (cd "$workdir" && zip -qr "$output_cbz" ./*)

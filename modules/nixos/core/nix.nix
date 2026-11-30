@@ -459,6 +459,20 @@ in
           };
         };
 
+        # Latest upstream with go-fuse v3 (fuse3) support
+        go-mtpfs =
+          assert assertMsg (prev.go-mtpfs.version == "1.0.0") "go-mtpfs overlay can be removed";
+          prev.go-mtpfs.overrideAttrs {
+            version = "1.0.0-unstable-2026-11-27";
+            src = final.fetchFromGitHub {
+              owner = "hanwen";
+              repo = "go-mtpfs";
+              rev = "90e1693f5118b494fa1fd51836fdcc91c87d3667";
+              hash = "sha256-r/DtH7jCXTBR9fPIL89Sa+Q49J73u3v2ekYujeUgifs=";
+            };
+            vendorHash = "sha256-Zx26EnaNHJ+ITAoVvZ/DgJ0qJHU8QtG+4uly4yjoMlc=";
+          };
+
         ircv3-filehost-server =
           assert assertMsg (!(prev ? ircv3-filehost-server)) "ircv3-filehost-server is now in nixpkgs";
           (flakePkgs args "ircv3-filehost-server").default.overrideAttrs {

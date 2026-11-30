@@ -375,6 +375,22 @@
       "url": "https://api.github.com/repos/lyarenei/jellyfin-plugin-listenbrainz/tarball/refs/tags/6.6.2.1",
       "hash": "sha256-+rEvzJUK5EQH1pq7aWt8CyDhZeP2nW6b3hAUmkmYxEk="
     },
+    "kcc": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "ciromattia",
+        "repo": "kcc"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v13.0.4",
+      "revision": "42119da996979fc3b22ab7b0dc5d73ea2dcb1280",
+      "url": "https://api.github.com/repos/ciromattia/kcc/tarball/refs/tags/v13.0.4",
+      "hash": "sha256-gkEsfOLWMdxItBNS7tEXCwb2jYzShMsJArS7Pdk0ybo="
+    },
     "neohubapi": {
       "type": "PyPi",
       "name": "neohubapi",

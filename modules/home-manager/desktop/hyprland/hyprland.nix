@@ -524,6 +524,24 @@ in
       })'
     '';
 
+  # Themes hyprtoolkit apps e.g. hyprscreenshot and the hypr file picker
+  xdg.configFile."hypr/hyprtoolkit.conf".text = ''
+    background = rgb(${colors.base00})
+    base = rgb(${colors.base01})
+    alternate_base = rgb(${colors.base02})
+    text = rgb(${colors.base05})
+    bright_text = rgb(${colors.base07})
+    link_text = rgb(${colors.base0C})
+    accent = rgb(${colors.base0D})
+    accent_secondary = rgb(${colors.base0E})
+    rounding_large = ${toString desktopCfg.style.cornerRadius}
+    rounding_small = ${toString (desktopCfg.style.cornerRadius / 2)}
+    font_family = ${desktopCfg.style.font.family}
+    font_family_monospace = ${desktopCfg.style.font.family}
+  '';
+
+  ns.desktop.darkman.switchApps.hyprtoolkit.paths = [ ".config/hypr/hyprtoolkit.conf" ];
+
   programs.zsh = {
     initContent = # bash
       ''

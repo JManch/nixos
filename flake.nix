@@ -135,6 +135,15 @@
     hyprsunset.inputs.hyprlang.follows = "hyprland/hyprlang";
     hyprsunset.inputs.hyprwayland-scanner.follows = "hyprland/hyprwayland-scanner";
 
+    hyprscreenshot.url = "github:hyprwm/hyprscreenshot";
+    hyprscreenshot.inputs.nixpkgs.follows = "nixpkgs";
+    hyprscreenshot.inputs.systems.follows = "hyprland/systems";
+    hyprscreenshot.inputs.aquamarine.follows = "hyprland/aquamarine";
+    hyprscreenshot.inputs.hyprgraphics.follows = "hyprland/hyprgraphics";
+    # Requires newer hyprtoolkit than hyprland currently pins
+    # hyprscreenshot.inputs.hyprtoolkit.follows = "hyprland/hyprtoolkit";
+    hyprscreenshot.inputs.hyprutils.follows = "hyprland/hyprutils";
+
     waybar.url = "github:Alexays/Waybar";
     waybar.inputs.nixpkgs.follows = "nixpkgs";
 

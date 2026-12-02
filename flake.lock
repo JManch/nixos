@@ -750,6 +750,38 @@
         "type": "github"
       }
     },
+    "hyprlang_3": {
+      "inputs": {
+        "hyprutils": [
+          "hyprscreenshot",
+          "hyprtoolkit",
+          "hyprutils"
+        ],
+        "nixpkgs": [
+          "hyprscreenshot",
+          "hyprtoolkit",
+          "nixpkgs"
+        ],
+        "systems": [
+          "hyprscreenshot",
+          "hyprtoolkit",
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794326859,
+        "narHash": "sha256-iVvM6kj6UM42OZowzr6ludmersAZjO+gXWm4JvUzaOY=",
+        "owner": "hyprwm",
+        "repo": "hyprlang",
+        "rev": "b2aaa231b68616025d61576592f2fb98490a2021",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hyprwm",
+        "repo": "hyprlang",
+        "type": "github"
+      }
+    },
     "hyprlock": {
       "inputs": {
         "hyprgraphics": [
@@ -862,6 +894,43 @@
       "original": {
         "owner": "hyprwm",
         "repo": "hyprpolkitagent",
+        "type": "github"
+      }
+    },
+    "hyprscreenshot": {
+      "inputs": {
+        "aquamarine": [
+          "hyprland",
+          "aquamarine"
+        ],
+        "hyprgraphics": [
+          "hyprland",
+          "hyprgraphics"
+        ],
+        "hyprtoolkit": "hyprtoolkit_4",
+        "hyprutils": [
+          "hyprland",
+          "hyprutils"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "systems": [
+          "hyprland",
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796156693,
+        "narHash": "sha256-jpwXaZe/fNfDT3eVP19INAA0F+g1JSuUjszceK9hli4=",
+        "owner": "hyprwm",
+        "repo": "hyprscreenshot",
+        "rev": "2f5fc54f55f38ea499747bd0bc517ec170b06bb5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hyprwm",
+        "repo": "hyprscreenshot",
         "type": "github"
       }
     },
@@ -1034,6 +1103,45 @@
         "type": "github"
       }
     },
+    "hyprtoolkit_4": {
+      "inputs": {
+        "aquamarine": [
+          "hyprscreenshot",
+          "aquamarine"
+        ],
+        "hyprgraphics": [
+          "hyprscreenshot",
+          "hyprgraphics"
+        ],
+        "hyprlang": "hyprlang_3",
+        "hyprutils": [
+          "hyprscreenshot",
+          "hyprutils"
+        ],
+        "hyprwayland-scanner": "hyprwayland-scanner_3",
+        "nixpkgs": [
+          "hyprscreenshot",
+          "nixpkgs"
+        ],
+        "systems": [
+          "hyprscreenshot",
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796135811,
+        "narHash": "sha256-y52k0xMj0SRvOG2dWI27Tvucuoj6HI5r7kWU4Too5hc=",
+        "owner": "hyprwm",
+        "repo": "hyprtoolkit",
+        "rev": "a543b335fa6fdaf660088af08848ab7bcca3382e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hyprwm",
+        "repo": "hyprtoolkit",
+        "type": "github"
+      }
+    },
     "hyprutils": {
       "inputs": {
         "nixpkgs": [
@@ -1093,6 +1201,33 @@
         ],
         "systems": [
           "hyprpolkitagent",
+          "hyprtoolkit",
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1786464033,
+        "narHash": "sha256-QM8Qe4/L8lpdVN4bgwahmi+jyyc4fisseDMe4afcDxA=",
+        "owner": "hyprwm",
+        "repo": "hyprwayland-scanner",
+        "rev": "62e62c1ca23da17612c6890d4ad2064f575643db",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hyprwm",
+        "repo": "hyprwayland-scanner",
+        "type": "github"
+      }
+    },
+    "hyprwayland-scanner_3": {
+      "inputs": {
+        "nixpkgs": [
+          "hyprscreenshot",
+          "hyprtoolkit",
+          "nixpkgs"
+        ],
+        "systems": [
+          "hyprscreenshot",
           "hyprtoolkit",
           "systems"
         ]
@@ -1799,6 +1934,7 @@
         "hyprlock": "hyprlock",
         "hyprpaper": "hyprpaper",
         "hyprpolkitagent": "hyprpolkitagent",
+        "hyprscreenshot": "hyprscreenshot",
         "hyprsunset": "hyprsunset",
         "impermanence": "impermanence",
         "ircv3-filehost-server": "ircv3-filehost-server",

@@ -360,7 +360,7 @@ in
     setupMonitors
   ]
   # These are needed for xdg-desktop-portal-hyprland screenshot
-  # functionality. Even though I use grimblast the portal may be used in some
+  # functionality. Even though I use hyprscreenshot the portal may be used in some
   # situations?
   ++ (with pkgs; [
     hyprland

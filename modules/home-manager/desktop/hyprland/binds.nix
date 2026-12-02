@@ -1,6 +1,7 @@
 {
   lib,
   cfg,
+  args,
   pkgs,
   config,
   osConfig,
@@ -15,7 +16,6 @@ let
     optionalString
     ;
   inherit (lib.${ns}) throttleHyprlandRepeatBind;
-  inherit (config.${ns}) desktop;
   inherit (osConfig.${ns}.core) device;
 
   notifySend = getExe pkgs.libnotify;
@@ -62,18 +62,6 @@ let
           ${notifySend} --transient --urgency=critical -t 2000 'Hyprland' 'Clipboard sync failed'
       '';
 
-  copyScreenshotText = pkgs.writeShellScript "hypr-copy-screenshot-text" ''
-    set -o pipefail
-    text=$(${takeScreenshot} copy area - | ${getExe pkgs.tesseract} stdin stdout)
-    exit=$?
-    if [ $exit -eq 0 ]; then
-      echo "$text" | ${getExe' pkgs.wl-clipboard "wl-copy"}
-      ${notifySend} --transient -t 5000 "Text Copied" "$text"
-    else
-      ${notifySend} --transient --urgency=critical -t 5000 "Screenshot" "Failed to copy text"
-    fi
-  '';
-
   modifyBrightness = pkgs.writeShellScript "hypr-modify-brightness" ''
     ${throttleHyprlandRepeatBind "brightness" 10}
     ${getExe pkgs.brightnessctl} set -e4 "$1"
@@ -82,83 +70,7 @@ let
       -h 'string:x-canonical-private-synchronous:brightness' "Display" "Brightness $brightness%"
   '';
 
-  takeScreenshot = getExe (
-    pkgs.writeShellApplication {
-      name = "hypr-screenshot";
-      runtimeInputs = with pkgs; [
-        hyprland
-        hyprpicker
-        libnotify
-        wl-clipboard
-        grim
-        jq
-        slurp
-        satty
-        procps
-        app2unit
-        xdg-user-dirs
-      ];
-      text = ''
-        output_dir=$(xdg-user-dir SCREENSHOTS)
-        if [[ $output_dir == "$HOME" ]]; then
-          output_dir=$(xdg-user-dir PICTURES)
-        fi
-        date=$(date +'%Y%m%d-%H%M%S')
-
-        action=''${1:-""}
-        subject=''${2:-""}
-        output_file=''${3:-""}
-
-        if [[ $action != "save" && $action != "copy" && $subject != "area" && $subject != "output" ]]; then
-          echo "Usage: wl-screenshot copy|save area|output"
-          exit 1
-        fi
-
-        if [[ -z $output_file ]]; then
-          if [[ $action == "copy" ]]; then
-            output_file="$(mktemp "/tmp/screenshot-$date-XXXX.png")"
-            message="Image saved to $output_file and copied to the clipboard"
-          else
-            output_file="$output_dir/$date.png"
-            message="Image saved to $output_file"
-          fi
-        fi
-
-        die() {
-          pkill hyprpicker || true
-          exit 1
-        }
-
-        if [[ $subject == "output" ]]; then
-          output=$(hyprctl repl 'hl.get_active_monitor().name')
-          grim -o "$output" "$output_file"
-        elif [[ $subject == "area" ]]; then
-          hyprpicker --render-inactive --no-zoom &
-          sleep 0.2
-
-          geom=$(slurp -d || die)
-          [[ -z $geom ]] && die
-          grim -g "$geom" "$output_file" || die
-        fi
-
-        pkill hyprpicker || true
-
-        if [[ $output_file == "-" ]]; then
-          exit 0
-        else
-          wl-copy --type image/png < "$output_file"
-        fi
-
-        notify_action=$(notify-send --action 'default=Edit image' --icon "$output_file" Screenshot "$message")
-        if [[ $notify_action = "default" ]]; then
-          [[ $action == "copy" ]] && output_edit_file="$output_dir/$date.png" || output_edit_file="$output_dir/$date-edit.png"
-          app2unit -t service satty --filename "$output_file" --output-filename "$output_edit_file" --font-family "${desktop.style.font.family}" &
-        elif [[ $action == "copy" ]]; then
-          rm "$output_file"
-        fi
-      '';
-    }
-  );
+  takeScreenshot = "${getExe (lib.${ns}.flakePkgs args "hyprscreenshot").default} --notify --output-dir ${config.xdg.userDirs.extraConfig.SCREENSHOTS}";
 in
 {
   # Force secondaryModKey VM variant because binds are repeated on host
@@ -375,11 +287,15 @@ in
       hl.bind(mod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
       -- Screenshots
-      hl.bind("Print", hl.dsp.exec_cmd("${takeScreenshot} copy area"))
-      hl.bind(mod .. " + I", hl.dsp.exec_cmd("${takeScreenshot} copy output"))
-      hl.bind(mod_shift .. " + Print", hl.dsp.exec_cmd("${takeScreenshot} save area"))
-      hl.bind(mod_shift .. " + I", hl.dsp.exec_cmd("${takeScreenshot} save output"))
-      hl.bind(mod_shift_ctrl .. " + C", hl.dsp.exec_cmd("${copyScreenshotText}"))
+      local function screenshot_monitor(action)
+        local m = hl.get_active_monitor()
+        if m == nil then return end
+        hl.exec_cmd("${takeScreenshot} --action " .. action .. " --monitor " .. m.name)
+      end
+
+      hl.bind("Print", hl.dsp.exec_cmd("${takeScreenshot} --ocr eng"))
+      hl.bind(mod .. " + I", function() screenshot_monitor("copy") end)
+      hl.bind(mod_shift .. " + I", function() screenshot_monitor("copy,save") end)
 
       -- Gestures
       hl.gesture({ fingers = 2, direction = "pinch", mods = mod, action = "cursor_zoom", mode = "live" })

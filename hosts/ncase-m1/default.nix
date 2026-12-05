@@ -94,6 +94,7 @@
       "8bitdo-ultimate-2".enable = true;
       fpv.enable = true;
       garmin.enable = true;
+      supernote.enable = true;
 
       valve-index = {
         enable = false;

@@ -218,6 +218,10 @@ in
           printing.client.enable = mkVMOverride false;
           valve-index.enable = mkVMOverride false;
           keyd.rebinds = mkVMOverride { };
+          # VMs use default filesystems with no disk swap which zswap requires
+          file-system.swap.compression = mkIf (
+            config.${ns}.hardware.file-system.swap.compression == "zswap"
+          ) (mkVMOverride "zram");
         };
 
         system = {
@@ -261,6 +265,8 @@ in
           useDefaultFilesystems = true;
           graphics = desktop.enable;
           diskSize = 8192;
+          memorySize = lib.min 4096 (memory / 4);
+          cores = lib.max 1 (lib.min 8 (cpu.threads / 2));
 
           qemu.options = mkIf desktop.enable [
             # Useful resource explaining qemu display device options:
@@ -351,15 +357,6 @@ in
   (mkIf cfg.libvirt.enable {
     programs.virt-manager.enable = true;
     users.users.${username}.extraGroups = [ "libvirtd" ];
-
-    environment.sessionVariables =
-      let
-        memoryStr = toString (if (memory / 4) >= 4096 then 4096 else builtins.floor (memory / 4));
-        threads = toString (if (cpu.threads / 2) >= 8 then 8 else builtins.floor (cpu.threads / 2));
-      in
-      {
-        QEMU_OPTS = "-m ${memoryStr} -smp ${threads}";
-      };
 
     ns.hm = mkIf home-manager.enable {
       dconf.settings = {

@@ -217,6 +217,7 @@
         desktopEnvironment = null;
         displayManager.name = "uwsm";
         displayManager.autoLogin = true;
+        displayManager.keyringUnlockKey = "tpm2-pin";
         uwsm.defaultDesktop = "${pkgs.hyprland}/share/wayland-sessions/hyprland.desktop";
       };
 

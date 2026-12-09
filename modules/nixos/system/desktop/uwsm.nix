@@ -16,6 +16,7 @@ let
     mkOrder
     mkForce
     getExe'
+    getExe
     replaceStrings
     foldl'
     concatMapAttrs
@@ -138,6 +139,59 @@ in
         autologinOnce = true;
       })
     ];
+
+    # Unlock the GNOME keyring on auto login with the disk unlock secret cached
+    # by systemd-cryptsetup. Getty auto login (`login -f`) skips the PAM auth
+    # stack so pam_systemd_loadkey can't be used.
+    security.pam.services.login.rules.session.keyring-autologin-unlock =
+      let
+        key = categoryCfg.displayManager.keyringUnlockKey;
+        script = pkgs.writeShellApplication {
+          name = "keyring-autologin-unlock";
+          runtimeInputs = with pkgs; [
+            keyutils
+            getent
+            util-linux
+            coreutils
+          ];
+          text = ''
+            [[ $PAM_TYPE == open_session && $PAM_USER == "${username}" ]] || exit 0
+
+            # Read the secret in a throwaway session keyring so that root's
+            # user keyring never gets linked into the login session keyring.
+            # The cached secret is a NUL-separated list of the secrets entered
+            # during boot (the last is the correct one). Invalidate the key
+            # once read as nothing else needs it.
+            # shellcheck disable=SC2016
+            if ! secret=$(keyctl session - sh -c '
+              keyctl link @u @s >/dev/null
+              id=$(keyctl search @s user "$1") || exit 1
+              keyctl pipe "$id"
+              keyctl invalidate "$id"
+            ' _ ${key} 2>/dev/null | tr '\0' '\n' | tail -n 1) || [[ -z $secret ]]; then
+              logger -t keyring-autologin-unlock "Cached '${key}' secret not found in kernel keyring"
+              exit 0
+            fi
+
+            # Equivalent to how pam_gnome_keyring starts the daemon. Our stdout
+            # is discarded by pam_exec so the printed env vars are dropped.
+            printf '%s' "$secret" | setpriv --reuid="$PAM_USER" --regid="$(id -g "$PAM_USER")" \
+              --init-groups env HOME="$(getent passwd "$PAM_USER" | cut -d: -f6)" \
+              ${config.security.wrapperDir}/gnome-keyring-daemon --daemonize --login
+            logger -t keyring-autologin-unlock "Started gnome-keyring-daemon with cached '${key}' secret"
+          '';
+        };
+      in
+      mkIf (categoryCfg.displayManager.autoLogin && key != null) {
+        # After pam_systemd (creates XDG_RUNTIME_DIR) and before pam_gnome_keyring
+        order = config.security.pam.services.login.rules.session.gnome_keyring.order - 100;
+        control = "optional";
+        modulePath = "${config.security.pam.package}/lib/security/pam_exec.so";
+        args = [
+          "quiet"
+          (getExe script)
+        ];
+      };
 
     # Only disable TTY clearing with autologin because it sometimes causes the
     # issue message to be printed over the login prompt

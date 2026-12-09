@@ -59,6 +59,24 @@ in
         full disk encryption requiring a passphrase or TPM pin. The graphical
         session will still lock after sleep or suspend.
       '';
+
+      keyringUnlockKey = mkOption {
+        type =
+          with types;
+          nullOr (enum [
+            "cryptsetup"
+            "tpm2-pin"
+            "fido2-pin"
+            "luks2-pin"
+          ]);
+        default = null;
+        example = "tpm2-pin";
+        description = ''
+          Kernel keyring key that systemd-cryptsetup caches the disk unlock
+          secret in. If set, the secret unlocks the GNOME login keyring on
+          auto login so the keyring password must match it.
+        '';
+      };
     };
 
     suspend.enable = mkOption {

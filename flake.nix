@@ -91,6 +91,10 @@
 
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/a7007e69122c80d09252224b19cc5ad466627217";
 
+    jailed-agents.url = "github:andersonjoseph/jailed-agents";
+    jailed-agents.inputs.nixpkgs.follows = "nixpkgs";
+    jailed-agents.inputs.llm-agents.inputs.nixpkgs.follows = "nixpkgs";
+
     nix-minecraft.url = "github:Infinidoge/nix-minecraft";
     nix-minecraft.inputs.nixpkgs.follows = "nixpkgs";
 

@@ -186,7 +186,30 @@ let
       "accent='${rgb "base0D"}'"
       "green='${rgb "base0B"}'"
       "red='${rgb "base08"}'"
+      "icons='${deviconsTable mode}'"
     ];
+
+  # Extension -> icon -> colour table from the same devicons pin nvf uses for
+  # Neovim
+  devicons =
+    let
+      pin = (lib.importJSON "${inputs.nvf}/npins/sources.json").pins.nvim-web-devicons;
+    in
+    pkgs.fetchzip { inherit (pin) url hash; };
+
+  deviconsTable =
+    mode:
+    pkgs.runCommand "claude-devicons-${mode}.tsv" { nativeBuildInputs = [ pkgs.lua ]; } ''
+      lua -e '
+        local t = dofile("${devicons}/lua/nvim-web-devicons/${
+          if mode == "dark" then "default" else "light"
+        }/icons_by_file_extension.lua")
+        for ext, v in pairs(t) do
+          local r, g, b = v.color:match("#(%x%x)(%x%x)(%x%x)")
+          print(string.format("%s\t%s\t%d;%d;%d", ext, v.icon, tonumber(r, 16), tonumber(g, 16), tonumber(b, 16)))
+        end
+      ' > $out
+    '';
 
   statusLine = pkgs.writeShellApplication {
     name = "claude-statusline";
@@ -194,6 +217,7 @@ let
       jq
       git
       gnused
+      gawk
       coreutils
     ];
     text = ''
@@ -291,7 +315,27 @@ let
       fi
       item[duration]="$(label time) $(value "$(fmt_duration "$duration_ms")")"
 
-      item[name]=$(value "''${session_name:-''${dir/#$HOME/\~}}")
+      # Icon for the repo's most common file type, cached since ls-files is
+      # slow in large repos and this runs every few seconds
+      project_icon() {
+        local root cache ext glyph colour
+        root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || return 0
+        cache="/tmp/claude-statusline-ext-$(md5sum <<<"$root" | cut -c1-16)"
+        if [[ -f $cache ]] && (($(date +%s) - $(stat -c %Y "$cache") < 300)); then
+          ext=$(<"$cache")
+        else
+          ext=$(git -C "$root" ls-files |
+            sed -n 's|.*[^/]\.\([^./]*\)$|\1|p' |
+            sort | uniq -c | sort -rn |
+            awk -v t="$icons" 'BEGIN { FS = "\t"; while ((getline l < t) > 0) { split(l, a, "\t"); k[a[1]] = 1 }; FS = " " } k[$2] { print $2; exit }')
+          printf '%s' "$ext" >"$cache"
+        fi
+        [[ -n $ext ]] || return 0
+        IFS=$'\t' read -r _ glyph colour < <(awk -F '\t' -v e="$ext" '$1 == e { print; exit }' "$icons")
+        printf '\e[38;2;%sm%s%s ' "$colour" "$glyph" "$reset"
+      }
+
+      item[name]="$(project_icon)$(value "''${session_name:-''${dir/#$HOME/\~}}")"
 
       if [[ -n $cache_warm ]]; then
         remaining=$((''${cache_expires:-0} - $(date +%s)))
@@ -333,7 +377,7 @@ let
       left_keys=(mode branch diff ctx tokens duration)
       right_keys=(cache five reset seven model)
       # Least important first. The mode and model blocks are never dropped.
-      drop_order=(reset seven cache duration tokens branch name five ctx diff)
+      drop_order=(duration reset seven cache tokens branch name five ctx diff)
 
       render() {
         left=$(join "''${left_keys[@]}")
@@ -499,6 +543,23 @@ in
       run install -Dm644 ${claudeTheme "dark"} ${themeFile}
     fi
   '';
+
+  home.file."${configDir}/keybindings.json".text = builtins.toJSON {
+    "$schema" = "https://www.schemastore.org/claude-code-keybindings.json";
+    bindings = [
+      {
+        context = "Global";
+        bindings."ctrl+d" = null;
+      }
+      {
+        context = "Scroll";
+        bindings = {
+          "ctrl+u" = "scroll:halfPageUp";
+          "ctrl+d" = "scroll:halfPageDown";
+        };
+      }
+    ];
+  };
 
   home.packages = [
     claudePaste

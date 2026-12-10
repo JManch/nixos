@@ -1,3 +1,5 @@
+# Tip: Ctrl+O opens the transcript view with vim-style scrolling (Ctrl+U/D,
+# j/k, g/G, {/} between prompts, / to search, q to exit)
 {
   lib,
   pkgs,
@@ -62,6 +64,16 @@ let
       pkg = pkgs.claude-code;
       configPaths = [ configDir ];
       env.CLAUDE_CONFIG_DIR = configDir;
+      # Claude uses these to detect the terminal and multiplexer
+      fwdEnv = [
+        "ZELLIJ"
+        "ZELLIJ_SESSION_NAME"
+        "ZELLIJ_PANE_ID"
+        "COLORTERM"
+        "TERM_PROGRAM"
+        "TERM_PROGRAM_VERSION"
+        "ALACRITTY_WINDOW_ID"
+      ];
       # Hostname defaults to "jail" which breaks nh's default host. Must be set
       # before the network combinator.
       baseJailOptions = [
@@ -186,6 +198,8 @@ let
       "accent='${rgb "base0D"}'"
       "green='${rgb "base0B"}'"
       "red='${rgb "base08"}'"
+      "orange='${rgb "base09"}'"
+      "track='${rgb "base02"}'"
       "icons='${deviconsTable mode}'"
     ];
 
@@ -213,10 +227,11 @@ let
 
   statusLine = pkgs.writeShellApplication {
     name = "claude-statusline";
+    # Variables are assigned by eval from jq so shellcheck can't see them
+    excludeShellChecks = [ "SC2154" ];
     runtimeInputs = with pkgs; [
       jq
       git
-      gnused
       gawk
       coreutils
     ];
@@ -229,33 +244,22 @@ let
         ${statusLinePalette "dark"}
       fi
 
-      input=$(cat)
-      # Unit separator since read collapses consecutive empty tab fields
-      IFS=$'\x1f' read -r model effort dir ctx five_h five_h_reset seven_d added removed vim_mode \
-        session_name tokens duration_ms cache_warm cache_expires < <(
-        jq -r '[
-          .model.display_name,
-          (.effort.level // ""),
-          .workspace.current_dir,
-          (.context_window.used_percentage // "" | tostring),
-          (.rate_limits.five_hour.used_percentage // "" | tostring),
-          (.rate_limits.five_hour.resets_at // "" | tostring),
-          (.rate_limits.seven_day.used_percentage // "" | tostring),
-          (.cost.total_lines_added // 0 | tostring),
-          (.cost.total_lines_removed // 0 | tostring),
-          (.vim.mode // ""),
-          (.session_name // ""),
-          (.context_window.total_input_tokens // 0 | tostring),
-          (.cost.total_duration_ms // 0 | tostring),
-          (if .prompt_cache then (.prompt_cache.warm | tostring) else "" end),
-          (.prompt_cache.expires_at // "" | tostring)
-        ] | join("\u001f")' <<<"$input"
-      )
+      eval "$(jq -r '@sh "
+        model=\(.model.display_name)
+        effort=\(.effort.level // "")
+        dir=\(.workspace.current_dir)
+        ctx=\(.context_window.used_percentage // "" | tostring)
+        tokens=\(.context_window.total_input_tokens // 0)
+        five_h=\(.rate_limits.five_hour.used_percentage // "" | tostring)
+        five_h_reset=\(.rate_limits.five_hour.resets_at // "" | tostring)
+        added=\(.cost.total_lines_added // 0)
+        removed=\(.cost.total_lines_removed // 0)
+        vim_mode=\(.vim.mode // "")
+        session_name=\(.session_name // "")
+      "')"
 
       fg() { printf '\e[38;2;%sm' "$1"; }
       reset=$'\e[0m'
-
-      pct() { printf '%s%s%%%s' "$(fg "$text")" "''${1%.*}" "$reset"; }
 
       # Claude doesn't pass the terminal width, so read it from the nearest
       # ancestor whose stdin is the terminal (claude itself)
@@ -270,11 +274,47 @@ let
         done
       }
 
+      shopt -s extglob
       visible_length() {
-        local s
-        # shellcheck disable=SC2001
-        s=$(sed 's/\x1b\[[0-9;]*m//g' <<<"$1")
+        local s=''${1//$'\e['*([0-9;])m/}
         echo "''${#s}"
+      }
+
+      # Blend two "r;g;b" colours, t in thousandths
+      mix() {
+        local IFS=';' a b
+        read -r -a a <<<"$1"
+        read -r -a b <<<"$2"
+        printf '%d;%d;%d' \
+          $((a[0] + (b[0] - a[0]) * $3 / 1000)) \
+          $((a[1] + (b[1] - a[1]) * $3 / 1000)) \
+          $((a[2] + (b[2] - a[2]) * $3 / 1000))
+      }
+
+      # Each cell is coloured by its position along a green -> orange -> red
+      # gradient, filling in eighths of a cell
+      bar() {
+        local p=''${1%.*} width=8 partials=("" ▏ ▎ ▍ ▌ ▋ ▊ ▉) out="" i t fill colour char
+        ((p > 100)) && p=100
+        local eighths=$((p * width * 8 / 100))
+        for ((i = 0; i < width; i++)); do
+          t=$((i * 1000 / (width - 1)))
+          if ((t <= 500)); then
+            colour=$(mix "$green" "$orange" $((t * 2)))
+          else
+            colour=$(mix "$orange" "$red" $(((t - 500) * 2)))
+          fi
+          fill=$((eighths - i * 8))
+          if ((fill >= 8)); then
+            char=█
+          elif ((fill > 0)); then
+            char=''${partials[fill]}
+          else
+            char=" "
+          fi
+          out+="$(fg "$colour")$char"
+        done
+        printf '\e[48;2;%sm%s%s' "$track" "$out" "$reset"
       }
 
       fmt_tokens() {
@@ -285,17 +325,6 @@ let
           printf '%dk' $((n / 1000))
         else
           printf '%d' "$n"
-        fi
-      }
-
-      fmt_duration() {
-        local s=$(($1 / 1000))
-        if ((s >= 3600)); then
-          printf '%dh%dm' $((s / 3600)) $((s % 3600 / 60))
-        elif ((s >= 60)); then
-          printf '%dm' $((s / 60))
-        else
-          printf '%ds' "$s"
         fi
       }
 
@@ -310,10 +339,9 @@ let
       fi
       item[diff]="$(fg "$green")+$added $(fg "$red")-$removed$reset"
       if [[ -n $ctx ]]; then
-        item[ctx]="$(label ctx) $(pct "$ctx")"
+        item[ctx]="$(label ctx) $(value "''${ctx%.*}%")"
         item[tokens]=$(value "$(fmt_tokens "$tokens")")
       fi
-      item[duration]="$(label time) $(value "$(fmt_duration "$duration_ms")")"
 
       # Icon for the repo's most common file type, cached since ls-files is
       # slow in large repos and this runs every few seconds
@@ -337,23 +365,12 @@ let
 
       item[name]="$(project_icon)$(value "''${session_name:-''${dir/#$HOME/\~}}")"
 
-      if [[ -n $cache_warm ]]; then
-        remaining=$((''${cache_expires:-0} - $(date +%s)))
-        if [[ $cache_warm == true ]] && ((remaining > 0)); then
-          if ((remaining >= 60)); then
-            item[cache]="$(label cache) $(value "$((remaining / 60))m")"
-          else
-            item[cache]="$(label cache) $(value "''${remaining}s")"
-          fi
-        else
-          item[cache]="$(label cache) $(label cold)"
+      if [[ -n $five_h ]]; then
+        item[five]="$(label 5h) $(value "''${five_h%.*}%") $(bar "$five_h")"
+        if [[ -n $five_h_reset ]] && ((''${five_h%.*} >= 80)); then
+          item[reset]="$(label ↻) $(value "$(date -d "@$five_h_reset" +%H:%M)")"
         fi
       fi
-      if [[ -n $five_h ]]; then
-        item[five]="$(label 5h) $(pct "$five_h")"
-        [[ -n $five_h_reset ]] && item[reset]="$(label ↻) $(value "$(date -d "@$five_h_reset" +%H:%M)")"
-      fi
-      [[ -n $seven_d ]] && item[seven]="$(label 7d) $(pct "$seven_d")"
       model_label="$model"
       [[ -n $effort ]] && model_label+=" ($effort)"
       item[model]=$(block "$model_label")
@@ -364,7 +381,7 @@ let
           [[ -n ''${item[$k]:-} ]] || continue
           if [[ -n $out ]]; then
             case "$prev $k" in
-              "branch diff" | "ctx tokens" | "five reset") out+=" " ;;
+              "branch diff" | "ctx tokens") out+=" " ;;
               *) out+="  " ;;
             esac
           fi
@@ -374,10 +391,10 @@ let
         printf '%s' "$out"
       }
 
-      left_keys=(mode branch diff ctx tokens duration)
-      right_keys=(cache five reset seven model)
+      left_keys=(mode branch diff five)
+      right_keys=(reset ctx tokens model)
       # Least important first. The mode and model blocks are never dropped.
-      drop_order=(duration reset seven cache tokens branch name five ctx diff)
+      drop_order=(reset tokens branch name five ctx diff)
 
       render() {
         left=$(join "''${left_keys[@]}")
@@ -399,13 +416,6 @@ let
         done
       else
         width=$((l + m + r + 4))
-      fi
-
-      if ((m == 0)); then
-        gap=$((width - l - r))
-        ((gap < 2)) && gap=2
-        printf '%s%*s%s' "$left" "$gap" "" "$right"
-        exit 0
       fi
 
       # Centre the middle on the whole bar, but keep two columns from either side
@@ -473,8 +483,6 @@ in
         command = lib.getExe statusLine;
         padding = 0;
         hideVimModeIndicator = true;
-        # Keeps the cache timer and session time ticking between events
-        refreshInterval = 10;
       };
       permissions.deny = [
         "Bash(git push)"
@@ -543,23 +551,6 @@ in
       run install -Dm644 ${claudeTheme "dark"} ${themeFile}
     fi
   '';
-
-  home.file."${configDir}/keybindings.json".text = builtins.toJSON {
-    "$schema" = "https://www.schemastore.org/claude-code-keybindings.json";
-    bindings = [
-      {
-        context = "Global";
-        bindings."ctrl+d" = null;
-      }
-      {
-        context = "Scroll";
-        bindings = {
-          "ctrl+u" = "scroll:halfPageUp";
-          "ctrl+d" = "scroll:halfPageDown";
-        };
-      }
-    ];
-  };
 
   home.packages = [
     claudePaste

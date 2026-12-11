@@ -247,6 +247,12 @@ in
         app2unit = prev.app2unit.overrideAttrs {
           inherit (sources.app2unit) version;
           src = sources.app2unit;
+          # Bare filenames like "foo.pdf" are otherwise treated as URLs
+          postPatch = ''
+            substituteInPlace app2unit --replace-fail \
+              $'is_url() {\n' \
+              $'is_url() {\n\tcase "$1" in *:*) ;; *) return 1 ;; esac\n'
+          '';
         };
       })
     ];

@@ -15,14 +15,16 @@ let
   inherit (lib)
     ns
     mkOrder
-    singleton
     concatLines
     getExe
     optionalString
+    mkIf
     ;
   inherit (config.${ns}.programs.desktop) alacritty;
   inherit (config.${ns}.desktop.services) darkman;
+  inherit (config.${ns}) desktop;
   inherit (config.xdg) configHome dataHome;
+  colors = config.colorScheme.palette;
 in
 {
   enableOpt = false;
@@ -53,38 +55,40 @@ in
             # around `ssh` setting the variable.
             if [[ -z $ZELLIJ && (-n $SSH_CONNECTION || -n $SSH_CLIENT || -n $SSH_TTY) ]]; then
               ${
-              # Every new zellij session creates a `zellij --server` process. Future zellij
-              # instances attaching to this session will use the environment variables of the
-              # original server process. This causes issues if the session happened to be
-              # created in a headless environment (in which case app2unit puts it in a
-              # NoDesktop scope) then we later attach to it in a graphical environment. Stuff
-              # like the clipboard and graphical keyring breaks. The solution is keep a
-              # separate sesssion for `tty`, `ssh` and `desktop/local` (hostname without a
-              # suffix).
-              ''
-                session="''${session}-ssh"
+                # Every new zellij session creates a `zellij --server` process. Future zellij
+                # instances attaching to this session will use the environment variables of the
+                # original server process. This causes issues if the session happened to be
+                # created in a headless environment (in which case app2unit puts it in a
+                # NoDesktop scope) then we later attach to it in a graphical environment. Stuff
+                # like the clipboard and graphical keyring breaks. The solution is keep a
+                # separate sesssion for `tty`, `ssh` and `desktop/local` (hostname without a
+                # suffix).
+                ''
+                  session="''${session}-ssh"
 
-                if [[ -n $DARKMAN_THEME ]]; then
-                  ${
-                    if darkman.enable then
-                      ''
-                        config_flag=(--config "${dataHome}/darkman/variants/.config/zellij/config.kdl.$DARKMAN_THEME")
-                      ''
-                    else
-                      ''
-                        if [[ $DARKMAN_THEME == "light" ]]; then
-                          ${getExe pkgs.gnused} "s/theme \"dark-theme\"/theme \"light-theme\"/" ${configHome}/zellij/config.kdl > /tmp/zellij-light-config.kdl
-                          config_flag=(--config /tmp/zellij-light-config.kdl)
-                        fi
-                      ''
-                  }
-                fi
-              ''} 
+                  if [[ $DARKMAN_THEME == "dark" || $DARKMAN_THEME == "light" ]]; then
+                    ${
+                      if darkman.enable then
+                        ''
+                          config_flag=(--config "${dataHome}/darkman/variants/.config/zellij/config.kdl.$DARKMAN_THEME")
+                        ''
+                      else
+                        ''
+                          if [[ $DARKMAN_THEME == "light" ]]; then
+                            light_config="''${XDG_RUNTIME_DIR:-/tmp}/zellij-light-config.kdl"
+                            ${getExe pkgs.gnused} "s/theme \"dark-theme\"/theme \"light-theme\"/" ${configHome}/zellij/config.kdl > "$light_config"
+                            config_flag=(--config "$light_config")
+                          fi
+                        ''
+                    }
+                  fi
+                ''}
             elif [[ -z $ZELLIJ && -z $graphical ]]; then
               session="''${session}-tty"
             ${optionalString alacritty.enable ''
               elif [[ -z $ZELLIJ && -n $graphical && -n $long_running && $TERM == "alacritty" ]]; then
                 wrap_opaque=true
+                ${optionalString desktop.enable "systemctl --user start --no-block zellij-desktop.service 2>/dev/null"}
             ''}
             fi
 
@@ -133,9 +137,35 @@ in
 
   ns.desktop.darkman.switchApps."zellij" = {
     paths = [ ".config/zellij/config.kdl" ];
-    extraReplacements = singleton {
-      dark = ''theme "dark-theme"'';
-      light = ''theme "light-theme"'';
+    extraReplacements = [
+      {
+        dark = ''theme "dark-theme"'';
+        light = ''theme "light-theme"'';
+      }
+      {
+        dark = "opacity 0.7";
+        light = "opacity 1.0";
+      }
+    ];
+  };
+
+  # Tray app provides attention notifications for sessions in any terminal.
+  # Started on demand by the zellij wrapper.
+  systemd.user.services.zellij-desktop = mkIf desktop.enable {
+    Unit = {
+      Description = "Zellij desktop app (tray and notifications)";
+      After = [ "graphical-session.target" ];
+      PartOf = [ "graphical-session.target" ];
+      Requisite = [ "graphical-session.target" ];
+    };
+
+    Service = {
+      # Hidden flag that starts the app without a window
+      ExecStart = "${pkgs.zellij}/bin/zellij-terminal --background";
+      Restart = "on-failure";
+      Slice = "background${lib.${ns}.sliceSuffix osConfig}.slice";
+      # Session servers spawned from app windows are children of this unit
+      KillMode = "process";
     };
   };
 
@@ -157,7 +187,7 @@ in
 
   xdg.configFile."zellij/config.kdl".text = # kdl
     ''
-      keybinds clear-defaults=true {    
+      keybinds clear-defaults=true {
         shared_except "locked" {
           bind "Alt q" { Detach; }
           bind "Alt Shift q" { Quit; }
@@ -376,6 +406,39 @@ in
         font "monospace"
       }
 
+      terminal {
+        font "${desktop.style.font.family}"
+        font_size 12
+        ligatures false
+        padding 6
+        padding_balance true
+        opacity 0.7
+        cursor_style "bar"
+        cursor_blink true
+        hide_pointer_while_typing true
+        theme {
+          foreground "#${colors.base05}"
+          background "#${colors.base00}"
+          cursor "#${colors.base05}"
+          black "#${colors.base02}"
+          red "#${colors.base08}"
+          green "#${colors.base0B}"
+          yellow "#${colors.base0A}"
+          blue "#${colors.base0D}"
+          magenta "#${colors.base0E}"
+          cyan "#${colors.base0C}"
+          white "#${colors.base07}"
+          bright_black "#${colors.base03}"
+          bright_red "#${colors.base08}"
+          bright_green "#${colors.base0B}"
+          bright_yellow "#${colors.base0A}"
+          bright_blue "#${colors.base0D}"
+          bright_magenta "#${colors.base0E}"
+          bright_cyan "#${colors.base0C}"
+          bright_white "#${colors.base07}"
+        }
+      }
+
       // Wish these options worked but attach_to_session fails to resurrect
       // sessions. I've instead scripted this behaviour above.
       // session_name "${hostname}"
@@ -554,10 +617,10 @@ in
     ''
       layout {
         pane size=1 borderless=true {
-          plugin location="compact-bar" 
+          plugin location="compact-bar"
         }
         pane
-      } 
+      }
     '';
 
   xdg.configFile."zellij/layouts/compact-top-bar.swap.kdl".text = # kdl
@@ -571,7 +634,7 @@ in
 
       swap_floating_layout name="floating" {
         floating_panes {
-          pane x="10%" y="10%" width="80%" height="80%"
+          pane x="5%" y="5%" width="90%" height="90%"
         }
       }
 

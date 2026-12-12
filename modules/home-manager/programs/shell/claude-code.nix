@@ -84,6 +84,7 @@ let
       # Also required because home-manager symlinks skills and settings into
       # the store
       enableNix = true;
+      enableGitWorktrees = true;
       # System registry so nixpkgs# etc. resolve to our pinned flake inputs
       extraReadonlyDirs = [ "/etc/nix/registry.json" ];
 

@@ -1731,11 +1731,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796864642,
-        "narHash": "sha256-FRmBumKSefbnyFJj7pVk8zlQNJX/WxO4XtWb/VDKIRo=",
+        "lastModified": 1797103689,
+        "narHash": "sha256-sf/H5Y1RQ5tHllZqf/eCtYT8enytBAde6EE3VVlw8SA=",
         "owner": "JManch",
         "repo": "nix-resources",
-        "rev": "f3d6c8d4795702a471472e716cc7fdf3d7bd0392",
+        "rev": "e4b7519fc2f7c0034b6ffb9b6f1552377fee210c",
         "type": "github"
       },
       "original": {

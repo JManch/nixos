@@ -194,7 +194,9 @@ in
         match = {
           workspace = twitchWorkspace;
           class = "com\\.chatterino\\.chatterino";
-          title = "Chatterino (${replaceStrings [ "." ] [ "\\." ] pkgs.chatterino7.version} -.*|Overlay)";
+          title = "Chatterino (7TV ${
+            replaceStrings [ "." ] [ "\\." ] pkgs.chatterino7.version
+          } - .*|- Overlay)";
         };
 
         border_size = 0;

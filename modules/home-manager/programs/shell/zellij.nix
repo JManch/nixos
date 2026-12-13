@@ -509,6 +509,14 @@ in
                       emphasis_2 ${getColor "base0D"}
                       emphasis_3 ${getColor "base0E"}
                     }
+                    ribbon_hover {
+                      base ${getColor "base00"}
+                      background ${getColor "base05"}
+                      emphasis_0 ${getColor "base08"}
+                      emphasis_1 ${getColor "base00"}
+                      emphasis_2 ${getColor "base0D"}
+                      emphasis_3 ${getColor "base0E"}
+                    }
                     table_title {
                       base ${getColor "base0D"}
                       background 0

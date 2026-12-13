@@ -461,9 +461,9 @@ in
 
         # Latest upstream with go-fuse v3 (fuse3) support
         go-mtpfs =
-          assert assertMsg (prev.go-mtpfs.version == "1.0.0") "go-mtpfs overlay can be removed";
+          assert assertMsg (prev.go-mtpfs.version == "1.0.1") "go-mtpfs overlay can be removed";
           prev.go-mtpfs.overrideAttrs {
-            version = "1.0.0-unstable-2026-11-27";
+            version = "1.0.1-unstable-2026-11-27";
             src = final.fetchFromGitHub {
               owner = "hanwen";
               repo = "go-mtpfs";

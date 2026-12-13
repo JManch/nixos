@@ -43,10 +43,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v19.3.0",
-      "revision": "91d0fd8d47aa18dafa6a343e812dcfdec100f533",
-      "url": "https://api.github.com/repos/BottlecapDave/HomeAssistant-OctopusEnergy/tarball/refs/tags/v19.3.0",
-      "hash": "sha256-tDem310WessztzGNatcrYaEmV7JI1CTfjq1p0VSwLnE="
+      "version": "v19.4.0",
+      "revision": "85909fe40de3025b16ca1be1f6112e384c98add1",
+      "url": "https://api.github.com/repos/BottlecapDave/HomeAssistant-OctopusEnergy/tarball/refs/tags/v19.4.0",
+      "hash": "sha256-Si6ykv3dZOiBm0vqZkyVQo/lxxhWrLjEeQD9Rd95mpo="
     },
     "ModernX": {
       "type": "GitRelease",
@@ -91,10 +91,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v1.32.0",
-      "revision": "7f7fec4e34d331fa5fd84b95514ddb1baf2a401e",
-      "url": "https://api.github.com/repos/basnijholt/adaptive-lighting/tarball/refs/tags/v1.32.0",
-      "hash": "sha256-+MO9wl4nu/yJ7Lyt1kf/thGcjNjR17cPkFAYZqfVzQ8="
+      "version": "v1.35.1",
+      "revision": "edc0b054c0be96d0ec1a305894155024b86128e6",
+      "url": "https://api.github.com/repos/basnijholt/adaptive-lighting/tarball/refs/tags/v1.35.1",
+      "hash": "sha256-OF/Cb9Z1ehReZToZDOyNdz4lBAEHhDNkJKWCh1WFoGk="
     },
     "app2unit": {
       "type": "GitRelease",
@@ -143,9 +143,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "f8e57c14159e166f8e902aa31497d4f86927ab60",
-      "url": "https://github.com/zzyil/comick.io-Downloader/archive/f8e57c14159e166f8e902aa31497d4f86927ab60.tar.gz",
-      "hash": "sha256-3QqpD9E1Y3utbVrp3jRNSTKwpga0bDhMvKr8WWk98vA="
+      "revision": "1d8e8b528e8fc184731a0f7ebbacb13493b4376e",
+      "url": "https://github.com/zzyil/comick.io-Downloader/archive/1d8e8b528e8fc184731a0f7ebbacb13493b4376e.tar.gz",
+      "hash": "sha256-FamdD6xmBLlEsushJsVtla0Ztf7HGywca8YsNvYSNng="
     },
     "ctrld": {
       "type": "GitRelease",
@@ -158,18 +158,18 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v1.5.11",
-      "revision": "03dd482007673b4ede5fe5dbb46b8701af1649e3",
-      "url": "https://api.github.com/repos/Control-D-Inc/ctrld/tarball/refs/tags/v1.5.11",
-      "hash": "sha256-JZoLNVb2eAn02e73T5VWta4AC1WU1NLSrIUSE0NEykU="
+      "version": "v1.5.13",
+      "revision": "8be9a9e7f9e566dd5090def9ea2911de31e6f42c",
+      "url": "https://api.github.com/repos/Control-D-Inc/ctrld/tarball/refs/tags/v1.5.13",
+      "hash": "sha256-aTTByx8XzAXAYojaWlrJzVaWPRCXRHOo5Z5tKkQ4Qqk="
     },
     "daikin-onecta": {
       "type": "PyPi",
       "name": "daikin-onecta",
       "version_upper_bound": null,
-      "version": "0.6.2",
-      "url": "https://files.pythonhosted.org/packages/3a/4c/bfe96407856e3ca8948fe93f9ad77aec2514c5c9de5af5f5f72f95b6b8df/daikin_onecta-0.6.2.tar.gz",
-      "hash": "sha256-KAjlH6Tf5j3/ucEQC1Bubq/JTwYQW93fcwSziNa5h+0="
+      "version": "0.7.11",
+      "url": "https://files.pythonhosted.org/packages/e4/56/d330358cb6f774bfdb5db37cfc8a0e5ca2c8c67aff5143bb07ac1a277626/daikin_onecta-0.7.11.tar.gz",
+      "hash": "sha256-zW1YNmgfmSNfR6ntAgjT4Eurswx3DqH99/2Q5ZxvNOE="
     },
     "daikin_onecta": {
       "type": "GitRelease",
@@ -182,18 +182,18 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v5.0.4",
-      "revision": "9cd602797593601b24b9274e78c455bb63613bde",
-      "url": "https://api.github.com/repos/jwillemsen/daikin_onecta/tarball/refs/tags/v5.0.4",
-      "hash": "sha256-etmL4VEXmTgntrqR3tT5PcyBs6aS5DrRgeASy4Nl7F0="
+      "version": "v6.2.4",
+      "revision": "dc31c53823226a28fa588366d0af4187f7c32e50",
+      "url": "https://api.github.com/repos/jwillemsen/daikin_onecta/tarball/refs/tags/v6.2.4",
+      "hash": "sha256-DooKFh23cQ93lGJvfkPGPy3QcPhSn8/uUGwOcawHzSw="
     },
     "emhass": {
       "type": "PyPi",
       "name": "emhass",
       "version_upper_bound": null,
-      "version": "0.19.0",
-      "url": "https://files.pythonhosted.org/packages/cb/98/03c7e68eef3d47e2637d57bfbf4d0ddf1bc3e49f8fd80f82131084043677/emhass-0.19.0.tar.gz",
-      "hash": "sha256-XmmHk/HXSpcLKW6ifLHLHW2z6Et71wNxAzAgVzvBkwU="
+      "version": "0.20.0",
+      "url": "https://files.pythonhosted.org/packages/c8/c1/1e9b880525f4835a141a719fb24e79fe517926660d85ece076c22897aeae/emhass-0.20.0.tar.gz",
+      "hash": "sha256-8v6KHblXT91hASbRl/7d5jJsFT4tSXr/UHFyGSF76zw="
     },
     "filen-rclone": {
       "type": "Git",
@@ -217,9 +217,9 @@
       },
       "branch": "master",
       "submodules": false,
-      "revision": "9e72f2cc932593b9a54e9e7bfec84900c40dd361",
-      "url": "https://github.com/MrOtherGuy/firefox-csshacks/archive/9e72f2cc932593b9a54e9e7bfec84900c40dd361.tar.gz",
-      "hash": "sha256-77xfNiLt7GzFoQpeMORWucNVWatbsuVDMc4l77j9/qs="
+      "revision": "eecadb0600998e848a6b6745e4bdf710657c0718",
+      "url": "https://github.com/MrOtherGuy/firefox-csshacks/archive/eecadb0600998e848a6b6745e4bdf710657c0718.tar.gz",
+      "hash": "sha256-rYFyvh7iCUG47rMrpiMGslc/V7lWQyAqrU/TrkpyI3E="
     },
     "frigate-blueprint": {
       "type": "GitRelease",
@@ -248,10 +248,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v5.15.7",
-      "revision": "46403b39678242a178051216c65accd36ce0f082",
-      "url": "https://api.github.com/repos/blakeblackshear/frigate-hass-integration/tarball/refs/tags/v5.15.7",
-      "hash": "sha256-I1KDxZp4K6bAA+iOCangy9XK7gx68rcElgCunJiQlso="
+      "version": "v5.16.0",
+      "revision": "b62b56aba237820fbfe4a7a0d8cdc9964872dd8c",
+      "url": "https://api.github.com/repos/blakeblackshear/frigate-hass-integration/tarball/refs/tags/v5.16.0",
+      "hash": "sha256-+f56j55dqrhEx5vjaGx78cXhFo7GPZ/HAXsDCt29+H4="
     },
     "hacs_waste_collection_schedule": {
       "type": "GitRelease",
@@ -395,9 +395,9 @@
       "type": "PyPi",
       "name": "neohubapi",
       "version_upper_bound": null,
-      "version": "3.3",
-      "url": "https://files.pythonhosted.org/packages/6b/9a/387b5728dd438d7d96992903f392ebfdd1b47e807aefcfe412157a6209b7/neohubapi-3.3.tar.gz",
-      "hash": "sha256-iBQQPB+q1ev49Giwl45pV6EoE+e0F4sDuybYymJJZw4="
+      "version": "3.4",
+      "url": "https://files.pythonhosted.org/packages/e5/7c/08ee56d5c2e4d7f07a9d0dd9a041b9f8d2e1962eebe45374fafa8235e215/neohubapi-3.4.tar.gz",
+      "hash": "sha256-4PIJdwsvtsZprWw1RREysitexnuty2BarWkDqiZE56Y="
     },
     "qobuz-dl": {
       "type": "PyPi",
@@ -466,10 +466,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v4.6.4",
-      "revision": "685b0834041507320bf37b42a931a93c7f9ab7e7",
-      "url": "https://api.github.com/repos/BJReplay/ha-solcast-solar/tarball/refs/tags/v4.6.4",
-      "hash": "sha256-LeCm10ORkQaMdvlUuB7TNJv3Vw4wyz24t3sy6lA5lss="
+      "version": "v4.7.0",
+      "revision": "19a33f588e2a95f5a06a1e47f20e46a0926b5dd5",
+      "url": "https://api.github.com/repos/BJReplay/ha-solcast-solar/tarball/refs/tags/v4.7.0",
+      "hash": "sha256-DHMhDNNeuYv+Z9qhtrL04z4/DcXyuQZ4ReuSsW3KPuo="
     },
     "soularr": {
       "type": "Git",
@@ -506,9 +506,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "f28980f8d79d0c6b43d43b512c99d84a66632e47",
-      "url": "https://github.com/dweymouth/supersonic/archive/f28980f8d79d0c6b43d43b512c99d84a66632e47.tar.gz",
-      "hash": "sha256-fMGRTxjeRkMWII98z6OMo09GHbANaP791g2udP0CGeU="
+      "revision": "d85cba111614f6b1c94cc304c84d2c53eb1b06a3",
+      "url": "https://github.com/dweymouth/supersonic/archive/d85cba111614f6b1c94cc304c84d2c53eb1b06a3.tar.gz",
+      "hash": "sha256-hjhGmW/OVKD7FekKph+L6qVHdawWHdzaw16bAEvBl9c="
     },
     "thermal_comfort": {
       "type": "GitRelease",
@@ -564,9 +564,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "5b47dbc7be6456f5141228b879eec50301493ffe",
-      "url": "https://github.com/pink88/tuiss2ha/archive/5b47dbc7be6456f5141228b879eec50301493ffe.tar.gz",
-      "hash": "sha256-+XWK8aurHE+CEEo++Eojt5xy778PrC5HjkBWqI8kgic="
+      "revision": "b5a4dc01824007ce07dd9dc4dd4775af44848a0f",
+      "url": "https://github.com/pink88/tuiss2ha/archive/b5a4dc01824007ce07dd9dc4dd4775af44848a0f.tar.gz",
+      "hash": "sha256-mw1IqflypJYvcHbvShX45Prv5O+vgQoxRaYosFNsurI="
     },
     "uwsm": {
       "type": "GitRelease",
@@ -579,10 +579,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "v0.27.2",
-      "revision": "05da94b3da620ebd41432eba5eac6c81354e30fa",
-      "url": "https://api.github.com/repos/Vladimir-csp/uwsm/tarball/refs/tags/v0.27.2",
-      "hash": "sha256-CeSK7GrE7ew+3vNwGrif0O7Gxn92SH07Um8k8KzYmgk="
+      "version": "v0.27.3",
+      "revision": "67eda20a4821b2351e0abe929480e9101e751aca",
+      "url": "https://api.github.com/repos/Vladimir-csp/uwsm/tarball/refs/tags/v0.27.3",
+      "hash": "sha256-nYw6Y+kOsCqayV6zgj+wnyQmckieRlRkvcDv447kGWY="
     },
     "wl-kbptr": {
       "type": "Git",
@@ -640,10 +640,10 @@
       "version_upper_bound": null,
       "release_prefix": null,
       "submodules": false,
-      "version": "2026.11.23",
-      "revision": "6f73a8d1664a58cdef8c25f01ffb5ab9cf730408",
-      "url": "https://api.github.com/repos/yt-dlp/yt-dlp/tarball/refs/tags/2026.11.23",
-      "hash": "sha256-BpxnzY9GOs9sTv/ZWAwYiiJS7VfaMtp5HHOtXDAGgc0="
+      "version": "2026.12.06",
+      "revision": "8e2116f51251506f0f041f089695a375b528ed4b",
+      "url": "https://api.github.com/repos/yt-dlp/yt-dlp/tarball/refs/tags/2026.12.06",
+      "hash": "sha256-JVbE0mhbrygY9w3sKAf7kUawz9flY4UXHF+W1WsZSRw="
     }
   },
   "version": 8

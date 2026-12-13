@@ -11,10 +11,13 @@
     persistence.directories = [ ".local/share/Anki2" ];
 
     # If the add card window is open anki hangs when attemping to stop the
-    # unit since it wants the main PID to be killed first
+    # unit since it wants the main PID to be killed first. With mixed, child
+    # processes (e.g. mpv for audio) only get SIGKILL on timeout, so keep it
+    # short to avoid delaying shutdown.
     desktop.uwsm.appUnitOverrides."anki@.service" = ''
       [Service]
       KillMode=mixed
+      TimeoutStopSec=5s
     '';
 
     desktop.hyprland.extraConf = # lua

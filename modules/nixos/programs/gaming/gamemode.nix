@@ -4,18 +4,20 @@
 # rather control manually on laptops with TLP.
 
 # This is my own "gamemode" implementation that:
-# - Launches games in their own scope. This gives the game a dedicated cgroup
-#   (normally the game ends up in the same cgroup as Steam which isn't ideal)
-# - Gives the game resource priority over other applications in the graphical
-#   desktop slice by setting the scope's CPUWeight property.
-# - Runs a start/stop script from a simple "gamemode" user service that is
-#   bound to whatever game activated it.
+# - Gives game scopes resource priority over other applications in the
+#   graphical desktop slice by setting the scope's CPUWeight property. Steam
+#   already runs games in their own app-steam-app<appid>-<pid>.scope. Other
+#   games can be launched in a scope with gamemoderun.
+# - Pulls in a gamemode@<scope>.service instance for every game scope that
+#   runs profile start/stop scripts. Only the first game to activate gamemode
+#   applies its profiles.
+# - Profiles are taken from a GAMEMODE_PROFILES env var on any process in the
+#   game's scope (e.g. Steam launch options), then scopeProfiles, then default.
 {
   lib,
   cfg,
   pkgs,
   config,
-  username,
 }:
 let
   inherit (lib)
@@ -27,98 +29,136 @@ let
     types
     all
     hasAttr
+    attrNames
+    attrValues
+    flatten
+    sort
+    stringLength
+    concatStringsSep
+    concatMapStrings
     getExe
     getExe'
     mapAttrsToList
     optionalString
     concatLines
+    genAttrs
     ;
   inherit (config.${ns}.core) home-manager;
   profiles = (config.${ns}.hmNs.programs.gaming.gamemode.profiles or { }) // cfg.profiles;
 
   gamemoderun = pkgs.writeShellApplication {
     name = "gamemoderun";
-    runtimeInputs = with pkgs; [
-      app2unit
-      systemd
-    ];
-    # Have to write the profiles to a file so our gamemode service can read
-    # them.
-
-    # We can't write to /tmp because steam runs in a chroot with its own tmp
-    # dir. Any files we write there will not be accessible from our gamemode
-    # service. Our home directory is bind mounted in the chroot so that is
-    # accessible.
+    runtimeInputs = [ pkgs.app2unit ];
     text = ''
-      props=(-p CPUWeight=200)
-
-      # Gamemode start/stop is only bound to the first game that activates it.
-      if ! systemctl is-active --user --quiet gamemode.service; then
-        props+=(-p Wants=gamemode.service -p PropagatesStopTo=gamemode.service)
-        rm -f "/home/${username}/.gamemode-profiles"
-        if [[ -n ''${GAMEMODE_PROFILES:-} ]]; then
-          echo "$GAMEMODE_PROFILES" > "/home/${username}/.gamemode-profiles"
-        fi
-      fi
-
-      exec app2unit \
-        -a game \
-        -t scope \
-        "''${props[@]}" \
-        -- "$@"
-
+      exec app2unit -t scope -u "app-gamemode-$$.scope" -- "$@"
     '';
   };
 
-  startStopScript =
-    mode:
-    pkgs.writeShellApplication {
-      name = "gamemode-${mode}";
-      runtimeInputs = with pkgs; [
-        coreutils
-        libnotify
-      ];
-      text = ''
-        # Load custom arguments from file that our wrapper wrote to
-        profiles_file="/home/${username}/.gamemode-profiles"
-        profiles=()
-        if [[ -e $profiles_file ]]; then
-          IFS=',' read -r -a profiles <<< "$(<"$profiles_file")"
+  gamemodeSwitch = pkgs.writeShellApplication {
+    name = "gamemode-switch";
+    runtimeInputs = with pkgs; [
+      coreutils
+      findutils
+      util-linux
+      gnused
+      systemd
+    ];
+    text = ''
+      mode=$1
+      inst=$2
+
+      dir="$XDG_RUNTIME_DIR/gamemode"
+      applied_file="$dir/applied"
+      mkdir -p "$dir"
+      exec 9>"$dir/lock"
+      flock 9
+
+      env_profiles() {
+        local cgroup pid value
+        cgroup=$(systemctl --user show -P ControlGroup "$1.scope" 2>/dev/null) || return 0
+        [[ -n $cgroup && -d /sys/fs/cgroup$cgroup ]] || return 0
+        while read -r pid; do
+          value=$(tr '\0' '\n' 2>/dev/null < "/proc/$pid/environ" | sed -n 's/^GAMEMODE_PROFILES=//p' | head -n 1) || true
+          if [[ -n $value ]]; then
+            echo "''${value// /}"
+            return
+          fi
+        done < <(find "/sys/fs/cgroup$cgroup" -name cgroup.procs -exec cat {} + 2>/dev/null)
+      }
+
+      resolve_profiles() {
+        local value
+        value=$(env_profiles "$1")
+        if [[ -n $value ]]; then
+          echo "$value"
+          return
         fi
 
-        set +e
+        case "$1" in
+          ${concatMapStrings (key: ''
+            app-${key}-*)
+              echo "${concatStringsSep "," cfg.scopeProfiles.${key}}"
+              return
+              ;;
+          '') (sort (a: b: stringLength a > stringLength b) (attrNames cfg.scopeProfiles))}
+        esac
 
-        profile_exists() {
-          local profile="$1"
-          for elem in "''${profiles[@]}"; do
-            if [[ $elem == "$profile" ]]; then
-              return 0
-            fi
-          done
-          return 1
-        }
+        echo default
+      }
 
-        # If no profile was specified, load the default profile
-        if (( ! ''${#profiles[@]} )); then
-          : # to avoid empty if statement
-          ${profiles.default.${mode}}
+      run_profile() {
+        case "$1:$2" in
+          ${concatLines (
+            mapAttrsToList (
+              profile: profileCfg:
+              concatMapStrings
+                (mode: ''
+                  ${mode}:${profile})
+                    (
+                      set +e
+                      ${optionalString profileCfg.includeDefaultProfile profiles.default.${mode}}
+                      ${profileCfg.${mode}}
+                    ) || true
+                    ;;
+                '')
+                [
+                  "start"
+                  "stop"
+                ]
+            ) profiles
+          )}
+          *) echo "Unknown gamemode profile '$2'" >&2 ;;
+        esac
+      }
+
+      apply_profiles() {
+        local profile_list
+        IFS=',' read -r -a profile_list <<< "$2"
+        for profile in "''${profile_list[@]}"; do
+          run_profile "$1" "$profile"
+        done
+      }
+
+      applied_inst=""
+      applied_profiles=""
+      if [[ -s $applied_file ]]; then
+        read -r applied_inst applied_profiles < "$applied_file"
+      fi
+
+      if [[ $mode == start ]]; then
+        if [[ -n $applied_inst ]] &&
+          [[ $(systemctl --user show -P ActiveState "gamemode@$applied_inst.service") =~ ^(active|activating)$ ]]; then
+          exit 0
         fi
-
-        # Load a profile if its name is one of the args
-        ${concatLines (
-          mapAttrsToList (
-            profile: profileCfg: # bash
-            ''
-              if profile_exists "${profile}"; then
-                : # to avoid empty if statement
-                ${optionalString profileCfg.includeDefaultProfile profiles.default.${mode}}
-                ${profileCfg.${mode}}
-              fi
-            '') profiles
-        )}
-      '';
-    };
-
+        profiles=$(resolve_profiles "$inst")
+        apply_profiles start "$profiles"
+        echo "$inst $profiles" > "$applied_file"
+      elif [[ $applied_inst == "$inst" ]]; then
+        apply_profiles stop "$applied_profiles"
+        rm -f "$applied_file"
+      fi
+    '';
+  };
 in
 {
   opts = {
@@ -161,8 +201,32 @@ in
       };
       description = ''
         Attribute set of Gamemode profiles with start/stop bash scripts.
-        Gamemode profiles can be enabled by setting the GAMEMODE_PROFILES
-        environment variable to a comma separated list of profile names.
+      '';
+    };
+
+    scopePrefixes = mkOption {
+      type = with types; listOf str;
+      default = [
+        "steam-"
+        "gamemode-"
+      ];
+      description = ''
+        Prefixes of game scope names, excluding the "app-" prefix, that
+        activate gamemode. Must not match the launcher's own unit.
+      '';
+    };
+
+    scopeProfiles = mkOption {
+      type = with types; attrsOf (listOf str);
+      default = { };
+      example = {
+        "steam-app1174180" = [ "monitor-60" ];
+      };
+      description = ''
+        Gamemode profiles to apply for game scopes. Attribute names are scope
+        name prefixes excluding the "app-" prefix and the trailing "-<id>".
+        Overridden by GAMEMODE_PROFILES set in the game's environment. Scopes
+        without a match use the default profile.
       '';
     };
   };
@@ -174,12 +238,26 @@ in
       ) cfg.profiles
     ))
     "Home manager and NixOS must not define the same gamemode profiles"
+    (all (p: builtins.match "[a-zA-Z0-9_-]+" p != null) (attrNames profiles))
+    "Gamemode profile names must only contain alphanumeric characters, dashes and underscores"
+    (all (p: hasAttr p profiles) (flatten (attrValues cfg.scopeProfiles)))
+    "Gamemode scopeProfiles must only reference defined profiles"
   ];
 
   ns.userPackages = [ gamemoderun ];
 
-  systemd.user.services."gamemode" = {
+  ns.system.desktop.uwsm.appUnitOverrides = genAttrs (map (p: "${p}.scope") cfg.scopePrefixes) (_: ''
+    [Unit]
+    Wants=gamemode@%N.service
+
+    [Scope]
+    CPUWeight=200
+  '');
+
+  systemd.user.services."gamemode@" = {
     path = lib.mkForce [ ];
+
+    unitConfig.StopWhenUnneeded = true;
 
     serviceConfig = {
       Type = "oneshot";
@@ -190,8 +268,8 @@ in
       # GPU profile change. ExecStop is NOT ran if the service is stopped
       # within 10 seconds.
       ExecStartPre = "${getExe' pkgs.coreutils "sleep"} 10";
-      ExecStart = (getExe (startStopScript "start"));
-      ExecStop = getExe (startStopScript "stop");
+      ExecStart = "${getExe gamemodeSwitch} start %i";
+      ExecStop = "${getExe gamemodeSwitch} stop %i";
     };
   };
 
@@ -199,11 +277,11 @@ in
     programs.waybar.settings.bar = {
       modules-right = mkBefore [ "custom/gamemode" ];
       "custom/gamemode" = {
-        format = "<span color='#${config.${ns}.hm.colorScheme.palette.base04}'>󰊴 </span> {}";
-        exec = "systemctl is-active --quiet --user gamemode.service && echo -n 'GameMode' || echo -n ''";
+        format = "<span color='#${config.${ns}.hm.colorScheme.palette.base04}'>󰊴 </span> {}";
+        exec = "test -s \"$XDG_RUNTIME_DIR/gamemode/applied\" && echo -n 'GameMode' || echo -n ''";
         interval = 30;
         tooltip = false;
-        on-click-right = "systemctl stop --user gamemode.service";
+        on-click-right = "systemctl stop --user 'gamemode@*.service'";
       };
     };
   };

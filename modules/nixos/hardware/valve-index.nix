@@ -242,11 +242,11 @@ in
         # 300%
         # OXR_VIEWPORT_SCALE_PERCENTAGE=100
 
-        # If using Lact on an AMD GPU can set GAMEMODE_CUSTOM_ARGS=vr when using
-        # gamemoderun command to automatically enable the VR power profile
+        # If using Lact on an AMD GPU set GAMEMODE_PROFILES=vr to
+        # automatically enable the VR power profile
 
         # Baseline launch options for Steam games:
-        # PRESSURE_VESSEL_FILESYSTEMS_RW=$XDG_RUNTIME_DIR/monado_comp_ipc GAMEMODE_CUSTOM_ARGS=vr gamemoderun %command%
+        # PRESSURE_VESSEL_FILESYSTEMS_RW=$XDG_RUNTIME_DIR/monado_comp_ipc GAMEMODE_PROFILES=vr %command%
       };
     };
 

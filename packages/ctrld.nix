@@ -1,6 +1,7 @@
 {
   lib,
   buildGoModule,
+  go,
   sources,
 }:
 buildGoModule {
@@ -8,7 +9,14 @@ buildGoModule {
   inherit (sources.ctrld) version;
   src = sources.ctrld;
 
-  vendorHash = "sha256-Ung1Kp2qlZlyDI+nY/apRl6l85HzOYBr9IovlKgZQY0=";
+  vendorHash = "sha256-3AoBS9xTe2OOTAflCjEv7fWe85cOSxnddXfEXdZnP7o=";
+
+  # system-update(2026-12-14): go.mod wants go 1.27.5, nixpkgs has 1.27.4. Remove once go updates.
+  postPatch =
+    assert lib.assertMsg (go.version == "1.27.4") "ctrld go.mod workaround can be removed";
+    ''
+      sed -i -E 's/^go 1\.27\.[0-9]+$/go 1.27.4/' go.mod
+    '';
 
   ldflags = [
     "-s"

@@ -8,6 +8,7 @@
     git.enable = true;
     neovim.enable = true;
     fastfetch.enable = true;
+    claude-code.enable = true;
   };
 
   home.stateVersion = "24.05";

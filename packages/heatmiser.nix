@@ -1,4 +1,8 @@
-{ home-assistant, sources }:
+{
+  lib,
+  home-assistant,
+  sources,
+}:
 home-assistant.python3Packages.callPackage (
   # MIT License
   #
@@ -65,5 +69,11 @@ home-assistant.python3Packages.callPackage (
     inherit (sources.heatmiser-for-home-assistant) version;
     src = sources.heatmiser-for-home-assistant;
     propagatedBuildInputs = [ neohubapi ];
+    # system-update(2026-12-14): manifest pins neohubapi==3.3, we have 3.4. Remove once upstream bumps it.
+    ignoreVersionRequirement =
+      assert lib.assertMsg (
+        sources.heatmiser-for-home-assistant.version == "v3.6.0"
+      ) "heatmiser neohubapi version workaround can be removed";
+      [ "neohubapi" ];
   }
 ) { }

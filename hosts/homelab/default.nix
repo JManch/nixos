@@ -385,6 +385,8 @@ in
         interfaces = [ "wg-friends" ];
       };
 
+      navidrome.extraAllowedAddresses = with wg-quick.friends; [ "${address}/${toString subnet}" ];
+
       audiobookshelf = {
         enable = true;
         port = 8001;

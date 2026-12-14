@@ -38,6 +38,7 @@
 # DROP TABLE pair_map;
 {
   lib,
+  cfg,
   pkgs,
   config,
 }:
@@ -49,6 +50,17 @@ let
   musicDir = mediaDir + "/music";
 in
 {
+  opts = with lib; {
+    extraAllowedAddresses = mkOption {
+      type = types.listOf types.str;
+      default = [ ];
+      description = ''
+        List of extra address to give access to Navidrome in addition to the
+        Caddy trusted addreses.
+      '';
+    };
+  };
+
   requirements = [ "services.caddy" ];
 
   services.navidrome = {
@@ -86,9 +98,12 @@ in
     EnvironmentFile = navidromeVars.path;
   };
 
-  ns.services.caddy.virtualHosts.navidrome.extraConfig = ''
-    reverse_proxy http://127.0.0.1:${toString config.services.navidrome.settings.Port}
-  '';
+  ns.services.caddy.virtualHosts.navidrome = {
+    inherit (cfg) extraAllowedAddresses;
+    extraConfig = ''
+      reverse_proxy http://127.0.0.1:${toString config.services.navidrome.settings.Port}
+    '';
+  };
 
   systemd.tmpfiles.rules = [
     "d /var/backup/navidrome 0700 navidrome navidrome - -"

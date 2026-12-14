@@ -127,11 +127,7 @@ let
         name = "Base16";
         base = mode;
         overrides = {
-          claude = c "base09";
-          claudeShimmer = c "base0A";
-          clawd_body = c "base09";
           clawd_background = c "base00";
-          briefLabelClaude = c "base09";
           briefLabelYou = c "base0D";
           text = c "base05";
           inverseText = c "base00";
@@ -159,8 +155,6 @@ let
           warning = c "base0E";
           warningShimmer = c "base0E";
           chromeYellow = c "base0A";
-          fastMode = c "base09";
-          fastModeShimmer = c "base0A";
           rate_limit_fill = c "base0D";
           rate_limit_empty = c "base02";
           diffAdded = mix p.base0B p.base00 0.25;

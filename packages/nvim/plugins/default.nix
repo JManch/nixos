@@ -1,4 +1,4 @@
-{ pkgs, sources, ... }:
+{ pkgs, ... }:
 {
   imports = [
     ./completion.nix
@@ -50,28 +50,15 @@
       '';
     };
 
-    extraPlugins."indentmini.nvim" = {
-      package = pkgs.vimUtils.buildVimPlugin {
-        pname = "indentmini.nvim";
-        version = "0-unstable-${sources."indentmini.nvim".revision}";
-        src = sources."indentmini.nvim";
-        meta.homepage = "https://github.com/nvimdev/indentmini.nvim";
-      };
+    extraPlugins."blink.indent" = {
+      package = pkgs.vimPlugins.blink-indent;
       setup =
         # lua
         ''
-          vim.api.nvim_set_hl(0, "IndentLine", { link = "LineNr" })
-          vim.api.nvim_set_hl(0, "IndentLineCurrent", { link = "LineNr" })
-          vim.api.nvim_create_autocmd("ColorScheme", {
-            group = vim.api.nvim_create_augroup("IndentMini", {}),
-            pattern = "*",
-            desc = "Link indentmini highlight groups",
-            callback = function()
-              vim.api.nvim_set_hl(0, "IndentLine", { link = "LineNr" })
-              vim.api.nvim_set_hl(0, "IndentLineCurrent", { link = "LineNr" })
-            end,
+          require("blink.indent").setup({
+            static = { char = "│", highlights = { "LineNr" } },
+            scope = { enabled = false },
           })
-          require("indentmini").setup()
         '';
     };
 

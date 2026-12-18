@@ -346,19 +346,6 @@
       "url": "https://api.github.com/repos/ulinja/hyprpy/tarball/refs/tags/v0.2.1",
       "hash": "sha256-wwF6szBD2dQ7zKkIa32MtjtUbg3C1Jx8wfHvBDrAGCo="
     },
-    "indentmini.nvim": {
-      "type": "Git",
-      "repository": {
-        "type": "GitHub",
-        "owner": "nvimdev",
-        "repo": "indentmini.nvim"
-      },
-      "branch": "main",
-      "submodules": false,
-      "revision": "38572ce5a7a064a5deb89d6d861b7c40fc929ab1",
-      "url": "https://github.com/nvimdev/indentmini.nvim/archive/38572ce5a7a064a5deb89d6d861b7c40fc929ab1.tar.gz",
-      "hash": "sha256-XcoBNrvFMmEMcgrknDg/HnxRNssom6vLeOKiu1qJKBo="
-    },
     "jellyfin-plugin-listenbrainz": {
       "type": "GitRelease",
       "repository": {

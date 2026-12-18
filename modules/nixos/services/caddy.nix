@@ -10,9 +10,13 @@ let
   inherit (lib)
     ns
     all
+    any
+    elem
+    attrValues
+    filterAttrs
+    optional
     mapAttrs
     mapAttrs'
-    attrNames
     mkVMOverride
     toUpper
     concatStringsSep
@@ -29,6 +33,8 @@ let
   inherit (lib.${ns}) hardeningBaseline;
   inherit (inputs.nix-resources.secrets) fqDomain;
   inherit (config.age.secrets) caddyPorkbunVars;
+
+  publicEnabled = cfg.publicPort != null && any (v: v.public) (attrValues cfg.virtualHosts);
 
   generateCerts =
     let
@@ -91,6 +97,18 @@ in
       '';
     };
 
+    publicPort = mkOption {
+      type = with types; nullOr port;
+      default = null;
+      example = 8443;
+      description = ''
+        Port of the public listener that serves virtual hosts with `public`
+        enabled. WAN traffic should be port forwarded to this port so that
+        private virtual hosts are unreachable from the internet. Null disables
+        the public listener.
+      '';
+    };
+
     trustedAddresses = mkOption {
       type = with types; listOf str;
       default = [ ];
@@ -119,6 +137,11 @@ in
           { config, ... }:
           {
             options = {
+              public = mkEnableOption ''
+                serving this virtual host on the public listener without
+                remote IP filtering
+              '';
+
               forceHttp = mkEnableOption ''
                 forcing the virtual host to use HTTP instead of HTTPS
               '';
@@ -129,7 +152,7 @@ in
                   configured with `caddy.trustedAddresses`
                 ''
                 // {
-                  default = true;
+                  default = !config.public;
                 };
 
               extraAllowedAddresses = mkOption {
@@ -172,13 +195,27 @@ in
   asserts = [
     (cfg.trustedAddresses != [ ])
     "Caddy requires trusted addresses to be set"
-    (all (subdomain: cfg.virtualHosts.${subdomain}.allowedAddresses != [ ]) (
-      attrNames cfg.virtualHosts
-    ))
+    (all (v: v.allowedAddresses != [ ]) (attrValues (filterAttrs (_: v: !v.public) cfg.virtualHosts)))
     ''
       Caddy virtual host has no allowed addresses. This is probably bad as it
       may allow access from all addresses.
     ''
+    (all (v: v.public -> cfg.publicPort != null) (attrValues cfg.virtualHosts))
+    "Caddy public virtual hosts require `publicPort` to be set"
+    (all (v: !(v.public && v.forceHttp)) (attrValues cfg.virtualHosts))
+    "Caddy public virtual hosts cannot use `forceHttp`"
+    (all (v: v.public -> !v.allowTrustedAddresses) (attrValues cfg.virtualHosts))
+    "Caddy public virtual hosts cannot enable `allowTrustedAddresses`"
+    (all (v: v.public -> v.extraAllowedAddresses == [ ]) (attrValues cfg.virtualHosts))
+    "Caddy public virtual hosts cannot set `extraAllowedAddresses`"
+    (
+      cfg.publicPort != null
+      -> !(elem cfg.publicPort [
+        80
+        443
+      ])
+    )
+    "Caddy `publicPort` must differ from the private listener ports 80 and 443"
   ];
 
   ns.adminPackages = [ generateCerts ];
@@ -194,11 +231,20 @@ in
 
     globalConfig = ''
       admin off
+    ''
+    # WAN clients connect via a port forward so an Alt-Svc advertising h3 on
+    # the internal public port would point them at an unreachable UDP port
+    + optionalString publicEnabled ''
+      servers :${toString cfg.publicPort} {
+        protocols h1 h2
+      }
     '';
 
     virtualHosts = mapAttrs' (
       subdomain: cfg':
       nameValuePair "${optionalString cfg'.forceHttp "http://"}${subdomain}.${fqDomain}" {
+        serverAliases = optional cfg'.public "${subdomain}.${fqDomain}:${toString cfg.publicPort}";
+
         # Instead of using the global acme_dns option we have to configure
         # ACME DNS on every host. This is because it's not possible to use a
         # custom resolver in the global option. We need a custom resolver
@@ -215,12 +261,14 @@ in
             resolvers 1.1.1.1
           }
 
-          @block {
-            not remote_ip ${concatStringsSep " " cfg'.allowedAddresses}
-          }
-          respond @block "Access denied" 403 {
-            close
-          }
+          ${optionalString (!cfg'.public) ''
+            @block {
+              not remote_ip ${concatStringsSep " " cfg'.allowedAddresses}
+            }
+            respond @block "Access denied" 403 {
+              close
+            }
+          ''}
 
           ${cfg'.extraConfig}
         '';
@@ -232,7 +280,8 @@ in
   networking.firewall.allowedTCPPorts = [
     443
     80
-  ];
+  ]
+  ++ optional publicEnabled cfg.publicPort;
 
   networking.firewall.interfaces = genAttrs cfg.interfaces (_: {
     allowedTCPPorts = [
@@ -257,7 +306,8 @@ in
     SocketBindAllow = [
       443
       80
-    ];
+    ]
+    ++ optional publicEnabled cfg.publicPort;
   };
 
   services.fail2ban.jails.caddy-status = {
@@ -268,6 +318,8 @@ in
       logpath = "/var/log/caddy/access-*.log";
       port = "http,https";
       backend = "auto";
+      maxretry = 10;
+      findtime = "10m";
     };
 
     filter.Definition = {
@@ -303,7 +355,12 @@ in
       # Prefix every hostname with http://
       virtualHosts = mkVMOverride (
         mapAttrs (
-          _: value: value // { hostName = ("http://" + value.hostName); }
+          _: value:
+          value
+          // {
+            hostName = ("http://" + value.hostName);
+            serverAliases = [ ];
+          }
         ) config.services.caddy.virtualHosts
       );
     };

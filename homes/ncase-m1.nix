@@ -113,6 +113,7 @@ in
         jellyfin-media-player.enable = true;
         davinci-resolve.enable = false;
         signal.enable = true;
+        fluxer.enable = true;
         halloy.enable = true;
         silverbullet.enable = true;
 

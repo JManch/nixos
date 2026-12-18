@@ -96,6 +96,7 @@
         vscode.enable = true;
         anki.enable = true;
         signal.enable = true;
+        fluxer.enable = true;
 
         firefox = {
           enable = true;

@@ -245,7 +245,6 @@ in
           nfs.client.enable = mkVMOverride false;
           nfs.server.enable = mkVMOverride false;
           scrutiny.collector.enable = mkVMOverride false;
-          wgnord.enable = mkVMOverride false;
           fail2ban.enable = mkVMOverride false;
           arr-stack.enable = mkVMOverride false;
           qbittorrent-nox.enable = mkVMOverride false;

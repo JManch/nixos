@@ -41,7 +41,6 @@ let
   gapSize = toString desktop.style.gapSize;
 
   audio = osConfig.${ns}.system.audio;
-  wgnord = osConfig.${ns}.services.wgnord;
   gpuModuleEnabled = (gpu.type == "amd") && (gpu.hwmonId != null);
   powerProfilesEnabled =
     osConfig.services.tlp.enable || osConfig.services.power-profiles-daemon.enable;
@@ -312,16 +311,6 @@ in
         tooltip = false;
       };
 
-      "custom/vpn" = mkIf wgnord.enable {
-        format = "<span color='#${colors.base04}'></span> {}";
-        exec = "echo '{\"text\": \"'$(</tmp/wgnord-country)'\"}'";
-        exec-if = "${getExe' pkgs.iproute2 "ip"} link show wgnord > /dev/null 2>&1";
-        return-type = "json";
-        tooltip-format = "Disconnect";
-        interval = 30;
-        on-click = "wgnord-down";
-      };
-
       modules-left = [
         "hyprland/workspaces"
         "hyprland/submap"
@@ -332,7 +321,6 @@ in
 
       modules-right =
         optional (device.type != "laptop") "network"
-        ++ optional wgnord.enable "custom/vpn"
         ++ [ "cpu" ]
         ++ optional gpuModuleEnabled "custom/gpu"
         ++ [ "memory" ]

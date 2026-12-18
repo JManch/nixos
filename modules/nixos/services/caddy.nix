@@ -12,8 +12,11 @@ let
     all
     any
     elem
+    attrNames
     attrValues
     filterAttrs
+    escapeRegex
+    concatMapStringsSep
     optional
     mapAttrs
     mapAttrs'
@@ -145,6 +148,15 @@ in
               forceHttp = mkEnableOption ''
                 forcing the virtual host to use HTTP instead of HTTPS
               '';
+
+              fail2ban =
+                mkEnableOption ''
+                  the fail2ban jail for this virtual host. Disable for apps that
+                  return frequent 4xx responses during normal use.
+                ''
+                // {
+                  default = true;
+                };
 
               allowTrustedAddresses =
                 mkEnableOption ''
@@ -324,7 +336,9 @@ in
 
     filter.Definition = {
       failregex = ''^.*"remote_ip":"<HOST>",.*?"status":(?:401|403|404|500),.*$'';
-      ignoreregex = "";
+      ignoreregex = concatMapStringsSep "\n" (
+        subdomain: ''"host":"${escapeRegex "${subdomain}.${fqDomain}"}(:\d+)?"''
+      ) (attrNames (filterAttrs (_: v: !v.fail2ban) cfg.virtualHosts));
       datepattern = ''"ts":{Epoch}\.'';
     };
   };

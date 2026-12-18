@@ -68,6 +68,7 @@ in
       taskchampion-server.enable = false;
       air-vpn.confinement.enable = true;
       atuin-server.enable = true;
+      fluxer.enable = true;
       anki-sync-server.enable = true;
       arr-stack.enable = true;
       qbittorrent-nox.enable = true;

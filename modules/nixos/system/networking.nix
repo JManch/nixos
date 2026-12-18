@@ -224,8 +224,26 @@ in
 
         "10-wireless" = mkIf cfg.wireless.enable {
           matchConfig.Name = cfg.wireless.interface;
-          networkConfig.DHCP = true;
-          dhcpV4Config.RouteMetric = 1025;
+
+          # Avoid identifying the device on untrusted networks. Relies on MAC
+          # address randomisation.
+          networkConfig = {
+            DHCP = true;
+            LLMNR = false;
+            MulticastDNS = false;
+            IPv6PrivacyExtensions = "yes";
+            IPv6LinkLocalAddressGenerationMode = "stable-privacy";
+          };
+
+          dhcpV4Config = {
+            RouteMetric = 1025;
+            Anonymize = true;
+          };
+
+          dhcpV6Config = {
+            DUIDType = "link-layer";
+            SendHostname = false;
+          };
         };
       }
       // listToAttrs (

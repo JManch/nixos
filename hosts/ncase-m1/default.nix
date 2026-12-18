@@ -200,27 +200,9 @@
         excludeSubnets = [ "192.168.89.2/32" ];
       };
 
-      wg-quick.friends = {
+      wireguard.friends = {
         enable = true;
-        autoStart = true;
-        address = "10.0.0.2";
-        subnet = 24;
-
-        peers = lib.singleton {
-          publicKey = "PbFraM0QgSnR1h+mGwqeAl6e7zrwGuNBdAmxbnSxtms=";
-          presharedKeyFile = config.age.secrets.wg-friends-router-psk.path;
-          allowedIPs = [ "10.0.0.0/24" ];
-          endpoint = "${inputs.nix-resources.secrets.mikrotikDDNS}:${toString inputs.nix-resources.secrets.friendsWgRouterPort}";
-        };
-
-        dns = {
-          enable = true;
-          address = "10.0.0.7";
-          domains = {
-            friends = "";
-            ${inputs.nix-resources.secrets.tomFqDomain} = "";
-          };
-        };
+        address = [ "10.0.0.2/24" ];
       };
 
       nfs.client = {

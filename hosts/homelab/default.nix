@@ -8,8 +8,7 @@
 let
   inherit (lib) ns foldl';
   inherit (lib.${ns}) hostIps;
-  inherit (config.${ns}.services) wg-quick;
-  inherit (inputs.nix-resources.secrets) fqDomain tomFqDomain;
+  inherit (config.${ns}.services) wireguard;
   trustedHostIps =
     foldl' (a: e: a ++ (map (ip: "${ip}/32") (hostIps e)))
       [ ]
@@ -19,6 +18,7 @@ in
   imports = [
     ./disko.nix
     ./hardware-configuration.nix
+    ./friends-dns.nix
   ];
 
   ${ns} = {
@@ -122,7 +122,7 @@ in
 
         virtualHosts = {
           squaremap = {
-            extraAllowedAddresses = with wg-quick.friends; [ "${address}/${toString subnet}" ];
+            extraAllowedAddresses = wireguard.friends.address;
             extraConfig = ''
               reverse_proxy http://127.0.0.1:25566
               handle_errors {
@@ -160,7 +160,7 @@ in
             "10.20.20.33/32" # pixel 9
             "192.168.100.2/32" # pixel 9 VPN
           ]
-          ++ (with wg-quick.friends; [ "${address}/${toString subnet}" ]);
+          ++ wireguard.friends.address;
       };
 
       unrealircd = {
@@ -178,7 +178,7 @@ in
             "10.20.20.33/32" # pixel 9
             "192.168.100.2/32" # pixel 9 VPN
           ]
-          ++ (with wg-quick.friends; [ "${address}/${toString subnet}" ]);
+          ++ wireguard.friends.address;
       };
 
       factorio-server = {
@@ -195,28 +195,11 @@ in
         deviceNode = "/dev/ttyACM0";
       };
 
-      wg-quick.friends = {
+      wireguard.friends = {
         enable = true;
-        autoStart = true;
-        address = "10.0.0.7";
+        address = [ "10.0.0.7/24" ];
         listenPort = 51820;
-        subnet = 24;
-
-        peers = lib.singleton {
-          publicKey = "PbFraM0QgSnR1h+mGwqeAl6e7zrwGuNBdAmxbnSxtms=";
-          presharedKeyFile = config.age.secrets.wg-friends-router-psk.path;
-          allowedIPs = [ "10.0.0.0/24" ];
-          endpoint = "${inputs.nix-resources.secrets.mikrotikDDNS}:${toString inputs.nix-resources.secrets.friendsWgRouterPort}";
-        };
-
-        dns = {
-          host = true;
-          domains = {
-            ${fqDomain} = "10.0.0.7";
-            ${tomFqDomain} = "10.0.0.9";
-          };
-          port = 13233;
-        };
+        dns.enable = false;
       };
 
       scrutiny = {
@@ -232,7 +215,7 @@ in
       filebrowser = {
         enable = false;
         storeInRam = true;
-        allowedAddresses = trustedHostIps ++ (with wg-quick.friends; [ "${address}/${toString subnet}" ]);
+        allowedAddresses = trustedHostIps ++ wireguard.friends.address;
       };
 
       minecraft-server = {
@@ -366,16 +349,11 @@ in
 
         seerr = {
           enable = true;
-          extraAllowedAddresses = with wg-quick.friends; [
-            "${address}/${toString subnet}"
-          ];
+          extraAllowedAddresses = wireguard.friends.address;
         };
 
         # Google TV on guest VLAN
-        reverseProxy.extraAllowedAddresses = with wg-quick.friends; [
-          "10.30.30.6/32"
-          "${address}/${toString subnet}"
-        ];
+        reverseProxy.extraAllowedAddresses = [ "10.30.30.6/32" ] ++ wireguard.friends.address;
       };
 
       beammp-server = {
@@ -385,18 +363,18 @@ in
         interfaces = [ "wg-friends" ];
       };
 
-      navidrome.extraAllowedAddresses = with wg-quick.friends; [ "${address}/${toString subnet}" ];
+      navidrome.extraAllowedAddresses = wireguard.friends.address;
 
       audiobookshelf = {
         enable = true;
         port = 8001;
-        extraAllowedAddresses = with wg-quick.friends; [ "${address}/${toString subnet}" ];
+        extraAllowedAddresses = wireguard.friends.address;
       };
 
       llama-cpp.proxy = {
         enable = true;
         address = "ncase-m1.lan";
-        extraAllowedAddresses = with wg-quick.friends; [ "${address}/${toString subnet}" ];
+        extraAllowedAddresses = wireguard.friends.address;
         certFile = "${inputs.nix-resources}/secrets/ncase-m1/cert.crt";
       };
     };

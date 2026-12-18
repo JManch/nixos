@@ -2,7 +2,6 @@
   lib,
   pkgs,
   inputs,
-  config,
   ...
 }:
 {
@@ -114,68 +113,20 @@
       air-vpn.enable = true;
       mosquitto.explorer.enable = true;
 
-      wg-quick = {
-        home-minimal = {
-          enable = true;
-          autoStart = true;
-          trustedSSIDs = [ inputs.nix-resources.secrets.ssids.home ];
-          address = "192.168.100.11";
-          subnet = 24;
-
-          peers = lib.singleton {
-            publicKey = "4kLZt3aTWUbqSZhz5Q64izTwA4qrDfnkso0z8gRfJ1Q=";
-            presharedKeyFile = config.age.secrets.wg-home-router-psk.path;
-            allowedIPs = [ "192.168.0.0/16" ];
-            endpoint = "${inputs.nix-resources.secrets.mikrotikDDNS}:${toString inputs.nix-resources.secrets.homeWgRouterPort}";
-          };
-
-          dns = {
-            enable = true;
-            address = "192.168.100.1";
-          };
-        };
-
+      wireguard = {
         home = {
           enable = true;
-          autoStart = false;
-          address = "192.168.100.11";
-          subnet = 24;
-          conflicts = [ "home-minimal" ];
-
-          peers = lib.singleton {
-            publicKey = "4kLZt3aTWUbqSZhz5Q64izTwA4qrDfnkso0z8gRfJ1Q=";
-            presharedKeyFile = config.age.secrets.wg-home-router-psk.path;
-            allowedIPs = [ "0.0.0.0/0" ];
-            endpoint = "${inputs.nix-resources.secrets.mikrotikDDNS}:${toString inputs.nix-resources.secrets.homeWgRouterPort}";
-          };
-
-          dns = {
+          address = [ "192.168.100.11/24" ];
+          fullTunnel = {
             enable = true;
-            address = "192.168.100.1";
+            trustedSSIDs = [ inputs.nix-resources.secrets.ssids.home ];
           };
         };
 
         friends = {
           enable = true;
           autoStart = false;
-          address = "10.0.0.11";
-          subnet = 24;
-
-          peers = lib.singleton {
-            publicKey = "PbFraM0QgSnR1h+mGwqeAl6e7zrwGuNBdAmxbnSxtms=";
-            presharedKeyFile = config.age.secrets.wg-friends-router-psk.path;
-            allowedIPs = [ "10.0.0.0/24" ];
-            endpoint = "${inputs.nix-resources.secrets.mikrotikDDNS}:${toString inputs.nix-resources.secrets.friendsWgRouterPort}";
-          };
-
-          dns = {
-            enable = true;
-            address = "10.0.0.7";
-            domains = {
-              friends = "";
-              ${inputs.nix-resources.secrets.tomFqDomain} = "";
-            };
-          };
+          address = [ "10.0.0.11/24" ];
         };
       };
     };
@@ -227,10 +178,7 @@
 
         firewall = {
           enable = true;
-          defaultInterfaces = [
-            "wg-home"
-            "wg-home-minimal"
-          ];
+          defaultInterfaces = [ "wg-home" ];
         };
 
         wireless = {

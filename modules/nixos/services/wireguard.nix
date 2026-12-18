@@ -1,11 +1,15 @@
-# Full tunnel uses the wg-quick policy routing technique with a kill switch.
-# A oneshot adds the rules before networking starts so nothing leaks at boot,
-# and an unreachable rule blocks traffic whenever the tunnel's table is empty.
-# WireGuard's own packets carry a fwmark that skips the rules.
+# Full tunnels use the wg-quick policy routing technique with a kill switch.
+# `wg-<name>-exit.service` makes a full tunnel the exit and stops any other
+# exit, so the last full tunnel brought up wins. Its rules block traffic
+# whenever the tunnel's table is empty, and tunnels that start at boot add
+# them before networking starts so nothing leaks. WireGuard's own packets carry
+# a fwmark that skips the rules.
 #
-# Split mode and trusted wifi networks add a higher priority rule that looks up
-# the main table directly. DDNS endpoint lookups are routed to the uplinks so
-# endpoints still resolve while the tunnel is dead.
+# `wg-split.service` and trusted wifi networks add a rule that looks up the
+# main table directly.
+#
+# Tunnels with a `configFile` read their keys, addresses, DNS and peers from a
+# wg-quick config at runtime so they stay encrypted.
 #
 # networkd doesn't apply MTU changes to existing links. Delete the link after
 # changing it.
@@ -43,6 +47,7 @@ let
     length
     unique
     elem
+    remove
     substring
     splitString
     match
@@ -99,19 +104,22 @@ let
   };
 
   tunnels = filterAttrs (_: t: t.enable) cfg;
-  fullTunnelNames = attrNames (filterAttrs (_: t: t.fullTunnel.enable) tunnels);
-  fullTunnelName = if fullTunnelNames == [ ] then null else head fullTunnelNames;
-  fullTunnelCfg = tunnels.${fullTunnelName};
+  staticTunnels = filterAttrs (_: t: t.configFile == null) tunnels;
+  configFileTunnels = filterAttrs (_: t: t.configFile != null) tunnels;
+  fullTunnels = filterAttrs (_: t: t.fullTunnel.enable) tunnels;
+  fullTunnelNames = attrNames fullTunnels;
+  anyFullTunnel = fullTunnels != { };
+  fwMark = toString (head (attrValues fullTunnels)).fullTunnel.fwMark;
+  trustedTunnelNames = attrNames (filterAttrs (_: t: t.fullTunnel.trustedSSIDs != [ ]) fullTunnels);
 
   ip = getExe' pkgs.iproute2 "ip";
   networkctl = getExe' pkgs.systemd "networkctl";
-  resolvectl = getExe' pkgs.systemd "resolvectl";
   systemctl = getExe' pkgs.systemd "systemctl";
 
   networkUnit = t: "40-${t.interfaceName}";
   wirelessUplink = "10-wireless";
-  trustedPriority = 30998;
-  splitPriority = 30999;
+  splitPriority = 30960;
+  trustedPriority = 30980;
 
   isDefaultRoute =
     r:
@@ -130,33 +138,57 @@ let
     )
   );
 
-  uplinkInterfaces =
-    t: concatMap (u: toList config.systemd.network.networks.${u}.matchConfig.Name) t.fullTunnel.uplinks;
+  uplinks = unique (concatMap (t: t.fullTunnel.uplinks) (attrValues fullTunnels));
+  uplinkInterfaces = concatMap (
+    u: toList config.systemd.network.networks.${u}.matchConfig.Name
+  ) uplinks;
 
   # Rules are deleted by priority so they're only used by this module
-  killSwitchRules =
-    t:
-    let
-      ft = t.fullTunnel;
-    in
+  uplinkRules =
     imap0 (i: interface: {
-      priority = 31000 + i;
+      priority = 30900 + i;
       selector = "oif ${interface} lookup main";
-    }) (uplinkInterfaces t)
+    }) uplinkInterfaces
     ++ [
       {
-        priority = 32000;
+        priority = 30950;
         selector = "lookup main suppress_prefixlength 0";
       }
-      {
-        priority = 32001;
-        selector = "not fwmark ${toString ft.fwMark} lookup ${toString ft.table}";
-      }
-      {
-        priority = 32002;
-        selector = "not fwmark ${toString ft.fwMark} unreachable";
-      }
     ];
+
+  # The unreachable rule is added first so traffic is blocked while the lookup
+  # rule is swapped to another exit
+  mkExitScript =
+    name: t: up:
+    let
+      lookup = "priority 32000 not fwmark ${fwMark} lookup ${toString t.fullTunnel.table}";
+      unreachable = "priority 32001 not fwmark ${fwMark} unreachable";
+    in
+    pkgs.writeShellScript "wg-${name}-exit-${if up then "up" else "down"}" (
+      concatMapStrings
+        (family: ''
+          ${
+            if up then
+              ''
+                ${ip} ${family} rule | grep -q '^32001:' || ${ip} ${family} rule add ${unreachable}
+                while ${ip} ${family} rule del priority 32000 2>/dev/null; do :; done
+                ${ip} ${family} rule add ${lookup}
+              ''
+            else
+              ''
+                ${ip} ${family} rule del ${lookup} 2>/dev/null || true
+                ${ip} ${family} rule | grep -q '^32000:' || ${ip} ${family} rule del ${unreachable} 2>/dev/null || true
+              ''
+          }
+        '')
+        [
+          "-4"
+          "-6"
+        ]
+      + ''
+        if ${isNetworkdActive}; then ${networkctl} ${if up then "up" else "down"} ${t.interfaceName} || true; fi
+      ''
+    );
 
   mkRulesScript =
     name: rules: add:
@@ -174,6 +206,79 @@ let
           "-6"
         ]
     );
+
+  isNetworkdActive = "${systemctl} is-active --quiet systemd-networkd.service";
+
+  mkConfigParser =
+    name: t:
+    pkgs.writeShellApplication {
+      name = "wg-${name}-config";
+      runtimeInputs = with pkgs; [
+        gawk
+        coreutils
+        gnused
+        systemd
+      ];
+      text = ''
+        tmp=$(mktemp -d /run/wg-${name}-config.XXXXXX)
+        trap 'rm -rf "$tmp"' EXIT
+        touch "$tmp/netdev" "$tmp/network" "$tmp/hosts"
+
+        awk -v netdev="$tmp/netdev" -v network="$tmp/network" -v hosts="$tmp/hosts" '
+          function trim(s) { gsub(/^[ \t]+|[ \t\r]+$/, "", s); return s }
+          /^[ \t]*([#;]|$)/ { next }
+          /^[ \t]*\[Interface\]/ { section = "interface"; next }
+          /^[ \t]*\[Peer\]/ { section = "peer"; print "[WireGuardPeer]" > netdev; next }
+          {
+            i = index($0, "=")
+            if (i == 0) next
+            key = trim(substr($0, 1, i - 1))
+            value = trim(substr($0, i + 1))
+            n = split(value, items, /[ \t]*,[ \t]*/)
+            if (section == "interface") {
+              if (key == "PrivateKey") printf "[WireGuard]\nPrivateKey=%s\n", value > netdev
+              else if (key == "MTU") printf "[NetDev]\nMTUBytes=%s\n", value > netdev
+              else if (key == "Address") for (j = 1; j <= n; j++) printf "[Network]\nAddress=%s\n", items[j] > network
+              else if (key == "DNS") {
+                for (j = 1; j <= n; j++) if (items[j] ~ /^[0-9a-fA-F:.]+$/) printf "[Network]\nDNS=%s\n", items[j] > network
+              }
+            } else if (section == "peer") {
+              if (key == "PublicKey" || key == "PresharedKey" || key == "PersistentKeepalive") print key "=" value > netdev
+              else if (key == "AllowedIPs") { gsub(/[ \t]/, "", value); print key "=" value > netdev }
+              else if (key == "Endpoint") {
+                print key "=" value > netdev
+                host = value
+                sub(/:[0-9]+$/, "", host)
+                if (host !~ /^[0-9.]+$/ && host !~ /^\[/) print host > hosts
+              }
+            }
+          }
+        ' "${t.configFile}"
+
+        for unit in netdev network; do
+          dir=/run/systemd/network/${networkUnit t}.$unit.d
+          install -d -m 0755 "$dir"
+          install -m 0640 -g systemd-network "$tmp/$unit" "$dir/50-config.conf"
+        done
+
+        # Resolve hostname endpoints over the uplinks so they work while the
+        # tunnel is dead
+        uplinks=(${concatStringsSep " " t.fullTunnel.uplinks})
+        for uplink in "''${uplinks[@]}"; do
+          file=/run/systemd/network/$uplink.network.d/50-wg-${name}-endpoint.conf
+          if [[ -s $tmp/hosts ]]; then
+            install -d -m 0755 "$(dirname "$file")"
+            { echo "[Network]"; sed 's/^/Domains=~/' "$tmp/hosts"; } > "$file"
+          else
+            rm -f "$file"
+          fi
+        done
+
+        if systemctl is-active --quiet systemd-networkd.service; then
+          networkctl reload
+        fi
+      '';
+    };
 
   peerSubmodule =
     tunnel:
@@ -217,17 +322,33 @@ let
       options = {
         enable = mkEnableOption "the WireGuard tunnel";
 
-        autoStart = mkEnableOption "bringing the interface up at boot" // {
-          default = true;
-        };
+        autoStart =
+          mkEnableOption ''
+            bringing the interface up at boot. Full tunnels become the exit at
+            boot
+          ''
+          // {
+            default = true;
+          };
 
         interfaceName = mkOption {
           type = types.str;
           default = "wg-${name}";
         };
 
+        configFile = mkOption {
+          type = with types; nullOr str;
+          default = null;
+          description = ''
+            Runtime path to a wg-quick config to read the private key,
+            addresses, DNS servers, MTU and peers from. Other options for
+            those are ignored.
+          '';
+        };
+
         address = mkOption {
           type = with types; listOf str;
+          default = [ ];
           example = [ "10.0.0.2/24" ];
           description = "Addresses with prefix length for this host on the VPN";
         };
@@ -284,13 +405,9 @@ let
 
         fullTunnel = {
           enable = mkEnableOption ''
-            routing all traffic through this tunnel with a kill switch. Split
-            mode is toggled at runtime with `wg-${name}-split.service`
+            routing all traffic through this tunnel with a kill switch while it
+            is up
           '';
-
-          defaultActive = mkEnableOption "full tunnel mode at boot" // {
-            default = true;
-          };
 
           table = mkOption {
             type = types.ints.positive;
@@ -316,10 +433,16 @@ let
             type = with types; listOf str;
             default = [ ];
             description = ''
-              Wifi networks where traffic bypasses the full tunnel. Matched by
+              Wifi networks where traffic bypasses full tunnels. Matched by
               systemd-networkd so it relies on the wifi password to
               authenticate the network.
             '';
+          };
+
+          conflicts = mkOption {
+            type = with types; listOf str;
+            default = [ ];
+            description = "Units that can't run while this tunnel is the exit";
           };
         };
 
@@ -366,8 +489,10 @@ in
         ''
         (tunnels != { } -> networking.useNetworkd)
         "WireGuard tunnels require systemd-networkd"
-        (length fullTunnelNames <= 1)
-        "At most one WireGuard tunnel can have `fullTunnel.enable` set"
+        (length (filter (t: t.autoStart) (attrValues fullTunnels)) <= 1)
+        "At most one WireGuard full tunnel can have `autoStart` set"
+        (length trustedTunnelNames <= 1)
+        "At most one WireGuard full tunnel can have trusted SSIDs"
         (
           let
             names = map (t: t.interfaceName) (attrValues tunnels);
@@ -382,27 +507,38 @@ in
           length ports == length (unique ports)
         )
         "WireGuard listen ports must be unique"
+        (
+          let
+            tables = map (t: t.fullTunnel.table) (attrValues fullTunnels);
+          in
+          length tables == length (unique tables)
+        )
+        "WireGuard full tunnels must use different tables"
+        (length (unique (map (t: t.fullTunnel.fwMark) (attrValues fullTunnels))) <= 1)
+        "WireGuard full tunnels must share the same fwMark"
       ])
     ]
     ++ mapAttrsToList (
       name: t:
       asserts (
         [
-          (t.dns.enable -> t.dns.servers != [ ])
+          (t.dns.enable && t.configFile == null -> t.dns.servers != [ ])
           "WireGuard tunnel '${name}' uses VPN DNS but has no DNS servers"
-          (t.dns.enable && t.dns.domains == [ ] && ddnsHosts != [ ] -> fullTunnelName != null)
+          (t.dns.enable && t.dns.domains == [ ] && ddnsHosts != [ ] -> anyFullTunnel)
           ''
             WireGuard tunnel '${name}' sends all DNS through the tunnel, which
             requires a full tunnel on the host so DDNS endpoints resolve over
             its uplinks
           ''
+          (t.configFile == null -> t.address != [ ])
+          "WireGuard tunnel '${name}' needs an address"
         ]
         ++ optionals t.fullTunnel.enable [
           (t.fullTunnel.uplinks != [ ])
           "WireGuard full tunnel '${name}' requires at least one uplink"
           (all (u: hasAttr u config.systemd.network.networks) t.fullTunnel.uplinks)
           "WireGuard full tunnel '${name}' has an uplink that is not a systemd-networkd network"
-          (any (p: any isDefaultRoute p.allowedIPs) (attrValues t.peers))
+          (t.configFile == null -> any (p: any isDefaultRoute p.allowedIPs) (attrValues t.peers))
           "WireGuard full tunnel '${name}' needs a peer with a default route in its allowedIPs"
           (t.dns.enable -> t.dns.domains == [ ])
           "WireGuard full tunnel '${name}' must send all DNS through the tunnel"
@@ -415,7 +551,24 @@ in
 
   systemd.network = mkIf (tunnels != { }) {
     # The kill switch rules aren't created by networkd
-    config.networkConfig.ManageForeignRoutingPolicyRules = mkIf (fullTunnelName != null) false;
+    config.networkConfig.ManageForeignRoutingPolicyRules = mkIf anyFullTunnel false;
+
+    # Keys and peers are added by drop-ins generated from the config file
+    netdevs = mapAttrs' (
+      _: t:
+      nameValuePair (networkUnit t) {
+        netdevConfig = {
+          Name = t.interfaceName;
+          Kind = "wireguard";
+        };
+        wireguardConfig = {
+          RouteTable = if t.fullTunnel.enable then toString t.fullTunnel.table else "main";
+        }
+        // lib.optionalAttrs anyFullTunnel {
+          FirewallMark = (head (attrValues fullTunnels)).fullTunnel.fwMark;
+        };
+      }
+    ) configFileTunnels;
 
     networks = mkMerge (
       mapAttrsToList (_: t: {
@@ -436,50 +589,50 @@ in
             Domains = if t.dns.domains == [ ] then [ "~." ] else map (d: "~${d}") t.dns.domains;
             DNSDefaultRoute = t.dns.domains == [ ];
           };
-        };
-      }) tunnels
-      ++ optionals (fullTunnelName != null) (
-        let
-          ft = fullTunnelCfg.fullTunnel;
-        in
-        # Replies to DDNS lookups over the uplinks fail strict reverse path
-        # filtering because the kill switch routes their source elsewhere
-        map (u: {
-          ${u}.networkConfig = {
-            DNSDefaultRoute = false;
-            IPv4ReversePathFilter = "loose";
-          }
-          // lib.optionalAttrs (ddnsHosts != [ ]) { Domains = map (h: "~${h}") ddnsHosts; };
-        }) ft.uplinks
-        ++ optional (ft.trustedSSIDs != [ ]) {
-          "09-wireless-trusted" =
-            let
-              wireless = config.systemd.network.networks.${wirelessUplink};
-            in
-            {
-              inherit (wireless) linkConfig dhcpV4Config dhcpV6Config;
-              matchConfig = wireless.matchConfig // {
-                SSID = map (ssid: ''"${ssid}"'') ft.trustedSSIDs;
-              };
-              networkConfig = wireless.networkConfig // {
-                DNSDefaultRoute = true;
-              };
-              routingPolicyRules = [
-                {
-                  Table = "main";
-                  Priority = trustedPriority;
-                  Family = "both";
-                }
-              ];
-            };
         }
-      )
+        // lib.optionalAttrs (t.configFile != null) { matchConfig.Name = t.interfaceName; };
+      }) tunnels
+      # Replies to DDNS lookups over the uplinks fail strict reverse path
+      # filtering because the kill switch routes their source elsewhere
+      ++ map (u: {
+        ${u}.networkConfig = {
+          # Set explicitly because routing domains disable the automatic
+          # default. Full tunnels' ~. takes priority while they're up.
+          DNSDefaultRoute = true;
+          IPv4ReversePathFilter = "loose";
+        }
+        // lib.optionalAttrs (ddnsHosts != [ ]) { Domains = map (h: "~${h}") ddnsHosts; };
+      }) uplinks
+      ++ optional (trustedTunnelNames != [ ]) {
+        "09-wireless-trusted" =
+          let
+            wireless = config.systemd.network.networks.${wirelessUplink};
+          in
+          {
+            inherit (wireless)
+              linkConfig
+              networkConfig
+              dhcpV4Config
+              dhcpV6Config
+              ;
+            matchConfig = wireless.matchConfig // {
+              SSID = map (ssid: ''"${ssid}"'') tunnels.${head trustedTunnelNames}.fullTunnel.trustedSSIDs;
+            };
+            routingPolicyRules = [
+              {
+                Table = "main";
+                Priority = trustedPriority;
+                Family = "both";
+              }
+            ];
+          };
+      }
     );
   };
 
   networking = mkMerge (
     [
-      (mkIf (tunnels != { }) {
+      (mkIf (staticTunnels != { }) {
         wireguard = {
           enable = true;
           useNetworkd = true;
@@ -489,7 +642,7 @@ in
               ips = t.address;
               privateKeyFile = config.age.secrets."wg-${name}-key".path;
               inherit (t) listenPort mtu;
-              fwMark = if fullTunnelName != null then toString fullTunnelCfg.fullTunnel.fwMark else null;
+              fwMark = if anyFullTunnel then fwMark else null;
               table = if t.fullTunnel.enable then toString t.fullTunnel.table else "main";
               peers = mapAttrsToList (peerName: p: {
                 name = peerName;
@@ -502,9 +655,10 @@ in
                   ;
               }) t.peers;
             }
-          ) tunnels;
+          ) staticTunnels;
         };
       })
+      { firewall.checkReversePath = mkIf anyFullTunnel "loose"; }
     ]
     ++ mapAttrsToList (name: t: {
       hosts = mkIf (!t.dns.enable && hasAttr name wireguardHosts) (
@@ -512,18 +666,31 @@ in
       );
 
       firewall.allowedUDPPorts = optional (t.listenPort != null) t.listenPort;
-      firewall.checkReversePath = mkIf t.fullTunnel.enable "loose";
     }) tunnels
   );
 
   systemd.services = mkMerge (
-    mapAttrsToList (
-      name: t:
-      mkMerge [
-        (mkIf t.fullTunnel.enable (
+    [
+      (mkIf anyFullTunnel {
+        wg-uplink-rules = {
+          description = "Policy rules letting uplink traffic bypass WireGuard full tunnels";
+          unitConfig.DefaultDependencies = false;
+          before = [ "network-pre.target" ];
+          wants = [ "network-pre.target" ];
+          wantedBy = [ "sysinit.target" ];
+          reloadIfChanged = true;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            ExecStart = mkRulesScript "wg-uplink-rules-start" uplinkRules true;
+            ExecReload = mkRulesScript "wg-uplink-rules-start" uplinkRules true;
+            ExecStop = mkRulesScript "wg-uplink-rules-stop" uplinkRules false;
+          };
+        };
+
+        wg-split =
           let
-            killSwitch = killSwitchRules t;
-            split = [
+            rules = [
               {
                 priority = splitPriority;
                 selector = "lookup main";
@@ -531,34 +698,57 @@ in
             ];
           in
           {
-            "wg-${name}-kill-switch" = {
-              description = "Kill switch for WireGuard full tunnel ${t.interfaceName}";
-              unitConfig.DefaultDependencies = false;
-              before = [ "network-pre.target" ];
-              wants = [ "network-pre.target" ];
-              wantedBy = [ "sysinit.target" ];
-              reloadIfChanged = true;
-              serviceConfig = {
-                Type = "oneshot";
-                RemainAfterExit = true;
-                ExecStart = mkRulesScript "wg-${name}-kill-switch-start" killSwitch true;
-                ExecReload = mkRulesScript "wg-${name}-kill-switch-start" killSwitch true;
-                ExecStop = mkRulesScript "wg-${name}-kill-switch-stop" killSwitch false;
-              };
+            description = "Bypass the WireGuard full tunnel";
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              ExecStart = mkRulesScript "wg-split-start" rules true;
+              ExecStop = mkRulesScript "wg-split-stop" rules false;
             };
+          };
+      })
+    ]
+    ++ mapAttrsToList (
+      name: t:
+      mkMerge [
+        (mkIf t.fullTunnel.enable {
+          "wg-${name}-exit" = {
+            description = "Route all traffic through WireGuard ${t.interfaceName}";
+            unitConfig.DefaultDependencies = false;
+            # Rules must exist before networking starts at boot
+            before = [ "network-pre.target" ];
+            wants = [ "network-pre.target" ];
+            wantedBy = mkIf t.autoStart [ "sysinit.target" ];
+            inherit (t.fullTunnel) conflicts;
+            reloadIfChanged = true;
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              ExecStart = mkExitScript name t true;
+              ExecReload = mkExitScript name t true;
+              # Stopping the previous exit only removes its own lookup rule
+              ExecStartPost = map (n: "${systemctl} stop --no-block wg-${n}-exit.service") (
+                remove name fullTunnelNames
+              );
+              # Also cleans up after a failed start
+              ExecStopPost = mkExitScript name t false;
+            };
+          };
+        })
 
-            "wg-${name}-split" = {
-              description = "Split tunnel routing for WireGuard ${t.interfaceName}";
-              wantedBy = mkIf (!t.fullTunnel.defaultActive) [ "multi-user.target" ];
-              serviceConfig = {
-                Type = "oneshot";
-                RemainAfterExit = true;
-                ExecStart = mkRulesScript "wg-${name}-split-start" split true;
-                ExecStop = mkRulesScript "wg-${name}-split-stop" split false;
-              };
+        (mkIf (t.configFile != null) {
+          "wg-${name}-config" = {
+            description = "Generate WireGuard ${t.interfaceName} config from ${t.configFile}";
+            unitConfig.DefaultDependencies = false;
+            before = [ "systemd-networkd.service" ];
+            wantedBy = [ "systemd-networkd.service" ];
+            serviceConfig = {
+              Type = "oneshot";
+              RemainAfterExit = true;
+              ExecStart = getExe (mkConfigParser name t);
             };
-          }
-        ))
+          };
+        })
 
         (mkIf (t.endpointRefresh.enable && any (p: p.endpoint != null) (attrValues t.peers)) {
           "wg-${name}-endpoint-refresh" = {
@@ -617,39 +807,28 @@ in
     ) tunnels
   );
 
-  ns.userPackages = optional (fullTunnelName != null) (
-    let
-      # Tunnels that take all DNS block the captive portal's DNS
-      tunnelInterfaces = concatStringsSep " " (
-        map (t: t.interfaceName) (filter (t: t.dns.enable && t.dns.domains == [ ]) (attrValues tunnels))
-      );
-      uplinks = uplinkInterfaces fullTunnelCfg;
-    in
+  ns.userPackages = optional anyFullTunnel (
     pkgs.writeShellApplication {
       name = "wg-captive-portal";
       runtimeInputs = [ pkgs.xdg-utils ];
       text = ''
-        was_split=false
-        if ${systemctl} is-active --quiet wg-${fullTunnelName}-split; then
-          was_split=true
-        fi
+        active=()
+        for name in ${concatStringsSep " " fullTunnelNames}; do
+          if ${systemctl} is-active --quiet "wg-$name-exit.service"; then
+            active+=("$name")
+          fi
+        done
 
         restore() {
           echo "Restoring WireGuard"
-          ${concatMapStrings (u: ''
-            sudo ${resolvectl} default-route ${u} no 2>/dev/null || true
-          '') uplinks}
-          sudo ${networkctl} up ${tunnelInterfaces}
-          if [[ $was_split == false ]]; then
-            sudo ${systemctl} stop wg-${fullTunnelName}-split
-          fi
+          for name in "''${active[@]}"; do
+            sudo ${systemctl} start "wg-$name-exit.service"
+          done
         }
 
-        sudo ${systemctl} start wg-${fullTunnelName}-split
-        sudo ${networkctl} down ${tunnelInterfaces}
-        ${concatMapStrings (u: ''
-          sudo ${resolvectl} default-route ${u} yes 2>/dev/null || true
-        '') uplinks}
+        for name in "''${active[@]}"; do
+          sudo ${systemctl} stop "wg-$name-exit.service"
+        done
         trap restore EXIT
 
         echo "Opening http://captive.apple.com to trigger the captive portal redirect..."
@@ -660,19 +839,31 @@ in
   );
 
   programs.zsh.shellAliases = mkMerge (
-    mapAttrsToList (
+    [
+      (mkIf anyFullTunnel {
+        wg-split = "sudo systemctl start wg-split";
+        wg-full = "sudo systemctl stop wg-split";
+        wg-mode =
+          "if ${systemctl} is-active --quiet wg-split; then echo split; "
+          + "elif ${ip} rule | grep -q '^${toString trustedPriority}:'; then echo 'split (trusted network)'; "
+          + concatMapStrings (
+            n: "elif ${systemctl} is-active --quiet wg-${n}-exit; then echo 'full (${n})'; "
+          ) fullTunnelNames
+          + "else echo off; fi";
+      })
+    ]
+    ++ mapAttrsToList (
       name: t:
-      {
-        "wg-${name}-up" = "sudo ${networkctl} up ${t.interfaceName}";
-        "wg-${name}-down" = "sudo ${networkctl} down ${t.interfaceName}";
-      }
-      // lib.optionalAttrs t.fullTunnel.enable {
-        "wg-${name}-full" = "sudo systemctl stop wg-${name}-split";
-        "wg-${name}-split" = "sudo systemctl start wg-${name}-split";
-        "wg-${name}-mode" =
-          "${ip} rule | grep -q '^${toString trustedPriority}:' && echo 'split (trusted network)' "
-          + "|| { ${ip} rule | grep -q '^${toString splitPriority}:' && echo split || echo full; }";
-      }
+      if t.fullTunnel.enable then
+        {
+          "wg-${name}-up" = "sudo systemctl start wg-${name}-exit";
+          "wg-${name}-down" = "sudo systemctl stop wg-${name}-exit";
+        }
+      else
+        {
+          "wg-${name}-up" = "sudo ${networkctl} up ${t.interfaceName}";
+          "wg-${name}-down" = "sudo ${networkctl} down ${t.interfaceName}";
+        }
     ) tunnels
   );
 }

@@ -109,8 +109,10 @@
 
     services = {
       udisks.enable = true;
-      wgnord.enable = false;
-      air-vpn.enable = true;
+      air-vpn = {
+        enable = true;
+        confinement.enable = true;
+      };
       mosquitto.explorer.enable = true;
 
       wireguard = {

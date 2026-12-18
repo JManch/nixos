@@ -156,7 +156,10 @@
       udisks.enable = true;
       scrutiny.collector.enable = true;
       mosquitto.explorer.enable = true;
-      air-vpn.enable = true;
+      air-vpn = {
+        enable = true;
+        confinement.enable = true;
+      };
       audiomuse.worker.enable = true;
 
       llama-cpp.worker = {
@@ -193,11 +196,6 @@
         openFirewall = true;
         autoStart = false;
         backup = false;
-      };
-
-      wgnord = {
-        enable = false;
-        excludeSubnets = [ "192.168.89.2/32" ];
       };
 
       wireguard.friends = {

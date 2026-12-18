@@ -25,6 +25,8 @@
         animations = false;
         directScanout = true;
         secondaryModKey = "SUPER"; # for some reason VMs ignore keyd remaps
+        # Fixes washed out colours when the ICC profile is applied
+        options.render.cm_sdr_eotf = "gamma22force";
         extraConf = # lua
           ''
             hl.device({ name = "pixa3854:00-093a:0274-touchpad", accel_profile = "adaptive" })

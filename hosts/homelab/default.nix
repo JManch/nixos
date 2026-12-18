@@ -113,7 +113,7 @@ in
       caddy = {
         enable = true;
         interfaces = [ "wg-friends" ];
-        publicPort = 8443;
+        publicPort = 4443; # unifi uses 8443
         trustedAddresses = [
           "192.168.89.2/32"
           "192.168.88.0/24"

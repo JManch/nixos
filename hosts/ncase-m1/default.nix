@@ -108,18 +108,10 @@
 
       file-system = {
         type = "zfs";
-        # / is zram backed ext4 which does not get evicted under memory
-        # pressure so mount /tmp on a tmpfs for eviction capabilities.
         tmpfsTmp = true;
         zfs.trim = true;
         zfs.encryption.passphraseCred = inputs.nix-resources.secrets.zfsPassphrases.ncase-m1;
         swap.compression = "zram";
-        zramFs = {
-          enable = true;
-          algorithm = "lz4"; # sufficient compression for kernel builds
-          memoryLimit = "24G";
-          size = "72G";
-        };
       };
 
       printing.client = {

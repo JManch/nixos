@@ -74,15 +74,11 @@ in
 
     nodev = {
       "/" = {
-        # WARN: ZRAMFS root currently breaks in installer
-        device = config.${lib.ns}.hardware.file-system.zramFs.device;
-        fsType = "ext4";
+        fsType = "tmpfs";
         mountOptions = [
-          "noatime"
-          "discard" # important to ensure memory is immediately freed after files are deleted
-          "lazytime"
-          "nobarrier"
-          "errors=continue"
+          "defaults"
+          "mode=755"
+          "size=100%"
         ];
       };
 

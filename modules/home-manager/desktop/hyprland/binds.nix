@@ -15,7 +15,7 @@ let
     getExe'
     optionalString
     ;
-  inherit (lib.${ns}) throttleHyprlandRepeatBind;
+  inherit (lib.${ns}) throttleHyprlandRepeatBind addPatches;
   inherit (osConfig.${ns}.core) device;
 
   notifySend = getExe pkgs.libnotify;
@@ -70,7 +70,11 @@ let
       -h 'string:x-canonical-private-synchronous:brightness' "Display" "Brightness $brightness%"
   '';
 
-  takeScreenshot = "${getExe (lib.${ns}.flakePkgs args "hyprscreenshot").default} --notify --output-dir ${config.xdg.userDirs.extraConfig.SCREENSHOTS}";
+  hyprscreenshot = addPatches (lib.${ns}.flakePkgs args "hyprscreenshot").default [
+    "hyprscreenshot-immediate-action.patch"
+  ];
+
+  takeScreenshot = "${getExe hyprscreenshot} --notify --output-dir ${config.xdg.userDirs.extraConfig.SCREENSHOTS}";
 in
 {
   # Force secondaryModKey VM variant because binds are repeated on host
@@ -293,7 +297,8 @@ in
         hl.exec_cmd("${takeScreenshot} --action " .. action .. " --monitor " .. m.name)
       end
 
-      hl.bind("Print", hl.dsp.exec_cmd("${takeScreenshot} --ocr eng"))
+      hl.bind("Print", hl.dsp.exec_cmd("${takeScreenshot} --action copy"))
+      hl.bind("SHIFT + Print", hl.dsp.exec_cmd("${takeScreenshot} --ocr eng"))
       hl.bind(mod .. " + I", function() screenshot_monitor("copy") end)
       hl.bind(mod_shift .. " + I", function() screenshot_monitor("copy,save") end)
 

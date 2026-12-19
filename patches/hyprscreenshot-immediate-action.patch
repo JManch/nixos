@@ -1,0 +1,135 @@
+diff --git a/src/app/App.cpp b/src/app/App.cpp
+index e21b1a4..ceaae86 100644
+--- a/src/app/App.cpp
++++ b/src/app/App.cpp
+@@ -82,6 +82,10 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
+         m_settings->m_events.languagesChanged.listenStatic([this] { updateOCREngine(); });
+     }
+ 
++    // no toolbar, the selection is all there is to it
++    if (m_options.action)
++        m_selection->m_events.released.listenStatic([this] { finish(*m_options.action); });
++
+     for (const auto& c : *m_captures) {
+         addOverlay(c);
+     }
+@@ -103,7 +107,7 @@ void CApp::finishTarget(const STarget& target) {
+     }
+ 
+     m_selection->select(*BOX);
+-    finish(m_options.stdoutFD.isValid() ? TOOLBAR_ACTION_DONE : m_options.action);
++    finish(m_options.stdoutFD.isValid() ? TOOLBAR_ACTION_DONE : m_options.action.value_or(TOOLBAR_ACTION_COPY_AND_SAVE));
+ }
+ 
+ void CApp::addOverlay(const SCapture& capture) {
+diff --git a/src/app/App.hpp b/src/app/App.hpp
+index d64c1c2..86e1851 100644
+--- a/src/app/App.hpp
++++ b/src/app/App.hpp
+@@ -50,8 +50,8 @@ struct SAppOptions {
+     // the user selects it if not set
+     std::optional<STarget> target;
+ 
+-    // only for targets
+-    eToolbarAction action = TOOLBAR_ACTION_COPY_AND_SAVE;
++    // done right away for targets (copy and save if not set), otherwise as soon as the user selects something
++    std::optional<eToolbarAction> action;
+ 
+     // for recognizing text, until the user changes the languages. Not set if there are none
+     std::vector<std::string> ocrLanguages;
+diff --git a/src/main.cpp b/src/main.cpp
+index 4a02ee7..22001ca 100644
+--- a/src/main.cpp
++++ b/src/main.cpp
+@@ -27,7 +27,8 @@ static bool registerOptions(CArgumentParser& parser) {
+         parser.registerStringOption("region", "r", "Capture a region without selecting it, e.g. \"10,20 300x400\". In logical pixels, same as slurp") &&
+         parser.registerStringOption("monitor", "m", "Capture a monitor without selecting it, e.g. DP-1") &&
+         parser.registerBoolOption("all", "a", "Capture all monitors without selecting them") &&
+-        parser.registerStringOption("action", "", "What to do with a region, a monitor or all of them: copy, save or copy,save (default)") &&
++        parser.registerStringOption(
++            "action", "", "What to do with a region, a monitor or all of them: copy, save or copy,save (default). Without one, it's done as soon as something is selected") &&
+         parser.registerStringOption("ocr", "", "Show the text in the selection, in these languages of tesseract, e.g. \"eng\" or \"eng+jpn\"") &&
+         parser.registerBoolOption("stdout", "", "Write the image to stdout, instead of copying or saving it") &&
+         parser.registerBoolOption("notify", "n", "Send a notification about how it went") && parser.registerBoolOption("help", "h", "Show the help menu");
+@@ -82,6 +83,9 @@ static std::expected<void, std::string> addOCROptions(CArgumentParser& parser, S
+     if (parser.getBool("stdout"))
+         return std::unexpected("--ocr can't be used with --stdout");
+ 
++    if (options.action)
++        return std::unexpected("--ocr can't be used with --action");
++
+     options.ocrLanguages = OCR::parseLanguages(*LANGUAGES);
+     if (options.ocrLanguages.empty())
+         return std::unexpected("--ocr needs at least one language");
+@@ -110,9 +114,6 @@ static std::expected<SAppOptions, std::string> optionsFrom(CArgumentParser& pars
+     options.target = *TARGET;
+ 
+     if (const auto ACTION = parser.getString("action")) {
+-        if (!options.target)
+-            return std::unexpected("--action needs one of --region, --monitor and --all");
+-
+         if (parser.getBool("stdout"))
+             return std::unexpected("--action can't be used with --stdout");
+ 
+diff --git a/src/selection/Selection.cpp b/src/selection/Selection.cpp
+index acd714c..65a1d3b 100644
+--- a/src/selection/Selection.cpp
++++ b/src/selection/Selection.cpp
+@@ -130,6 +130,9 @@ void CSelection::release() {
+     m_drag = {};
+ 
+     m_events.changed.emit();
++
++    if (m_box)
++        m_events.released.emit();
+ }
+ 
+ bool CSelection::cancel() {
+diff --git a/src/selection/Selection.hpp b/src/selection/Selection.hpp
+index 90f324c..0bd65dd 100644
+--- a/src/selection/Selection.hpp
++++ b/src/selection/Selection.hpp
+@@ -56,6 +56,9 @@ class CSelection {
+ 
+     struct {
+         Hyprutils::Signal::CSignalT<> changed;
++
++        // a press was let go of, and something is selected
++        Hyprutils::Signal::CSignalT<> released;
+     } m_events;
+ 
+   private:
+diff --git a/tests/selection/Selection.cpp b/tests/selection/Selection.cpp
+index dcaf1fa..3bfa16c 100644
+--- a/tests/selection/Selection.cpp
++++ b/tests/selection/Selection.cpp
+@@ -49,6 +49,29 @@ TEST_F(CSelectionTest, movingWithoutAPressDoesNothing) {
+     EXPECT_FALSE(m_selection.box());
+ }
+ 
++TEST_F(CSelectionTest, releaseIsSignalledOnceSomethingIsSelected) {
++    int        released = 0;
++    const auto LISTENER = m_selection.m_events.released.listen([&released] { released++; });
++
++    m_selection.move({500, 500});
++    m_selection.release();
++    EXPECT_EQ(released, 0);
++
++    drag({100, 200}, {300, 500});
++    EXPECT_EQ(released, 1);
++    expectBox({100, 200, 200, 300});
++
++    // a click selects the screen
++    drag({500, 500}, {500, 500});
++    EXPECT_EQ(released, 2);
++
++    m_selection.press({100, 200});
++    m_selection.move({300, 500});
++    EXPECT_TRUE(m_selection.cancel());
++    m_selection.release();
++    EXPECT_EQ(released, 2);
++}
++
+ TEST_F(CSelectionTest, dragSelectsAnyDirection) {
+     drag({100, 200}, {300, 500});
+     expectBox({100, 200, 200, 300});

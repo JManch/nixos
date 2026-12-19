@@ -1,0 +1,93 @@
+# Fluxer desktop on Electron 45. Upstream's Electron 44 (Chromium 152) has no
+# ext-idle-notify-v1 support so idle detection doesn't work on wlroots-based
+# compositors such as Hyprland. Electron 45 (Chromium 156) adds it.
+{
+  lib,
+  stdenv,
+  fetchurl,
+  appimageTools,
+  autoPatchelfHook,
+  makeWrapper,
+  electron_45,
+  pipewire,
+  systemdLibs,
+  libfido2,
+  sources,
+  # Command Fluxer writes into its autostart entry. Defaults to this package's
+  # store path which breaks once garbage collected.
+  launcherPath ? null,
+}:
+let
+  pin = sources.fluxer-desktop;
+  # npins records GitHub's expiring signed asset URL so only use it to get the
+  # version and download from the stable versioned URL instead
+  version = lib.head (builtins.match ".*Fluxer-([0-9.]+)-linux.*" pin.url);
+in
+stdenv.mkDerivation {
+  pname = "fluxer-electron45";
+  inherit version;
+
+  src = appimageTools.extract {
+    pname = "fluxer";
+    inherit version;
+    src = fetchurl {
+      name = "fluxer-${version}.AppImage";
+      url = "https://pkgs.fluxer.com/desktop/stable/linux/x64/${version}/appimage";
+      inherit (pin) hash;
+    };
+  };
+
+  nativeBuildInputs = [
+    autoPatchelfHook
+    makeWrapper
+  ];
+
+  # Libraries needed by the prebuilt native modules in app.asar.unpacked
+  buildInputs = [
+    stdenv.cc.cc.lib
+    pipewire
+    systemdLibs
+    libfido2
+  ];
+
+  installPhase = ''
+    runHook preInstall
+
+    if [ "$(cut -d. -f1 version)" -ge 45 ]; then
+      echo "Fluxer now bundles Electron $(cat version) which supports ext-idle-notify-v1; drop fluxer-electron45" >&2
+      exit 1
+    fi
+
+    # Tray icons are loaded from the icons directory next to app.asar
+    mkdir -p $out/share/fluxer
+    cp -r resources/app.asar resources/app.asar.unpacked resources/icons $out/share/fluxer/
+    cp -r usr/share/icons $out/share/
+
+    # Fluxer uses APPIMAGE (or Electron's own path) as the command it writes
+    # into its autostart entry
+    makeWrapper ${lib.getExe electron_45} $out/bin/fluxer \
+      --add-flags $out/share/fluxer/app.asar \
+      --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,WebRTCPipeWireCapturer --enable-wayland-ime=true}}" \
+      --set-default ELECTRON_FORCE_IS_PACKAGED 1 \
+      --set FLUXER_DISABLE_DESKTOP_FILE 1 \
+      --set FLUXER_DISABLE_UPDATE_CHECK 1 \
+      --set APPIMAGE ${if launcherPath != null then launcherPath else "$out/bin/fluxer"} \
+      --inherit-argv0
+
+    install -Dm444 app.fluxer.FluxerDesktop.desktop -t $out/share/applications
+    substituteInPlace $out/share/applications/app.fluxer.FluxerDesktop.desktop \
+      --replace-fail 'Exec=AppRun' "Exec=$out/bin/fluxer" \
+      --replace-fail '"/opt/Fluxer/fluxer"' "$out/bin/fluxer"
+
+    runHook postInstall
+  '';
+
+  meta = {
+    description = "Fluxer desktop app running on Electron 45 for Wayland idle detection";
+    homepage = "https://fluxer.app";
+    license = lib.licenses.agpl3Plus;
+    sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
+    platforms = [ "x86_64-linux" ];
+    mainProgram = "fluxer";
+  };
+}

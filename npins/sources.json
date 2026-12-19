@@ -229,6 +229,13 @@
       "image_digest": "sha256:19c6e0e237f19d91987ae4cb3a73b8ea359cef70273df23a96591ab8e6c9ad7c",
       "hash": "sha256-qBpr92YVNKa9l0Q/P2PTXJt6qQy73gbTypZdELsOcOg="
     },
+    "fluxer-desktop": {
+      "type": "MutableUrl",
+      "update_url": "https://pkgs.fluxer.com/desktop/stable/linux/x64/latest/appimage",
+      "unpack": false,
+      "url": "https://release-assets.githubusercontent.com/github-production-release-asset/1126407668/809fe3b8-eb4a-470b-b6f0-dcd5e6215e77?sp=r&sv=2018-11-09&sr=b&spr=https&se=2026-12-19T02%3A20%3A13Z&rscd=attachment%3B+filename%3DFluxer-2026.1213.22759-linux-x86_64.AppImage&rsct=application%2Foctet-stream&skoid=96c2d410-5711-43a1-aedd-ab1947aa7ab0&sktid=398a6654-997b-47e9-b12b-9515b896b4de&skt=2026-12-19T01%3A20%3A02Z&ske=2026-12-19T02%3A20%3A13Z&sks=b&skv=2018-11-09&sig=9gYNEqE3kzuH29jScVjDv%2FXjjVDrFc5H51%2Fl%2FKqpPGo%3D&jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmVsZWFzZS1hc3NldHMuZ2l0aHVidXNlcmNvbnRlbnQuY29tIiwia2V5Ijoia2V5MSIsImV4cCI6MTc5NzY0ODAyMSwibmJmIjoxNzk3NjQ0NDIxLCJwYXRoIjoicmVsZWFzZWFzc2V0cHJvZHVjdGlvbi5ibG9iLmNvcmUud2luZG93cy5uZXQifQ.vvpVKvoFxG3ZOixrzzlYOZRt_j2_HI-7NenFRgust1I&response-content-disposition=attachment%3B%20filename%3DFluxer-2026.1213.22759-linux-x86_64.AppImage&response-content-type=application%2Foctet-stream",
+      "hash": "sha256-0mFveV3gSR+9mhuLIMYpCB8/1hWtEhVEH+euWmxhYzc="
+    },
     "frigate-blueprint": {
       "type": "GitRelease",
       "repository": {

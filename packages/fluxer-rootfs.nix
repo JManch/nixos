@@ -4,26 +4,28 @@
   lib,
   runCommand,
   dockerTools,
-  jq,
+  undocker,
   libarchive,
+  sources,
 }:
 let
-  version = "2026.1218.144604";
+  inherit (sources) fluxer;
+  # Pinned to the `latest` tag so use the digest as the version
+  version = lib.substring 7 12 fluxer.image_digest;
 
   image = dockerTools.pullImage {
-    imageName = "ghcr.io/fluxerapp/fluxer";
-    imageDigest = "sha256:02e483387d803c73a2cca6d9fa135e7725d4abb1747943ed19675b9af59f3add";
-    hash = "sha256-ui8fFNv5VwcDpWijSMJIGd9EeR0+/UFeFLvU6IjeT9g=";
-    finalImageName = "ghcr.io/fluxerapp/fluxer";
-    finalImageTag = version;
+    imageName = fluxer.image_name;
+    imageDigest = fluxer.image_digest;
+    inherit (fluxer) hash arch;
+    finalImageName = fluxer.image_name;
+    finalImageTag = fluxer.image_tag;
     os = "linux";
-    arch = "amd64";
   };
 in
 runCommand "fluxer-rootfs-${version}"
   {
     nativeBuildInputs = [
-      jq
+      undocker
       libarchive
     ];
 
@@ -38,30 +40,13 @@ runCommand "fluxer-rootfs-${version}"
   }
   ''
     export LC_ALL=C.UTF-8
-    mkdir image "$out"
-    tar -xf ${image} -C image
+    undocker ${image} rootfs.tar
+    mkdir "$out"
+    # bsdtar drops setuid/setgid bits when not run as root
+    bsdtar -xf rootfs.tar -C "$out"
+    chmod -R u+w "$out"
 
-    for layer in $(jq -r '.[0].Layers[]' image/manifest.json); do
-      bsdtar -tf "image/$layer" | { grep -E '(^|/)\.wh\.' || true; } | while read -r wh; do
-        dir=$(dirname "$wh")
-        name=$(basename "$wh")
-        if [ "$name" = ".wh..wh..opq" ]; then
-          find "$out/$dir" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-        else
-          rm -rf "$out/$dir/''${name#.wh.}"
-        fi
-      done
-      # bsdtar drops setuid/setgid bits when not run as root
-      bsdtar -xf "image/$layer" -C "$out" --exclude '.wh.*' --exclude '*/.wh.*'
-      chmod -R u+w "$out"
-    done
-
-    for dir in proc sys dev tmp run var/tmp var/lib/fluxer run/fluxer etc/fluxer; do
-      if [ ! -d "$out/$dir" ]; then
-        rm -f "$out/$dir"
-        mkdir -p "$out/$dir"
-      fi
-    done
+    mkdir -p "$out"/{proc,sys,dev,tmp,run/fluxer,var/tmp,var/lib/fluxer,etc/fluxer}
 
     # Bind mount targets for the host's network config
     for file in etc/resolv.conf etc/hosts etc/hostname; do

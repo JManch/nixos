@@ -221,6 +221,14 @@
       "url": "https://github.com/MrOtherGuy/firefox-csshacks/archive/eecadb0600998e848a6b6745e4bdf710657c0718.tar.gz",
       "hash": "sha256-rYFyvh7iCUG47rMrpiMGslc/V7lWQyAqrU/TrkpyI3E="
     },
+    "fluxer": {
+      "type": "Container",
+      "image_name": "ghcr.io/fluxerapp/fluxer",
+      "image_tag": "latest",
+      "arch": "amd64",
+      "image_digest": "sha256:19c6e0e237f19d91987ae4cb3a73b8ea359cef70273df23a96591ab8e6c9ad7c",
+      "hash": "sha256-qBpr92YVNKa9l0Q/P2PTXJt6qQy73gbTypZdELsOcOg="
+    },
     "frigate-blueprint": {
       "type": "GitRelease",
       "repository": {

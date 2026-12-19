@@ -80,6 +80,17 @@ stdenv.mkDerivation {
     done
     cp ${electron_45.dist}/electron $app/fluxer
     cp -r resources/app.asar resources/app.asar.unpacked resources/icons $app/resources/
+
+    # Reduce the idle status timeout from 10 to 5 minutes in the renderer
+    idle=$(grep -rlF 'applyInactiveDuration(e){this.idle=e>=6e5' $app/resources/app.asar.unpacked/dist/renderer || true)
+    if [ "$(echo "$idle" | grep -c .)" != 1 ]; then
+      echo "Couldn't find the renderer file to patch the idle timeout in" >&2
+      exit 1
+    fi
+    chmod u+w "$idle"
+    substituteInPlace "$idle" \
+      --replace-fail 'applyInactiveDuration(e){this.idle=e>=6e5' 'applyInactiveDuration(e){this.idle=e>=3e5' \
+      --replace-fail 'lastNonZeroSystemIdleTime<Math.min(6e5,' 'lastNonZeroSystemIdleTime<Math.min(3e5,'
     cp -r usr/share/icons $out/share/
 
     # Reuse the environment from nixpkgs' Electron wrapper
@@ -96,6 +107,7 @@ stdenv.mkDerivation {
       --set-default ELECTRON_FORCE_IS_PACKAGED 1 \
       --set FLUXER_DISABLE_DESKTOP_FILE 1 \
       --set FLUXER_DISABLE_UPDATE_CHECK 1 \
+      --set FLUXER_DISABLE_MODULE_UPDATES 1 \
       --set APPIMAGE ${if launcherPath != null then launcherPath else "$out/bin/fluxer"} \
       --inherit-argv0
 

@@ -9,10 +9,7 @@ let
   inherit (lib)
     ns
     mkOption
-    mkForce
     types
-    optional
-    optionalAttrs
     concatStrings
     concatMapStrings
     concatStringsSep
@@ -23,7 +20,6 @@ let
   rootfs = pkgs.${ns}.fluxer-rootfs;
   interface = "ve-fluxer";
   uid = 65532;
-  secretsPath = "/run/fluxer-secrets/env";
 
   ports = {
     http = 8080;
@@ -33,28 +29,26 @@ let
 
   environment = {
     FLUXER_DATA_DIR = "/var/lib/fluxer";
-    FLUXER_DOMAIN = cfg.domain;
+    FLUXER_DOMAIN = "fluxer.${fqDomain}";
     FLUXER_EDGE_MODE = "proxy";
     FLUXER_EDGE_BIND = "0.0.0.0:${toString ports.http}";
     FLUXER_EDGE_TRUSTED_PROXIES = "${cfg.hostAddress}/32";
     FLUXER_LIVEKIT_TCP_PORT = toString ports.voiceTcp;
     FLUXER_LIVEKIT_UDP_PORT = toString ports.voiceUdp;
     FLUXER_UPDATE_CHECK = "false";
-  }
-  // cfg.settings;
+  };
 
   envFile = pkgs.writeText "fluxer.env" (
     concatStrings (mapAttrsToList (name: value: "${name}=${value}\n") environment)
   );
 
-  binPath = "/opt/fluxer/current/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin";
 
   sharedServiceConfig = {
     User = "fluxer";
     Group = "fluxer";
     RootDirectory = rootfs;
     WorkingDirectory = "/var/lib/fluxer";
-    EnvironmentFile = [ envFile ] ++ optional (cfg.environmentFile != null) secretsPath;
+    EnvironmentFile = envFile;
     BindReadOnlyPaths = [
       "/etc/resolv.conf"
       "/etc/hosts"
@@ -72,8 +66,7 @@ let
       -p User=fluxer -p Group=fluxer \
       -p RootDirectory=${rootfs} \
       -p WorkingDirectory=/var/lib/fluxer \
-      ${concatMapStrings (f: "-p EnvironmentFile=${f} ") sharedServiceConfig.EnvironmentFile}\
-      -E PATH=${binPath} \
+      -p EnvironmentFile=${envFile} \
       -p BindPaths=/var/lib/fluxer -p BindPaths=-/run/fluxer \
       ${concatMapStrings (p: "-p BindReadOnlyPaths=${p} ") sharedServiceConfig.BindReadOnlyPaths}\
       -p MountAPIVFS=yes -p PrivateTmp=yes \
@@ -82,13 +75,6 @@ let
 in
 {
   opts = {
-    domain = mkOption {
-      type = types.str;
-      default = "fluxer.${fqDomain}";
-      readOnly = true;
-      description = "Domain Fluxer is publicly served on";
-    };
-
     hostAddress = mkOption {
       type = types.str;
       default = "10.233.10.1";
@@ -108,27 +94,6 @@ in
       type = types.str;
       default = config.${ns}.system.networking.wiredInterface;
       description = "Host interface that container traffic is NATed through";
-    };
-
-    environmentFile = mkOption {
-      type = with types; nullOr path;
-      default = null;
-      description = ''
-        Environment file with secret settings such as SMTP credentials.
-        Secrets that Fluxer needs are generated on first start and stored in
-        /var/lib/fluxer/secrets.env.
-      '';
-    };
-
-    settings = mkOption {
-      type = with types; attrsOf str;
-      default = { };
-      example = {
-        FLUXER_BACKUP_SCHEDULE = "daily";
-      };
-      description = ''
-        Extra environment settings. See https://docs.fluxer.com/operator/settings/.
-      '';
     };
   };
 
@@ -154,17 +119,9 @@ in
     privateNetwork = true;
     inherit (cfg) hostAddress localAddress;
 
-    bindMounts = {
-      "/var/lib/fluxer" = {
-        hostPath = "/var/lib/fluxer";
-        isReadOnly = false;
-      };
-    }
-    // optionalAttrs (cfg.environmentFile != null) {
-      ${secretsPath} = {
-        hostPath = toString cfg.environmentFile;
-        isReadOnly = true;
-      };
+    bindMounts."/var/lib/fluxer" = {
+      hostPath = "/var/lib/fluxer";
+      isReadOnly = false;
     };
 
     config = {
@@ -199,7 +156,6 @@ in
         wantedBy = [ "multi-user.target" ];
         after = [ "network-online.target" ];
         wants = [ "network-online.target" ];
-        environment.PATH = mkForce binPath;
 
         serviceConfig = sharedServiceConfig // {
           Type = "notify";

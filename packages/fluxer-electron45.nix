@@ -55,6 +55,10 @@ stdenv.mkDerivation {
   # The hardware encoder module loads the NVIDIA driver libraries for NVENC
   appendRunpaths = [ "${addDriverRunpath.driverLink}/lib" ];
 
+  # Only the native modules need patching, not the copied Electron binary
+  dontAutoPatchelf = true;
+  dontStrip = true;
+
   installPhase = ''
     runHook preInstall
 
@@ -63,16 +67,29 @@ stdenv.mkDerivation {
       exit 1
     fi
 
-    # Tray icons are loaded from the icons directory next to app.asar
-    mkdir -p $out/share/fluxer
-    cp -r resources/app.asar resources/app.asar.unpacked resources/icons $out/share/fluxer/
+    # Mirror Electron's directory with the binary renamed so that processes
+    # are named fluxer. Chromium spawns its helpers from the real binary path
+    # so it has to be a copy rather than a symlink.
+    app=$out/libexec/fluxer
+    mkdir -p $app/resources
+    for f in ${electron_45.dist}/*; do
+      case "$(basename "$f")" in
+        electron | resources) ;;
+        *) ln -s "$f" $app/ ;;
+      esac
+    done
+    cp ${electron_45.dist}/electron $app/fluxer
+    cp -r resources/app.asar resources/app.asar.unpacked resources/icons $app/resources/
     cp -r usr/share/icons $out/share/
+
+    # Reuse the environment from nixpkgs' Electron wrapper
+    install -Dm755 ${lib.getExe electron_45} $out/bin/fluxer
+    substituteInPlace $out/bin/fluxer --replace-fail ${electron_45.dist}/electron $app/fluxer
 
     # Fluxer uses APPIMAGE (or Electron's own path) as the command it writes
     # into its autostart entry. Chromium only honours the last
     # --enable-features and loads libva at runtime for VA-API video decoding.
-    makeWrapper ${lib.getExe electron_45} $out/bin/fluxer \
-      --add-flags $out/share/fluxer/app.asar \
+    wrapProgram $out/bin/fluxer \
       --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-wayland-ime=true}}" \
       --add-flags "--enable-features=AcceleratedVideoDecodeLinuxGL\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+,WaylandWindowDecorations,WebRTCPipeWireCapturer}}" \
       --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libva ]} \
@@ -88,6 +105,10 @@ stdenv.mkDerivation {
       --replace-fail '"/opt/Fluxer/fluxer"' "$out/bin/fluxer"
 
     runHook postInstall
+  '';
+
+  postFixup = ''
+    autoPatchelf $out/libexec/fluxer/resources/app.asar.unpacked
   '';
 
   meta = {

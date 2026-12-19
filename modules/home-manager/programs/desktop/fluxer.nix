@@ -1,23 +1,14 @@
 {
   lib,
   pkgs,
-  sources,
+  config,
 }:
-let
-  pin = sources.fluxer-desktop;
-  # npins records GitHub's expiring signed asset URL so only use it to get the
-  # version and download from the stable versioned URL instead
-  version = lib.head (builtins.match ".*Fluxer-([0-9.]+)-linux.*" pin.url);
-  src = pkgs.fetchurl {
-    name = "fluxer-bin-${version}.AppImage";
-    url = "https://pkgs.fluxer.com/desktop/stable/linux/x64/${version}/appimage";
-    inherit (pin) hash;
-  };
-in
 {
+  # Use Fluxer on Electron 45 rather than upstream's Electron 44 as it fixes idle
+  # detection on Hyprland (ext-idle-notify-v1 support)
   home.packages = [
-    ((pkgs.fluxer-bin.override { fetchurl = _: src; }).overrideAttrs {
-      name = "fluxer-bin-${version}";
+    (pkgs.${lib.ns}.fluxer-electron45.override {
+      launcherPath = "${config.home.profileDirectory}/bin/fluxer";
     })
   ];
 

@@ -7,11 +7,13 @@
   fetchurl,
   appimageTools,
   autoPatchelfHook,
+  addDriverRunpath,
   makeWrapper,
   electron_45,
   pipewire,
   systemdLibs,
   libfido2,
+  libva,
   sources,
   # Command Fluxer writes into its autostart entry. Defaults to this package's
   # store path which breaks once garbage collected.
@@ -50,6 +52,9 @@ stdenv.mkDerivation {
     libfido2
   ];
 
+  # The hardware encoder module loads the NVIDIA driver libraries for NVENC
+  appendRunpaths = [ "${addDriverRunpath.driverLink}/lib" ];
+
   installPhase = ''
     runHook preInstall
 
@@ -64,10 +69,13 @@ stdenv.mkDerivation {
     cp -r usr/share/icons $out/share/
 
     # Fluxer uses APPIMAGE (or Electron's own path) as the command it writes
-    # into its autostart entry
+    # into its autostart entry. Chromium only honours the last
+    # --enable-features and loads libva at runtime for VA-API video decoding.
     makeWrapper ${lib.getExe electron_45} $out/bin/fluxer \
       --add-flags $out/share/fluxer/app.asar \
-      --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations,WebRTCPipeWireCapturer --enable-wayland-ime=true}}" \
+      --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-wayland-ime=true}}" \
+      --add-flags "--enable-features=AcceleratedVideoDecodeLinuxGL\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+,WaylandWindowDecorations,WebRTCPipeWireCapturer}}" \
+      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libva ]} \
       --set-default ELECTRON_FORCE_IS_PACKAGED 1 \
       --set FLUXER_DISABLE_DESKTOP_FILE 1 \
       --set FLUXER_DISABLE_UPDATE_CHECK 1 \

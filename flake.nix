@@ -165,9 +165,6 @@
     noita-entangled-worlds.url = "github:IntQuant/noita_entangled_worlds/v1.6.6";
     noita-entangled-worlds.inputs.nixpkgs.follows = "nixpkgs";
 
-    broadcast-box.url = "github:JManch/broadcast-box/discord";
-    broadcast-box.inputs.nixpkgs.follows = "nixpkgs";
-
     ircv3-filehost-server.url = "git+https://codeberg.org/whitequark/ircv3-filehost-server";
     ircv3-filehost-server.inputs.nixpkgs.follows = "nixpkgs";
 

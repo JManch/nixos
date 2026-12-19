@@ -134,6 +134,22 @@
       "hash": "sha256-agteP/YPlTlH8RwJ9P08pwVYY+xbHApv9CpUKL4K0U0=",
       "frozen": true
     },
+    "broadcast-box": {
+      "type": "GitRelease",
+      "repository": {
+        "type": "GitHub",
+        "owner": "Glimesh",
+        "repo": "broadcast-box"
+      },
+      "pre_releases": false,
+      "version_upper_bound": null,
+      "release_prefix": null,
+      "submodules": false,
+      "version": "v2.1.1",
+      "revision": "484a22832dcea141ff3ac984f2f038cacf8aa678",
+      "url": "https://api.github.com/repos/Glimesh/broadcast-box/tarball/refs/tags/v2.1.1",
+      "hash": "sha256-7SseHl5ii1kE5PYYal8ZIbP6tJeZjMwP063Ia/++u1E="
+    },
     "comick_downloader": {
       "type": "Git",
       "repository": {

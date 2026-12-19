@@ -4,6 +4,7 @@
   pkgs,
   config,
   inputs,
+  sources,
 }:
 let
   inherit (lib)
@@ -13,11 +14,12 @@ let
     optional
     genAttrs
     optionalString
+    removePrefix
     getExe'
     ;
   inherit (config.${ns}.services) caddy;
   inherit (inputs.nix-resources.secrets) fqDomain;
-  inherit (config.age.secrets) broadcastBoxDiscordVars;
+  inherit (config.age.secrets) broadcastBoxWebhookUrl;
 in
 {
   opts = with lib; {
@@ -60,17 +62,13 @@ in
     "Broadcast box proxy mode requires caddy to be enabled"
   ];
 
-  nixpkgs.overlays = [
-    (_: _: {
-      inherit (inputs.nixpkgs-broadcast-box.legacyPackages.${pkgs.stdenv.hostPlatform.system})
-        broadcast-box
-        ;
-    })
-  ];
-
   services.broadcast-box = {
     enable = true;
-    package = inputs.broadcast-box.packages.${pkgs.stdenv.hostPlatform.system}.default;
+    package = pkgs.broadcast-box.overrideAttrs (old: {
+      version = removePrefix "v" sources.broadcast-box.version;
+      src = sources.broadcast-box;
+      patches = old.patches or [ ] ++ [ ../../../patches/broadcast-box-stream-start-webhook.patch ];
+    });
     openFirewall = true;
     web = {
       inherit (cfg) port;
@@ -80,20 +78,13 @@ in
     settings = {
       UDP_MUX_PORT = cfg.udpMuxPort;
       DISABLE_STATUS = false;
-      STREAM_HOST_URL = "https://stream.${fqDomain}/"; # for discord fork
+      STREAM_HOST_URL = "https://stream.${fqDomain}/";
+      STREAM_START_WEBHOOK_URL_FILE = "/run/credentials/broadcast-box.service/webhook-url";
     };
   };
 
-  # User is just for accessing the secret
-  users.users.broadcast-box = {
-    isSystemUser = true;
-    group = "broadcast-box";
-  };
-  users.groups.broadcast-box = { };
-
   systemd.services.broadcast-box = {
-    serviceConfig.User = "broadcast-box";
-    serviceConfig.EnvironmentFile = broadcastBoxDiscordVars.path;
+    serviceConfig.LoadCredential = "webhook-url:${broadcastBoxWebhookUrl.path}";
     wantedBy = mkForce (optional cfg.autoStart "multi-user.target");
   };
 

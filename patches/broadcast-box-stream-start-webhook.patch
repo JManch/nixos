@@ -1,0 +1,61 @@
+--- a/internal/server/handlers/whip/whip.go
++++ b/internal/server/handlers/whip/whip.go
+@@ -162,6 +162,8 @@
+ 		slog.Info("API.WHIP Completed")
+ 	}
+ 
++	go webhook.NotifyStreamStart(userProfile.StreamKey)
++
+ }
+ 
+ func patchHandler(res http.ResponseWriter, r *http.Request, sessionID, body string) error {
+--- a/internal/server/webhook/notify.go
++++ b/internal/server/webhook/notify.go
+@@ -0,0 +1,47 @@
++package webhook
++
++import (
++	"bytes"
++	"encoding/json"
++	"log/slog"
++	"net/http"
++	"net/url"
++	"os"
++	"strings"
++)
++
++// Posts a Discord-compatible message to the webhook URL stored in the file at
++// STREAM_START_WEBHOOK_URL_FILE when a stream starts. Streams with keys ending
++// in an underscore are treated as hidden.
++func NotifyStreamStart(streamKey string) {
++	urlFile := os.Getenv("STREAM_START_WEBHOOK_URL_FILE")
++	if urlFile == "" || streamKey == "" || strings.HasSuffix(streamKey, "_") {
++		return
++	}
++
++	webhookURL, err := os.ReadFile(urlFile)
++	if err != nil {
++		slog.Error("Failed to read stream start webhook URL", "err", err)
++		return
++	}
++
++	content := "Stream __" + strings.ReplaceAll(streamKey, "__", "\\__") + "__ has started. " +
++		os.Getenv("STREAM_HOST_URL") + url.PathEscape(streamKey)
++
++	payload, err := json.Marshal(map[string]string{"content": content})
++	if err != nil {
++		return
++	}
++
++	resp, err := (&http.Client{Timeout: defaultTimeout}).Post(
++		strings.TrimSpace(string(webhookURL)), "application/json", bytes.NewReader(payload))
++	if err != nil {
++		slog.Error("Stream start webhook failed", "err", err)
++		return
++	}
++	defer resp.Body.Close()
++
++	if resp.StatusCode >= 300 {
++		slog.Error("Stream start webhook returned non-2xx status", "status", resp.StatusCode)
++	}
++}

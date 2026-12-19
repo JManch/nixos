@@ -42,7 +42,6 @@ let
     concatStrings (mapAttrsToList (name: value: "${name}=${value}\n") environment)
   );
 
-
   sharedServiceConfig = {
     User = "fluxer";
     Group = "fluxer";
@@ -256,6 +255,32 @@ in
   systemd.tmpfiles.rules = [ "d /var/lib/fluxer 0750 fluxer fluxer - -" ];
 
   ns.adminPackages = singleton fluxerctl;
+
+  # Just the database, secrets and settings
+  ns.backups.fluxer = {
+    backend = "restic";
+    paths = [ "/var/lib/fluxer/backups/restic" ];
+    preBackupScript = ''
+      [ -d /var/lib/fluxer/backups ] || install -d -o fluxer -g fluxer -m 0700 /var/lib/fluxer/backups
+      rm -rf /var/lib/fluxer/backups/restic
+      install -d -o fluxer -g fluxer -m 0700 /var/lib/fluxer/backups/restic
+      ${lib.getExe fluxerctl} backup --skip uploads,search --dir /var/lib/fluxer/backups/restic
+    '';
+    restore = {
+      preRestoreScript = "sudo systemctl -M fluxer stop fluxerd";
+      postRestoreScript = ''
+        sudo ${lib.getExe fluxerctl} restore /var/lib/fluxer/backups/restic/*.tar.zst
+        sudo systemctl -M fluxer start fluxerd
+      '';
+      pathOwnership."/var/lib/fluxer/backups/restic" = {
+        user = "fluxer";
+        group = "fluxer";
+      };
+    };
+  };
+
+  # TODO: Add a media backup. Ideally we do not use fluxerctl backup as that
+  # makes a archive that does not take advantage of restic incremental saving
 
   ns.persistence.directories = singleton {
     directory = "/var/lib/fluxer";

@@ -108,9 +108,22 @@
           options.mountpoint = "legacy";
           options.recordsize = "1M";
         };
+
+        # Limit Fluxer's attachment upload storage with a quota
+        "homelab-nixos/persist/fluxer-objects" = {
+          type = "zfs_fs";
+          mountpoint = "/persist/var/lib/fluxer/objects";
+          options = {
+            mountpoint = "legacy";
+            recordsize = "1M";
+            quota = "20G";
+          };
+        };
       };
     };
   };
+
+  fileSystems."/persist/var/lib/fluxer/objects".depends = [ "/var/lib/fluxer" ];
 
   # WARN: If a mountpoint is a subdir of an impermanence bind mount, it must be
   # ordered after the impermanance bind mount as impermanence does not use

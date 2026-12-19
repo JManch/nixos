@@ -91,6 +91,8 @@ stdenv.mkDerivation {
     substituteInPlace "$idle" \
       --replace-fail 'applyInactiveDuration(e){this.idle=e>=6e5' 'applyInactiveDuration(e){this.idle=e>=3e5' \
       --replace-fail 'lastNonZeroSystemIdleTime<Math.min(6e5,' 'lastNonZeroSystemIdleTime<Math.min(3e5,'
+
+    mkdir -p $out/share
     cp -r usr/share/icons $out/share/
 
     # Reuse the environment from nixpkgs' Electron wrapper

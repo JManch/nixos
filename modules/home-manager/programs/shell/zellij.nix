@@ -169,8 +169,6 @@ in
     };
   };
 
-  ns.persistence.directories = [ ".cache/zellij" ];
-
   programs.zsh = {
     shellAliases."z" = "zellij";
     # The default integration is bad cause of `zellij attach -c` behaviour
@@ -688,4 +686,9 @@ in
         }
       }
     '';
+
+  ns.persistence.directories = [
+    ".cache/zellij"
+    ".local/share/zellij"
+  ];
 }

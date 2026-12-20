@@ -1,8 +1,18 @@
 diff --git a/src/app/App.cpp b/src/app/App.cpp
-index e21b1a4..ceaae86 100644
+index e21b1a4..3813cf2 100644
 --- a/src/app/App.cpp
 +++ b/src/app/App.cpp
-@@ -82,6 +82,10 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
+@@ -31,6 +31,9 @@ using namespace Hyprutils::Math;
+ static const std::vector<eToolbarAction> ACTIONS        = {TOOLBAR_ACTION_COPY, TOOLBAR_ACTION_SAVE, TOOLBAR_ACTION_COPY_AND_SAVE};
+ static const std::vector<eToolbarAction> STDOUT_ACTIONS = {TOOLBAR_ACTION_DONE};
+ 
++// it's done once something is selected, so there's no toolbar
++static const std::vector<eToolbarAction> IMMEDIATE_ACTIONS = {};
++
+ CApp::CApp(SAppOptions&& options) : m_options(std::move(options)), m_settings(makeShared<CSettings>(m_options.decorations, m_options.notify, m_options.ocrLanguages)) {
+     ;
+ }
+@@ -82,6 +85,10 @@ void CApp::onCaptured(const std::vector<SCapture>& captures) {
          m_settings->m_events.languagesChanged.listenStatic([this] { updateOCREngine(); });
      }
  
@@ -13,7 +23,7 @@ index e21b1a4..ceaae86 100644
      for (const auto& c : *m_captures) {
          addOverlay(c);
      }
-@@ -103,7 +107,7 @@ void CApp::finishTarget(const STarget& target) {
+@@ -103,11 +110,11 @@ void CApp::finishTarget(const STarget& target) {
      }
  
      m_selection->select(*BOX);
@@ -22,6 +32,11 @@ index e21b1a4..ceaae86 100644
  }
  
  void CApp::addOverlay(const SCapture& capture) {
+-    const auto& AVAILABLE = m_options.stdoutFD.isValid() ? STDOUT_ACTIONS : ACTIONS;
++    const auto& AVAILABLE = m_options.action ? IMMEDIATE_ACTIONS : m_options.stdoutFD.isValid() ? STDOUT_ACTIONS : ACTIONS;
+     const auto  OVERLAY   = m_overlays.emplace_back(makeShared<COverlay>(m_backend, m_selection, m_annotations, m_tools, m_captures, capture, AVAILABLE, m_settings, m_liveText));
+ 
+     OVERLAY->m_events.cancelled.listenStatic([this] { cancel(); });
 diff --git a/src/app/App.hpp b/src/app/App.hpp
 index d64c1c2..86e1851 100644
 --- a/src/app/App.hpp
@@ -99,6 +114,44 @@ index 90f324c..0bd65dd 100644
      } m_events;
  
    private:
+diff --git a/src/ui/Overlay.cpp b/src/ui/Overlay.cpp
+index b47c4a9..7979243 100644
+--- a/src/ui/Overlay.cpp
++++ b/src/ui/Overlay.cpp
+@@ -183,7 +183,10 @@ void COverlay::onKey(const Input::SKeyboardKeyEvent& event) {
+                 m_events.cancelled.emit();
+             break;
+         case XKB_KEY_Return:
+-        case XKB_KEY_KP_Enter: triggerAction(m_actions.back()); break;
++        case XKB_KEY_KP_Enter:
++            if (!m_actions.empty())
++                triggerAction(m_actions.back());
++            break;
+         case XKB_KEY_space: m_selection->setCarried(true); break;
+         case XKB_KEY_Left: onArrow({-1, 0}, SHIFT); break;
+         case XKB_KEY_Right: onArrow({1, 0}, SHIFT); break;
+@@ -219,7 +222,7 @@ void COverlay::triggerAction(eToolbarAction action) {
+ }
+ 
+ bool COverlay::barsVisible() const {
+-    return m_selection->box() && !m_selection->dragging();
++    return !m_actions.empty() && m_selection->box() && !m_selection->dragging();
+ }
+ 
+ void COverlay::onArrow(const Vector2D& direction, bool resize) {
+diff --git a/src/ui/Overlay.hpp b/src/ui/Overlay.hpp
+index 6cbac46..679b8f4 100644
+--- a/src/ui/Overlay.hpp
++++ b/src/ui/Overlay.hpp
+@@ -44,7 +44,7 @@ class CToolsBar;
+ // covers an output with what was captured of it
+ class COverlay {
+   public:
+-    // the last action is the one for enter. No text is shown without liveText
++    // the last action is the one for enter. No bars are shown without actions, and no text without liveText
+     COverlay(SP<Hyprtoolkit::IBackend> backend, SP<CSelection> selection, SP<CAnnotations> annotations, SP<CTools> tools, SP<std::vector<SCapture>> captures,
+              const SCapture& capture, const std::vector<eToolbarAction>& actions, SP<CSettings> settings, SP<OCR::CLiveText> liveText);
+     ~COverlay();
 diff --git a/tests/selection/Selection.cpp b/tests/selection/Selection.cpp
 index dcaf1fa..3bfa16c 100644
 --- a/tests/selection/Selection.cpp

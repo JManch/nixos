@@ -16,7 +16,7 @@ let
     mapAttrsToList
     singleton
     ;
-  inherit (inputs.nix-resources.secrets) fqDomain;
+  inherit (inputs.nix-resources.secrets) fqDomain mikrotikDDNS;
   rootfs = pkgs.${ns}.fluxer-rootfs;
   interface = "ve-fluxer";
   uid = 65532;
@@ -255,6 +255,64 @@ in
   systemd.tmpfiles.rules = [ "d /var/lib/fluxer 0750 fluxer fluxer - -" ];
 
   ns.adminPackages = singleton fluxerctl;
+
+  # LiveKit only discovers the public IP with STUN on startup so it has to be
+  # restarted when the dynamic IP changes, otherwise voice clients get sent to
+  # the old address
+  systemd.services.fluxer-voice-ip-watch = {
+    description = "Restart Fluxer's voice server when the public IP changes";
+    after = [ "container@fluxer.service" ];
+    path = [
+      pkgs.dig
+      pkgs.curl
+      pkgs.jq
+      fluxerctl
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      RuntimeDirectory = "fluxer-voice-ip-watch";
+      RuntimeDirectoryPreserve = true;
+    };
+    script = ''
+      ip=$(dig +short +time=5 +tries=2 A ${mikrotikDDNS} @1.1.1.1 | grep -E '^[0-9.]+$' | tail -n1 || true)
+      if [ -z "$ip" ]; then
+        echo "Failed to resolve ${mikrotikDDNS}"
+        exit 0
+      fi
+
+      state=/run/fluxer-voice-ip-watch/ip
+      if [ ! -f "$state" ]; then
+        echo "$ip" > "$state"
+        exit 0
+      fi
+
+      old=$(cat "$state")
+      if [ "$ip" != "$old" ]; then
+        # LiveKit logs the IP it advertises when it starts
+        advertised=$(journalctl -M fluxer -u fluxerd -o cat --grep 'starting LiveKit server' \
+          | tail -n1 | grep -oE 'nodeIP[^0-9]*[0-9.]+' | grep -oE '[0-9.]+$' || true)
+        msg="Public IP changed from $old to $ip (LiveKit was advertising ''${advertised:-unknown}), restarting Fluxer's voice server"
+        echo "$msg"
+        fluxerctl ctl restart livekit
+        echo "$ip" > "$state"
+
+        webhook=/persist/fluxer-ip-change-webhook
+        if [ -s "$webhook" ]; then
+          curl -fsS --max-time 15 -H 'Content-Type: application/json' \
+            -d "$(jq -n --arg content "$msg" '{content: $content}')" \
+            "$(head -n1 "$webhook")" || echo "Failed to send the webhook notification"
+        fi
+      fi
+    '';
+  };
+
+  systemd.timers.fluxer-voice-ip-watch = {
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnBootSec = "5min";
+      OnUnitActiveSec = "5min";
+    };
+  };
 
   # Just the database, secrets and settings
   ns.backups.fluxer = {

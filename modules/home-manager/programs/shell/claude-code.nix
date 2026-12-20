@@ -89,10 +89,10 @@ let
       extraReadonlyDirs = [ "/etc/nix/registry.json" ];
 
       extraJailOptions = with combinators; [
-        # For nh diffs against the running system
-        (try-readonly "/run/current-system")
-        (try-readwrite (noescape "~/.remote-builds"))
         (try-readwrite (noescape "~/.cache/nix"))
+        (try-readonly "/run/current-system") # for nh diffs against the running system
+        (try-readwrite (noescape "~/.remote-builds"))
+        (try-readwrite (noescape "~/.config/nixos"))
         mountAddDirs
         mountResources
       ];
@@ -519,6 +519,27 @@ in
         option's obvious purpose, or label sections.
       - Don't explain your change in a comment. That belongs in your reply,
         not the file.
+    '';
+
+    rules.nix-verification = ''
+      ---
+      paths:
+        - "**/*.nix"
+      ---
+
+      # Verifying Nix changes
+
+      Don't evaluate, build or otherwise verify simple Nix changes. The user
+      catches problems when they rebuild.
+
+      - Simple changes, such as small edits that follow an existing pattern
+        or change option values, need no verification. Make the change and
+        report it.
+      - Only run `nix eval`, `nix build`, `nix flake check` or similar when
+        the change is complex or risky, e.g. new modules, non-trivial Nix
+        logic, or refactors touching many files, or when the user asks.
+      - If you do verify, run the single narrowest check that covers the
+        change. Don't build whole system closures to check one option.
     '';
 
     # Attrset form links each skill dir individually so mutable skills in

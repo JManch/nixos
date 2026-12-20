@@ -40,6 +40,7 @@ let
     concatMap
     concatMapStrings
     concatStringsSep
+    escapeShellArgs
     filter
     filterAttrs
     head
@@ -812,8 +813,9 @@ in
       name = "wg-captive-portal";
       runtimeInputs = [ pkgs.xdg-utils ];
       text = ''
+        names=(${escapeShellArgs fullTunnelNames})
         active=()
-        for name in ${concatStringsSep " " fullTunnelNames}; do
+        for name in "''${names[@]}"; do
           if ${systemctl} is-active --quiet "wg-$name-exit.service"; then
             active+=("$name")
           fi

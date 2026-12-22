@@ -2,12 +2,12 @@
   lib,
   buildDotnetModule,
   dotnetCorePackages,
-  sources,
+  pins,
 }:
 buildDotnetModule {
   name = "wolven-kit-cli";
-  inherit (sources.Wolvenkit) version;
-  src = sources.Wolvenkit;
+  inherit (pins._meta.Wolvenkit) version;
+  src = pins.Wolvenkit;
 
   projectFile = "WolvenKit.CLI/WolvenKit.CLI.csproj";
   nugetDeps = ./deps.json;

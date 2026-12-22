@@ -30,7 +30,9 @@ let
     isDerivation
     mapAttrsToList
     ;
-  sources = import ../npins;
+  pins = import ../.tack;
+  # Only for containers which tack can't pin
+  npins = import ../npins;
 
   nsPackages =
     final: prev:
@@ -51,7 +53,8 @@ let
             inherit
               lib # use our extended lib
               self
-              sources
+              pins
+              npins
               prev
               scopePkgs
               ;
@@ -79,7 +82,7 @@ in
             self
             hostname
             username
-            sources
+            pins
             ;
         };
         modules = [
@@ -155,7 +158,7 @@ in
               lib
               self
               hostname
-              sources
+              pins
               ;
           };
         };

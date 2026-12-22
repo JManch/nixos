@@ -1,13 +1,13 @@
 {
   lib,
   pkgs,
-  sources,
+  pins,
 }:
 {
   home.packages = [
     (pkgs.supersonic.overrideAttrs (old: {
-      version = "0-unstable-${sources.supersonic.revision}";
-      src = sources.supersonic;
+      version = "0-unstable-${pins._meta.supersonic.rev}";
+      src = pins.supersonic;
       patches = [ ../../../../patches/supersonic-large-volume-slider.patch ];
       tags = old.tags ++ [ "migrated_fynedo" ];
       vendorHash = "sha256-dek1jF9IYWPa9I/b7XgG+8UMWvCepfZs4CGIdp6X8/c=";

@@ -3,7 +3,7 @@
   cfg,
   pkgs,
   config,
-  sources,
+  pins,
   username,
   categoryCfg,
 }:
@@ -240,13 +240,13 @@ in
     nixpkgs.overlays = [
       (_: prev: {
         uwsm = prev.uwsm.overrideAttrs {
-          inherit (sources.uwsm) version;
-          src = sources.uwsm;
+          inherit (pins._meta.uwsm) version;
+          src = pins.uwsm;
         };
 
         app2unit = prev.app2unit.overrideAttrs {
-          inherit (sources.app2unit) version;
-          src = sources.app2unit;
+          inherit (pins._meta.app2unit) version;
+          src = pins.app2unit;
           # Bare filenames like "foo.pdf" are otherwise treated as URLs
           postPatch = ''
             substituteInPlace app2unit --replace-fail \

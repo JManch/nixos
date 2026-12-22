@@ -1,7 +1,7 @@
 {
   lib,
   python312Packages,
-  sources,
+  pins,
 }:
 let
   skforecast =
@@ -22,8 +22,8 @@ let
     }:
     buildPythonPackage {
       pname = "skforecast";
-      inherit (sources.skforecast) version;
-      src = sources.skforecast;
+      inherit (pins._meta.skforecast) version;
+      src = pins.skforecast;
 
       pyproject = true;
       build-system = [ setuptools ];
@@ -73,8 +73,8 @@ python312Packages.callPackage (
   }:
   buildPythonApplication {
     pname = "emhass";
-    inherit (sources.emhass) version;
-    src = sources.emhass;
+    inherit (pins._meta.emhass) version;
+    src = pins.emhass;
 
     pyproject = true;
     build-system = [

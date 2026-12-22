@@ -7,14 +7,14 @@
   nlohmann_json,
   openssl,
   curl,
-  sources,
+  pins,
   installShellFiles,
   ...
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "beammp-launcher";
-  inherit (sources.BeamMP-Launcher) version;
-  src = sources.BeamMP-Launcher;
+  inherit (pins._meta.BeamMP-Launcher) version;
+  src = pins.BeamMP-Launcher;
   strictDeps = true;
 
   nativeBuildInputs = [

@@ -2,12 +2,12 @@
   lib,
   makeFontsConf,
   stdenvNoCC,
-  sources,
+  pins,
 }:
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "mpv-modernx";
-  inherit (sources.ModernX) version;
-  src = sources.ModernX;
+  inherit (pins._meta.ModernX) version;
+  src = pins.ModernX;
 
   dontBuild = true;
 

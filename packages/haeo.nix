@@ -1,7 +1,7 @@
 {
   lib,
   home-assistant,
-  sources,
+  pins,
 }:
 home-assistant.python3Packages.callPackage (
   {
@@ -14,8 +14,8 @@ home-assistant.python3Packages.callPackage (
   buildHomeAssistantComponent {
     owner = "hass-energy";
     domain = "haeo";
-    inherit (sources.haeo) version;
-    src = sources.haeo;
+    inherit (pins._meta.haeo) version;
+    src = pins.haeo;
 
     dependencies = [
       (highspy.overridePythonAttrs {

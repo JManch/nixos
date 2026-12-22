@@ -1,13 +1,13 @@
 {
   lib,
   buildHomeAssistantComponent,
-  sources,
+  pins,
 }:
 buildHomeAssistantComponent {
   owner = "hass-energy";
   domain = "hafo";
-  inherit (sources.hafo) version;
-  src = sources.hafo;
+  inherit (pins._meta.hafo) version;
+  src = pins.hafo;
 
   meta = {
     description = "Home Assistant entity forecast";

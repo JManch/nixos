@@ -1,7 +1,7 @@
 {
   lib,
   pkgs,
-  sources,
+  pins,
   ...
 }:
 let
@@ -11,8 +11,8 @@ in
   vim.extraPlugins."workspaces.nvim" = {
     package = pkgs.vimUtils.buildVimPlugin {
       pname = "workspaces.nvim";
-      version = "0-unstable-${sources."workspaces.nvim".revision}";
-      src = sources."workspaces.nvim";
+      version = "0-unstable-${pins._meta."workspaces.nvim".rev}";
+      src = pins."workspaces.nvim";
       meta.homepage = "https://github.com/natecraddock/workspaces.nvim";
     };
 

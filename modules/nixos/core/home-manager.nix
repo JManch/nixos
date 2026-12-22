@@ -71,7 +71,7 @@ in
 
     extraSpecialArgs = {
       inherit inputs hostname vmVariant;
-      inherit (args) self sources;
+      inherit (args) self pins;
     };
   };
 }

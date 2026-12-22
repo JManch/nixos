@@ -6,7 +6,7 @@
   args,
   config,
   inputs,
-  sources,
+  pins,
   hostname,
   username,
   adminUsername,
@@ -385,7 +385,8 @@ in
   ns.adminPackages = [
     pkgs.nh
     pkgs.dix
-    pkgs.npins
+    pkgs.npins # only for the fluxer container pin
+    pkgs.tack
     (pkgs.writeShellScriptBin "nixpkgs-rev" ''
       nix eval --raw --impure --expr '(builtins.getFlake "${configDir}").inputs.nixpkgs.rev'
     '')
@@ -433,8 +434,8 @@ in
         inherit (final.${ns}) brightnessctl;
 
         xdg-terminal-exec = prev.xdg-terminal-exec.overrideAttrs {
-          inherit (sources.xdg-terminal-exec) version;
-          src = sources.xdg-terminal-exec;
+          inherit (pins._meta.xdg-terminal-exec) version;
+          src = pins.xdg-terminal-exec;
         };
 
         rnnoise-plugin = addPatches prev.rnnoise-plugin (

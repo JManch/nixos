@@ -1,7 +1,7 @@
 {
   lib,
   home-assistant,
-  sources,
+  pins,
 }:
 home-assistant.python3Packages.callPackage (
   {
@@ -16,8 +16,8 @@ home-assistant.python3Packages.callPackage (
   buildHomeAssistantComponent {
     owner = "BJReplay";
     domain = "solcast_solar";
-    inherit (sources.solcast-solar) version;
-    src = sources.solcast-solar;
+    inherit (pins._meta.solcast-solar) version;
+    src = pins.solcast-solar;
 
     dependencies = [
       aiohttp

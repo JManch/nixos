@@ -3,7 +3,7 @@
   cfg,
   pkgs,
   config,
-  sources,
+  pins,
   osConfig,
 }:
 let
@@ -181,7 +181,7 @@ in
     in
     pkgs.runCommand "firefox-auto-hide-toolbar-css" { buildInputs = [ pkgs.gnused ]; } ''
       cat ${font} > $out
-      cat ${sources.firefox-csshacks}/chrome/autohide_toolbox.css >> $out
+      cat ${pins.firefox-csshacks}/chrome/autohide_toolbox.css >> $out
       # Preferred activation distance
       sed 's/^  --uc-toolbox-rotation:.*/  --uc-toolbox-rotation: 70deg;/' -i $out
       # Without this replacement the tab bar has a black background

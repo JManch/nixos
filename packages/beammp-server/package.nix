@@ -15,15 +15,15 @@
   toml11,
   nlohmann_json,
   curl,
-  sources,
+  pins,
   fetchFromGitHub,
   installShellFiles,
   ...
 }:
 stdenv.mkDerivation (finalAttrs: {
   pname = "beammp-server";
-  inherit (sources.BeamMP-Server) version;
-  src = sources.BeamMP-Server;
+  inherit (pins._meta.BeamMP-Server) version;
+  src = pins.BeamMP-Server;
   strictDeps = true;
 
   patches = [ ./cmake.patch ];

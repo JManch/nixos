@@ -2,12 +2,12 @@
   rustPlatform,
   buildNpmPackage,
   gitMinimal,
-  sources,
+  pins,
 }:
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "silverbullet";
-  version = sources.silverbullet.version;
-  src = sources.silverbullet;
+  version = pins._meta.silverbullet.version;
+  src = pins.silverbullet;
 
   clientBundle = buildNpmPackage {
     pname = "silverbullet-client-bundle";

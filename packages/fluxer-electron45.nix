@@ -4,7 +4,6 @@
 {
   lib,
   stdenv,
-  fetchurl,
   appimageTools,
   autoPatchelfHook,
   addDriverRunpath,
@@ -14,16 +13,13 @@
   systemdLibs,
   libfido2,
   libva,
-  sources,
+  pins,
   # Command Fluxer writes into its autostart entry. Defaults to this package's
   # store path which breaks once garbage collected.
   launcherPath ? null,
 }:
 let
-  pin = sources.fluxer-desktop;
-  # npins records GitHub's expiring signed asset URL so only use it to get the
-  # version and download from the stable versioned URL instead
-  version = lib.head (builtins.match ".*Fluxer-([0-9.]+)-linux.*" pin.url);
+  inherit (pins._meta.fluxer-desktop) version;
 in
 stdenv.mkDerivation {
   pname = "fluxer-electron45";
@@ -32,11 +28,7 @@ stdenv.mkDerivation {
   src = appimageTools.extract {
     pname = "fluxer";
     inherit version;
-    src = fetchurl {
-      name = "fluxer-${version}.AppImage";
-      url = "https://pkgs.fluxer.com/desktop/stable/linux/x64/${version}/appimage";
-      inherit (pin) hash;
-    };
+    src = pins.fluxer-desktop;
   };
 
   nativeBuildInputs = [

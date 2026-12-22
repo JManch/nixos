@@ -1,13 +1,13 @@
 {
   buildDotnetModule,
   dotnetCorePackages,
-  sources,
+  pins,
   ...
 }:
 buildDotnetModule (finalAttrs: {
   pname = "jellyfin-plugin-listenbrainz";
-  inherit (sources.jellyfin-plugin-listenbrainz) version;
-  src = sources.jellyfin-plugin-listenbrainz;
+  inherit (pins._meta.jellyfin-plugin-listenbrainz) version;
+  src = pins.jellyfin-plugin-listenbrainz;
 
   nugetDeps = ./deps.json;
   dotnet-sdk = dotnetCorePackages.sdk_8_0;

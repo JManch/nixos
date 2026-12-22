@@ -1,7 +1,7 @@
 {
   lib,
   pkgs,
-  sources,
+  pins,
 }:
 let
   inherit (lib) getExe;
@@ -18,8 +18,8 @@ in
     setgid = true;
     source = getExe (
       pkgs.wl-kbptr.overrideAttrs (old: {
-        version = "0-unstable-${sources.wl-kbptr.revision}";
-        src = sources.wl-kbptr;
+        version = "0-unstable-${pins._meta.wl-kbptr.rev}";
+        src = pins.wl-kbptr;
         patches = (old.patches or [ ]) ++ [
           # Reads keys from evdev so the overlay does not take the keyboard
           # focus which closes open popups and menus

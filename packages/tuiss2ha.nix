@@ -1,6 +1,6 @@
 {
   home-assistant,
-  sources,
+  pins,
 }:
 home-assistant.python3Packages.callPackage (
   {
@@ -12,8 +12,8 @@ home-assistant.python3Packages.callPackage (
   buildHomeAssistantComponent {
     owner = "pink88";
     domain = "tuiss2ha";
-    version = "0-unstable-${sources.tuiss2ha.revision}";
-    src = sources.tuiss2ha;
+    version = "0-unstable-${pins._meta.tuiss2ha.rev}";
+    src = pins.tuiss2ha;
 
     dependencies = [
       bleak

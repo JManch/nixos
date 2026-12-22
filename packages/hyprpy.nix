@@ -1,11 +1,11 @@
 {
   python3Packages,
-  sources,
+  pins,
 }:
 python3Packages.buildPythonPackage {
   pname = "hyprpy";
-  inherit (sources.hyprpy) version;
-  src = sources.hyprpy;
+  inherit (pins._meta.hyprpy) version;
+  src = pins.hyprpy;
 
   patches = [ ../patches/hyprpy-always-on-top.patch ];
 

@@ -2,12 +2,12 @@
   lib,
   buildGoModule,
   go,
-  sources,
+  pins,
 }:
 buildGoModule {
   pname = "ctrld";
-  inherit (sources.ctrld) version;
-  src = sources.ctrld;
+  inherit (pins._meta.ctrld) version;
+  src = pins.ctrld;
 
   vendorHash = "sha256-3AoBS9xTe2OOTAflCjEv7fWe85cOSxnddXfEXdZnP7o=";
 
@@ -21,8 +21,8 @@ buildGoModule {
   ldflags = [
     "-s"
     "-w"
-    "-X=main.version=${sources.ctrld.version}"
-    "-X=main.commit=${sources.ctrld.revision}"
+    "-X=main.version=${pins._meta.ctrld.tag}"
+    "-X=main.commit=${pins._meta.ctrld.rev}"
   ];
 
   doCheck = false;

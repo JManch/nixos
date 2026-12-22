@@ -4,7 +4,7 @@
   pkgs,
   config,
   inputs,
-  sources,
+  pins,
 }:
 let
   inherit (lib)
@@ -14,7 +14,6 @@ let
     optional
     genAttrs
     optionalString
-    removePrefix
     getExe'
     ;
   inherit (config.${ns}.services) caddy;
@@ -65,8 +64,8 @@ in
   services.broadcast-box = {
     enable = true;
     package = pkgs.broadcast-box.overrideAttrs (old: {
-      version = removePrefix "v" sources.broadcast-box.version;
-      src = sources.broadcast-box;
+      inherit (pins._meta.broadcast-box) version;
+      src = pins.broadcast-box;
       patches = old.patches or [ ] ++ [ ../../../patches/broadcast-box-stream-start-webhook.patch ];
     });
     openFirewall = true;

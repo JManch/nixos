@@ -1,11 +1,11 @@
 {
   prev,
   coreutils,
-  sources,
+  pins,
 }:
 prev.brightnessctl.overrideAttrs {
-  version = "0-unstable-${sources.brightnessctl.revision}";
-  src = sources.brightnessctl;
+  version = "0-unstable-${pins._meta.brightnessctl.rev}";
+  src = pins.brightnessctl;
 
   postPatch = ''
     substituteInPlace 90-brightnessctl.rules \

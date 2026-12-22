@@ -1,7 +1,7 @@
 {
   lib,
   home-assistant,
-  sources,
+  pins,
 }:
 home-assistant.python3Packages.callPackage (
   # MIT License
@@ -35,8 +35,8 @@ home-assistant.python3Packages.callPackage (
   let
     async-property = buildPythonPackage {
       pname = "async-property";
-      inherit (sources.async-property) version;
-      src = sources.async-property;
+      inherit (pins._meta.async-property) version;
+      src = pins.async-property;
       pyproject = true;
       build-system = [ setuptools ];
 
@@ -50,8 +50,8 @@ home-assistant.python3Packages.callPackage (
 
     neohubapi = buildPythonPackage {
       pname = "neohubapi";
-      inherit (sources.neohubapi) version;
-      src = sources.neohubapi;
+      inherit (pins._meta.neohubapi) version;
+      src = pins.neohubapi;
       pyproject = true;
       build-system = [ setuptools ];
 
@@ -66,13 +66,13 @@ home-assistant.python3Packages.callPackage (
   buildHomeAssistantComponent {
     owner = "MindrustUK";
     domain = "heatmiserneo";
-    inherit (sources.heatmiser-for-home-assistant) version;
-    src = sources.heatmiser-for-home-assistant;
+    inherit (pins._meta.heatmiser-for-home-assistant) version;
+    src = pins.heatmiser-for-home-assistant;
     propagatedBuildInputs = [ neohubapi ];
     # system-update(2026-12-14): manifest pins neohubapi==3.3, we have 3.4. Remove once upstream bumps it.
     ignoreVersionRequirement =
       assert lib.assertMsg (
-        sources.heatmiser-for-home-assistant.version == "v3.6.0"
+        pins._meta.heatmiser-for-home-assistant.version == "3.6.0"
       ) "heatmiser neohubapi version workaround can be removed";
       [ "neohubapi" ];
   }

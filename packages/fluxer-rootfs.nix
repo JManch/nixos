@@ -6,10 +6,10 @@
   dockerTools,
   undocker,
   libarchive,
-  sources,
+  npins,
 }:
 let
-  inherit (sources) fluxer;
+  inherit (npins) fluxer;
   # Pinned to the `latest` tag so use the digest as the version
   version = lib.substring 7 12 fluxer.image_digest;
 

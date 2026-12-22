@@ -1,14 +1,14 @@
 {
   lib,
   buildHomeAssistantComponent,
-  sources,
+  pins,
   ...
 }:
 buildHomeAssistantComponent rec {
   owner = "dolezsa";
   domain = "thermal_comfort";
-  inherit (sources.thermal_comfort) version;
-  src = sources.thermal_comfort;
+  inherit (pins._meta.thermal_comfort) version;
+  src = pins.thermal_comfort;
 
   dontBuild = true;
 

@@ -1,12 +1,12 @@
 # yt-dlp gets frequently updated and often breaks if not up-to-date
 {
   yt-dlp,
-  sources,
+  pins,
   ...
 }:
 yt-dlp.overrideAttrs (
   final: _: {
-    inherit (sources.yt-dlp) version;
-    src = sources.yt-dlp;
+    inherit (pins._meta.yt-dlp) version;
+    src = pins.yt-dlp;
   }
 )

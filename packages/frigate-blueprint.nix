@@ -1,13 +1,13 @@
 {
   lib,
   stdenvNoCC,
-  sources,
+  pins,
   ...
 }:
 stdenvNoCC.mkDerivation {
   pname = "frigate-blueprint";
-  version = "0-unstable-${sources.HA_blueprints.revision}";
-  src = sources.HA_blueprints;
+  version = "0-unstable-${pins._meta.frigate-blueprint.rev}";
+  src = pins.frigate-blueprint;
   # patches = [ ../patches/frigate-blueprint.patch ];
 
   dontBuild = true;

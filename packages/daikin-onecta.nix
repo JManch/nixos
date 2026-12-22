@@ -1,4 +1,4 @@
-{ home-assistant, sources }:
+{ home-assistant, pins }:
 home-assistant.python3Packages.callPackage (
   {
     lib,
@@ -12,8 +12,8 @@ home-assistant.python3Packages.callPackage (
   let
     daikin-onecta = buildPythonPackage {
       pname = "daikin-onecta";
-      inherit (sources.daikin-onecta) version;
-      src = sources.daikin-onecta;
+      inherit (pins._meta.daikin-onecta) version;
+      src = pins.daikin-onecta;
       pyproject = true;
       build-system = [ setuptools ];
       dependencies = [
@@ -25,8 +25,8 @@ home-assistant.python3Packages.callPackage (
   buildHomeAssistantComponent {
     owner = "jwillemsen";
     domain = "daikin_onecta";
-    inherit (sources.daikin_onecta) version;
-    src = sources.daikin_onecta;
+    inherit (pins._meta.daikin_onecta) version;
+    src = pins.daikin_onecta;
 
     dependencies = [ daikin-onecta ];
 

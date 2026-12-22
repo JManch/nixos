@@ -4,7 +4,7 @@
   pkgs,
   config,
   inputs,
-  sources,
+  pins,
   hostname,
 }:
 let
@@ -141,16 +141,16 @@ in
 
     customComponents = [
       (pkgs.home-assistant-custom-components.waste_collection_schedule.overridePythonAttrs (old: {
-        inherit (sources.hacs_waste_collection_schedule) version;
-        src = sources.hacs_waste_collection_schedule;
+        inherit (pins._meta.hacs_waste_collection_schedule) version;
+        src = pins.hacs_waste_collection_schedule;
       }))
       (pkgs.home-assistant-custom-components.adaptive_lighting.overrideAttrs {
-        inherit (sources.adaptive-lighting) version;
-        src = sources.adaptive-lighting;
+        inherit (pins._meta.adaptive-lighting) version;
+        src = pins.adaptive-lighting;
       })
       (pkgs.home-assistant-custom-components.octopus_energy.overrideAttrs {
-        inherit (sources.HomeAssistant-OctopusEnergy) version;
-        src = sources.HomeAssistant-OctopusEnergy;
+        inherit (pins._meta.HomeAssistant-OctopusEnergy) version;
+        src = pins.HomeAssistant-OctopusEnergy;
       })
       pkgs.${ns}.heatmiser
       pkgs.${ns}.thermal-comfort
@@ -167,7 +167,7 @@ in
     blueprints.automation = optional frigate.enable "${
       pkgs.runCommand "frigate-notifications-blueprint" { } ''
         mkdir -p $out
-        cp ${sources.frigate-blueprint}/Frigate_Camera_Notifications/Stable.yaml $out/frigate_notifications.yaml
+        cp ${pins.frigate-blueprint}/Frigate_Camera_Notifications/Stable.yaml $out/frigate_notifications.yaml
       ''
     }/frigate_notifications.yaml";
 

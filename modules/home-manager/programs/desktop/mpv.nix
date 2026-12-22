@@ -3,7 +3,7 @@
   cfg,
   pkgs,
   config,
-  sources,
+  pins,
   osConfig,
 }:
 let
@@ -59,8 +59,8 @@ in
     scripts = [
       (pkgs.stdenvNoCC.mkDerivation {
         pname = "thumbfast-vanilla-osc";
-        version = "0-unstable-${sources.thumbfast-vanilla-osc.revision}";
-        src = sources.thumbfast-vanilla-osc;
+        version = "0-unstable-${pins._meta.thumbfast-vanilla-osc.rev}";
+        src = pins.thumbfast-vanilla-osc;
         installPhase = "install -m644 player/lua/osc.lua -Dt $out/share/mpv/scripts";
         passthru.scriptName = "osc.lua";
       })

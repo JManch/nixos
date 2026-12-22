@@ -1,7 +1,7 @@
 {
   lib,
   pkgs,
-  sources,
+  pins,
   ...
 }:
 {
@@ -25,8 +25,8 @@
 
     (pkgs.vimUtils.buildVimPlugin {
       pname = "sunset.nvim";
-      version = "0-unstable-${sources."sunset.nvim".revision}";
-      src = sources."sunset.nvim";
+      version = "0-unstable-${pins._meta."sunset.nvim".rev}";
+      src = pins."sunset.nvim";
       meta.homepage = "https://github.com/JManch/sunset.nvim";
     })
   ];

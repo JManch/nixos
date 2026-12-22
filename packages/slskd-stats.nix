@@ -1,12 +1,12 @@
 {
   python3Packages,
-  sources,
+  pins,
   installShellFiles,
 }:
 python3Packages.buildPythonApplication {
   pname = "slskd-stats";
-  inherit (sources.slskd-stats) version;
-  src = sources.slskd-stats;
+  inherit (pins._meta.slskd-stats) version;
+  src = pins.slskd-stats;
   pyproject = false;
 
   nativeBuildInputs = [ installShellFiles ];

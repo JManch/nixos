@@ -1,4 +1,4 @@
-{ python3Packages, sources }:
+{ python3Packages, pins }:
 python3Packages.callPackage (
   {
     buildPythonApplication,
@@ -12,8 +12,8 @@ python3Packages.callPackage (
   }:
   buildPythonApplication {
     pname = "comick-downloader";
-    version = "0-unstable-${sources.comick_downloader.revision}";
-    src = sources.comick_downloader;
+    version = "0-unstable-${pins._meta.comick_downloader.rev}";
+    src = pins.comick_downloader;
     pyproject = false;
 
     dependencies = [

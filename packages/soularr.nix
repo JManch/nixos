@@ -1,7 +1,7 @@
 {
   python3Packages,
   fetchFromGitHub,
-  sources,
+  pins,
 }:
 python3Packages.callPackage (
   {
@@ -39,8 +39,8 @@ python3Packages.callPackage (
   in
   buildPythonApplication {
     pname = "soularr";
-    version = "0-unstable-${sources.soularr.revision}";
-    src = sources.soularr;
+    version = "0-unstable-${pins._meta.soularr.rev}";
+    src = pins.soularr;
 
     nativeBuildInputs = [ installShellFiles ];
 

@@ -1,6 +1,6 @@
 {
   python3Packages,
-  sources,
+  pins,
   fetchFromGitHub,
 }:
 python3Packages.callPackage (
@@ -28,8 +28,8 @@ python3Packages.callPackage (
   in
   buildPythonApplication {
     pname = "qobuz-dl";
-    inherit (sources.qobuz-dl) version;
-    src = sources.qobuz-dl;
+    inherit (pins._meta.qobuz-dl) version;
+    src = pins.qobuz-dl;
 
     pyproject = true;
 

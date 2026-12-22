@@ -1,12 +1,12 @@
 {
   scdl,
-  sources,
+  pins,
   python3Packages,
   fetchPypi,
 }:
 (scdl.overrideAttrs (old: {
-  inherit (sources.scdl) version;
-  src = sources.scdl;
+  inherit (pins._meta.scdl) version;
+  src = pins.scdl;
   propagatedBuildInputs = old.propagatedBuildInputs ++ [ python3Packages.yt-dlp ];
 })).override
   {

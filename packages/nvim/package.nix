@@ -1,7 +1,7 @@
 {
   self,
   pkgs,
-  sources,
+  pins,
 }:
 (self.inputs.nvf.lib.neovimConfiguration {
   # For maximum stability, rather than using our flake's primary nixpkgs pin,
@@ -14,7 +14,7 @@
   };
 
   extraSpecialArgs = {
-    inherit sources;
+    inherit pins;
   };
 
   modules = [

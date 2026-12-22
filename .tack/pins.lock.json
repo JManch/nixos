@@ -10,6 +10,7 @@
     "async-property": "https://files.pythonhosted.org/packages/source/a/async-property/async_property-{version}.tar.gz",
     "brightnessctl": "github:Hummer12007/brightnessctl/master",
     "broadcast-box": "github:Glimesh/broadcast-box",
+    "claude-code": "https://downloads.claude.ai/claude-code-releases/{version}/linux-x64/claude.zst",
     "comick_downloader": "github:zzyil/comick.io-Downloader/main",
     "ctrld": "github:Control-D-Inc/ctrld",
     "daikin-onecta": "https://files.pythonhosted.org/packages/source/d/daikin-onecta/daikin_onecta-{version}.tar.gz",
@@ -177,6 +178,14 @@
     "public": true,
     "tag": "v2.1.1",
     "version": "2.1.1"
+  },
+  "claude-code": {
+    "type": "fixed",
+    "url": "https://downloads.claude.ai/claude-code-releases/2.1.356/linux-x64/claude.zst",
+    "sha256": "sha256-Vjmy5n0f9jQJem1gARPUIvMmr7LufQoLR/W1Zdl6pN0=",
+    "unpack": "file",
+    "tag": "2.1.356",
+    "version": "2.1.356"
   },
   "comick_downloader": {
     "type": "github",

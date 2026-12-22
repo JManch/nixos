@@ -250,3 +250,10 @@ tag = "v{version}"
 url = "github:yt-dlp/yt-dlp"
 tag = "{version}"
 
+
+[inputs.claude-code]
+type = "fixed"
+unpack = "file"
+url = "https://downloads.claude.ai/claude-code-releases/{version}/linux-x64/claude.zst"
+tag = "{version}"
+tags_from = "https://downloads.claude.ai/claude-code-releases/latest"

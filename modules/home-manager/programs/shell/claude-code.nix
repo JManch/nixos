@@ -61,7 +61,7 @@ let
   jailedClaudeCode =
     jail.makeJailedAgent {
       name = "claude";
-      pkg = pkgs.claude-code;
+      pkg = pkgs.${lib.ns}.claude-code;
       configPaths = [ configDir ];
       env.CLAUDE_CONFIG_DIR = configDir;
       # Claude uses these to detect the terminal and multiplexer
@@ -99,7 +99,7 @@ let
     }
     # home-manager uses the version to pick a plugin loading mechanism
     // {
-      inherit (pkgs.claude-code) version meta;
+      inherit (pkgs.${lib.ns}.claude-code) version meta;
     };
 
   inherit (inputs.nix-colors.lib.conversions) hexToRGB hexToRGBString;
@@ -571,7 +571,7 @@ in
   home.packages = [
     claudePaste
     (pkgs.writeShellScriptBin "claude-unjailed" ''
-      exec ${lib.getExe pkgs.claude-code} "$@"
+      exec ${lib.getExe pkgs.${lib.ns}.claude-code} "$@"
     '')
   ];
 

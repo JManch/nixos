@@ -340,6 +340,7 @@ in
 
       valheim-server = {
         enable = true;
+        autoStart = true;
         interfaces = [ "wg-friends" ];
       };
 

@@ -385,7 +385,6 @@ in
   ns.adminPackages = [
     pkgs.nh
     pkgs.dix
-    pkgs.npins # only for the fluxer container pin
     pkgs.tack
     (pkgs.writeShellScriptBin "nixpkgs-rev" ''
       nix eval --raw --impure --expr '(builtins.getFlake "${configDir}").inputs.nixpkgs.rev'

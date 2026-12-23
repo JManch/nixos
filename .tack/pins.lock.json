@@ -19,6 +19,7 @@
     "filen-rclone": "github:FilenCloudDienste/filen-rclone/master",
     "firefox-csshacks": "github:MrOtherGuy/firefox-csshacks/master",
     "fluxer-desktop": "https://pkgs.fluxer.com/desktop/stable/linux/x64/{version}/appimage",
+    "fluxer-server": "https://github.com/fluxerapp/fluxer/releases/download/fluxer-release@{version}/fluxer-{version}-linux-amd64.tar.zst",
     "frigate-blueprint": "github:SgtBatten/HA_blueprints",
     "hacs_waste_collection_schedule": "github:mampfes/hacs_waste_collection_schedule",
     "haeo": "github:hass-energy/haeo",
@@ -279,6 +280,14 @@
     "unpack": "file",
     "tag": "fluxer-desktop-stable@2026.1221.210856",
     "version": "2026.1221.210856"
+  },
+  "fluxer-server": {
+    "type": "fixed",
+    "url": "https://github.com/fluxerapp/fluxer/releases/download/fluxer-release@2026.1222.183518/fluxer-2026.1222.183518-linux-amd64.tar.zst",
+    "sha256": "sha256-fy8AD3B2Sh3xJMlO1/pget7YuOwCEKrHg7HbTqFwhaI=",
+    "unpack": "file",
+    "tag": "fluxer-release@2026.1222.183518",
+    "version": "2026.1222.183518"
   },
   "frigate-blueprint": {
     "type": "github",

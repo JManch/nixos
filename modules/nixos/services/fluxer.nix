@@ -11,13 +11,14 @@ let
     mkOption
     types
     concatStrings
-    concatMapStrings
     concatStringsSep
     mapAttrsToList
     singleton
     ;
   inherit (inputs.nix-resources.secrets) fqDomain mikrotikDDNS;
-  rootfs = pkgs.${ns}.fluxer-rootfs;
+  inherit (pkgs.${ns}) fluxer-server;
+  # Must match the major version of the existing cluster
+  postgresql = pkgs.postgresql_17;
   interface = "ve-fluxer";
   uid = 65532;
 
@@ -35,6 +36,7 @@ let
     FLUXER_EDGE_TRUSTED_PROXIES = "${cfg.hostAddress}/32";
     FLUXER_LIVEKIT_TCP_PORT = toString ports.voiceTcp;
     FLUXER_LIVEKIT_UDP_PORT = toString ports.voiceUdp;
+    FLUXER_POSTGRES_BIN_DIR = "${postgresql}/bin";
     FLUXER_UPDATE_CHECK = "false";
   };
 
@@ -42,34 +44,18 @@ let
     concatStrings (mapAttrsToList (name: value: "${name}=${value}\n") environment)
   );
 
-  sharedServiceConfig = {
-    User = "fluxer";
-    Group = "fluxer";
-    RootDirectory = rootfs;
-    WorkingDirectory = "/var/lib/fluxer";
-    EnvironmentFile = envFile;
-    BindReadOnlyPaths = [
-      "/etc/resolv.conf"
-      "/etc/hosts"
-      "-/etc/hostname"
-    ];
-    MountAPIVFS = true;
-    PrivateTmp = true;
-  };
-
   # Runs fluxerd commands (setup-token, users, backup, ps, logs...) in the
   # service's environment
   fluxerctl = pkgs.writeShellScriptBin "fluxerctl" ''
     exec ${lib.getExe pkgs.nixos-container} run fluxer -- \
       systemd-run --quiet --pipe --wait --collect \
       -p User=fluxer -p Group=fluxer \
-      -p RootDirectory=${rootfs} \
       -p WorkingDirectory=/var/lib/fluxer \
       -p EnvironmentFile=${envFile} \
-      -p BindPaths=/var/lib/fluxer -p BindPaths=-/run/fluxer \
-      ${concatMapStrings (p: "-p BindReadOnlyPaths=${p} ") sharedServiceConfig.BindReadOnlyPaths}\
-      -p MountAPIVFS=yes -p PrivateTmp=yes \
-      /opt/fluxer/current/bin/fluxerd "$@"
+      -p ProtectSystem=strict -p ProtectHome=yes \
+      -p ReadWritePaths=/var/lib/fluxer -p ReadWritePaths=-/run/fluxer \
+      -p PrivateTmp=yes -p NoNewPrivileges=yes \
+      ${lib.getExe fluxer-server} "$@"
   '';
 in
 {
@@ -149,17 +135,38 @@ in
       };
       users.groups.fluxer.gid = uid;
 
-      # Based on upstream's share/systemd/fluxerd.service
+      # Based on upstream's packaging/systemd/fluxerd.service
       systemd.services.fluxerd = {
         description = "Fluxer";
         wantedBy = [ "multi-user.target" ];
         after = [ "network-online.target" ];
         wants = [ "network-online.target" ];
 
-        serviceConfig = sharedServiceConfig // {
+        # Confinement adds its own directory to this which fluxerd would use
+        environment.RUNTIME_DIRECTORY = "/run/fluxer";
+
+        confinement = {
+          enable = true;
+          packages = [ postgresql ];
+        };
+
+        serviceConfig = {
+          User = "fluxer";
+          Group = "fluxer";
+          WorkingDirectory = "/var/lib/fluxer";
+          EnvironmentFile = envFile;
+          BindReadOnlyPaths = [
+            "/etc/resolv.conf"
+            "/etc/hosts"
+            "/etc/nsswitch.conf"
+            "/etc/passwd"
+            "/etc/group"
+            "/etc/ssl/certs/ca-certificates.crt"
+          ];
+
           Type = "notify";
           NotifyAccess = "main";
-          ExecStart = "/opt/fluxer/current/bin/fluxerd run";
+          ExecStart = "${lib.getExe fluxer-server} run";
           Restart = "on-failure";
           RestartSec = 5;
           TimeoutStartSec = "15min";
@@ -169,7 +176,7 @@ in
 
           StateDirectory = "fluxer";
           StateDirectoryMode = "0750";
-          RuntimeDirectory = "fluxer";
+          RuntimeDirectory = [ "fluxer" ];
           RuntimeDirectoryMode = "0750";
 
           CapabilityBoundingSet = "";

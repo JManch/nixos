@@ -31,8 +31,6 @@ let
     mapAttrsToList
     ;
   pins = import ../.tack;
-  # Only for containers which tack can't pin
-  npins = import ../npins;
 
   nsPackages =
     final: prev:
@@ -54,7 +52,6 @@ let
               lib # use our extended lib
               self
               pins
-              npins
               prev
               scopePkgs
               ;

@@ -140,6 +140,12 @@ url = "https://pkgs.fluxer.com/desktop/stable/linux/x64/{version}/appimage"
 tag = "fluxer-desktop-stable@{version}"
 tags_from = "github:fluxerapp/fluxer"
 
+[inputs.fluxer-server]
+type = "fixed"
+unpack = "file"
+url = "https://github.com/fluxerapp/fluxer/releases/download/fluxer-release@{version}/fluxer-{version}-linux-amd64.tar.zst"
+tag = "fluxer-release@{version}"
+
 [inputs.frigate-blueprint]
 url = "github:SgtBatten/HA_blueprints"
 tag = "v{version}"

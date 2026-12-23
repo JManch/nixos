@@ -73,324 +73,338 @@ flake-utils = "flake-utils"
 [tack]
 type = "fetch"
 
-[inputs.BeamMP-Launcher]
+# Critical inputs that provide imported NixOS modules or overlays.
+# Ideally should review changes after updating.
+[groups.core]
+type = "flake"
+
+[inputs.core.nixpkgs]
+url = "github:NixOS/nixpkgs/nixos-unstable"
+
+[inputs.core.impermanence]
+url = "github:nix-community/impermanence"
+
+[inputs.core.vpn-confinement]
+url = "github:Maroka-chan/VPN-Confinement"
+
+[inputs.core.home-manager]
+url = "github:nix-community/home-manager"
+
+[inputs.core.nix-on-droid]
+url = "github:nix-community/nix-on-droid"
+
+[inputs.core.agenix]
+url = "github:ryantm/agenix"
+
+[inputs.core.lanzaboote]
+url = "github:nix-community/lanzaboote"
+omit_inputs = ["pre-commit"]
+
+[inputs.core.disko]
+url = "github:nix-community/disko"
+
+[inputs.core.nixpkgs-xr]
+url = "github:nix-community/nixpkgs-xr"
+omit_inputs = ["treefmt-nix"]
+
+[inputs.core.nix-flatpak]
+url = "github:gmodena/nix-flatpak"
+
+[inputs.core.nixos-hardware]
+url = "github:NixOS/nixos-hardware"
+
+[inputs.core.systems]
+url = "github:nix-systems/default"
+
+# Inputs that provide imported home-manager modules
+[groups.hm-modules]
+type = "flake"
+
+[inputs.hm-modules.nix-colors]
+url = "github:misterio77/nix-colors"
+
+[inputs.hm-modules.gnome-keybinds]
+url = "github:JManch/hm-gnome-keybinds"
+
+# Inputs that provide packages
+[groups.packages]
+type = "flake"
+
+[inputs.packages.nix-cachyos-kernel]
+url = "github:xddxdd/nix-cachyos-kernel?rev=25715fe8483d0eb539599056aebcad2125c2b7de"
+exclude_follow = ["nixpkgs"]
+
+[inputs.packages.jailed-agents]
+url = "github:andersonjoseph/jailed-agents"
+
+[inputs.packages.nix-minecraft]
+url = "github:Infinidoge/nix-minecraft"
+
+[inputs.packages.hyprland]
+url = "github:hyprwm/Hyprland"
+
+[inputs.packages.hyprland-plugins]
+url = "github:hyprwm/hyprland-plugins"
+
+[inputs.packages.hypridle]
+url = "github:hyprwm/hypridle"
+
+[inputs.packages.hyprlock]
+url = "github:hyprwm/hyprlock"
+
+[inputs.packages.hyprpolkitagent]
+url = "github:hyprwm/hyprpolkitagent"
+
+[inputs.packages.hyprpaper]
+url = "github:hyprwm/hyprpaper"
+
+[inputs.packages.hyprsunset]
+url = "github:hyprwm/hyprsunset"
+
+[inputs.packages.hyprscreenshot]
+url = "github:hyprwm/hyprscreenshot"
+
+[inputs.packages.waybar]
+url = "github:Alexays/Waybar"
+
+[inputs.packages.lan-mouse]
+url = "github:feschber/lan-mouse"
+
+[inputs.packages.rust-overlay]
+url = "github:oxalica/rust-overlay"
+
+[inputs.packages.mint]
+url = "github:trumank/mint"
+
+[inputs.packages.noita-entangled-worlds]
+url = "github:IntQuant/noita_entangled_worlds/v1.6.6"
+
+[inputs.packages.ircv3-filehost-server]
+url = "git+https://codeberg.org/whitequark/ircv3-filehost-server"
+
+[inputs.packages.nix-index-database]
+url = "github:nix-community/nix-index-database"
+
+[inputs.packages.xdg-override]
+url = "github:koiuo/xdg-override"
+
+[inputs.packages.nvf]
+url = "github:NotAShelf/nvf"
+# build with nvf's own nixpkgs for stability
+exclude_follow = ["nixpkgs"]
+
+# Personal inputs
+[groups.personal]
+type = "flake"
+
+[inputs.personal.nix-resources]
+url = "github:JManch/nix-resources"
+
+# Non-flake sources for packages
+[groups.sources]
+
+[inputs.sources.BeamMP-Launcher]
 url = "github:BeamMP/BeamMP-Launcher"
 tag = "v{version}"
 submodules = true
 
-[inputs.BeamMP-Server]
+[inputs.sources.BeamMP-Server]
 url = "github:BeamMP/BeamMP-Server"
 tag = "v{version}"
 submodules = true
 
-[inputs.HomeAssistant-OctopusEnergy]
+[inputs.sources.HomeAssistant-OctopusEnergy]
 url = "github:BottlecapDave/HomeAssistant-OctopusEnergy"
 tag = "v{version}"
 
-[inputs.ModernX]
+[inputs.sources.ModernX]
 url = "github:zydezu/ModernX"
 tag = "{version}"
 
-[inputs.Wolvenkit]
+[inputs.sources.Wolvenkit]
 url = "github:Wolvenkit/Wolvenkit"
 tag = "{version}"
 
-[inputs.adaptive-lighting]
+[inputs.sources.adaptive-lighting]
 url = "github:basnijholt/adaptive-lighting"
 tag = "v{version}"
 
-[inputs.app2unit]
+[inputs.sources.app2unit]
 url = "github:Vladimir-csp/app2unit"
 tag = "v{version}"
 
-[inputs.async-property]
+[inputs.sources.async-property]
 type = "fixed"
 unpack = "tarball"
 url = "https://files.pythonhosted.org/packages/source/a/async-property/async_property-{version}.tar.gz"
 tag = "async_property-{version}.tar.gz"
 tags_from = "https://pypi.org/simple/async-property/"
 
-[inputs.brightnessctl]
+[inputs.sources.brightnessctl]
 url = "github:Hummer12007/brightnessctl/master"
 frozen = "e70bc55cf053caa285695ac77507e009b5508ee3"
 
-[inputs.broadcast-box]
+[inputs.sources.broadcast-box]
 url = "github:Glimesh/broadcast-box"
 tag = "v{version}"
 
-[inputs.comick_downloader]
+[inputs.sources.comick_downloader]
 url = "github:zzyil/comick.io-Downloader/main"
 
-[inputs.ctrld]
+[inputs.sources.ctrld]
 url = "github:Control-D-Inc/ctrld"
 tag = "v{version}"
 
-[inputs.daikin-onecta]
+[inputs.sources.daikin-onecta]
 type = "fixed"
 unpack = "tarball"
 url = "https://files.pythonhosted.org/packages/source/d/daikin-onecta/daikin_onecta-{version}.tar.gz"
 tag = "daikin_onecta-{version}.tar.gz"
 tags_from = "https://pypi.org/simple/daikin-onecta/"
 
-[inputs.daikin_onecta]
+[inputs.sources.daikin_onecta]
 url = "github:jwillemsen/daikin_onecta"
 tag = "v{version}"
 
-[inputs.emhass]
+[inputs.sources.emhass]
 type = "fixed"
 unpack = "tarball"
 url = "https://files.pythonhosted.org/packages/source/e/emhass/emhass-{version}.tar.gz"
 tag = "emhass-{version}.tar.gz"
 tags_from = "https://pypi.org/simple/emhass/"
 
-[inputs.filen-rclone]
+[inputs.sources.filen-rclone]
 url = "github:FilenCloudDienste/filen-rclone/master"
 
-[inputs.firefox-csshacks]
+[inputs.sources.firefox-csshacks]
 url = "github:MrOtherGuy/firefox-csshacks/master"
 
-[inputs.fluxer-desktop]
+[inputs.sources.fluxer-desktop]
 type = "fixed"
 unpack = "file"
 url = "https://pkgs.fluxer.com/desktop/stable/linux/x64/{version}/appimage"
 tag = "fluxer-desktop-stable@{version}"
 tags_from = "github:fluxerapp/fluxer"
 
-[inputs.fluxer-server]
+[inputs.sources.fluxer-server]
 type = "fixed"
 unpack = "file"
 url = "https://github.com/fluxerapp/fluxer/releases/download/fluxer-release@{version}/fluxer-{version}-linux-amd64.tar.zst"
 tag = "fluxer-release@{version}"
 
-[inputs.frigate-blueprint]
+[inputs.sources.frigate-blueprint]
 url = "github:SgtBatten/HA_blueprints"
 tag = "v{version}"
 
-[inputs.hacs_waste_collection_schedule]
+[inputs.sources.hacs_waste_collection_schedule]
 url = "github:mampfes/hacs_waste_collection_schedule"
 tag = "v{version}"
 
-[inputs.haeo]
+[inputs.sources.haeo]
 url = "github:hass-energy/haeo"
 tag = "v{version}"
 
-[inputs.hafo]
+[inputs.sources.hafo]
 url = "github:hass-energy/hafo"
 tag = "v{version}"
 
-[inputs.heatmiser-for-home-assistant]
+[inputs.sources.heatmiser-for-home-assistant]
 url = "github:MindrustUK/heatmiser-for-home-assistant"
 tag = "v{version}"
 
-[inputs.hyprpy]
+[inputs.sources.hyprpy]
 url = "github:ulinja/hyprpy"
 tag = "v{version}"
 
-[inputs.jellyfin-plugin-listenbrainz]
+[inputs.sources.jellyfin-plugin-listenbrainz]
 url = "github:lyarenei/jellyfin-plugin-listenbrainz"
 tag = "{version}"
 
-[inputs.kcc]
+[inputs.sources.kcc]
 url = "github:ciromattia/kcc"
 tag = "v{version}"
 
-[inputs.neohubapi]
+[inputs.sources.neohubapi]
 type = "fixed"
 unpack = "tarball"
 url = "https://files.pythonhosted.org/packages/source/n/neohubapi/neohubapi-{version}.tar.gz"
 tag = "neohubapi-{version}.tar.gz"
 tags_from = "https://pypi.org/simple/neohubapi/"
 
-[inputs.qobuz-dl]
+[inputs.sources.qobuz-dl]
 type = "fixed"
 unpack = "tarball"
 url = "https://files.pythonhosted.org/packages/source/q/qobuz-dl/qobuz-dl-{version}.tar.gz"
 tag = "qobuz-dl-{version}.tar.gz"
 tags_from = "https://pypi.org/simple/qobuz-dl/"
 
-[inputs.scdl]
+[inputs.sources.scdl]
 type = "fixed"
 unpack = "tarball"
 url = "https://files.pythonhosted.org/packages/source/s/scdl/scdl-{version}.tar.gz"
 tag = "scdl-{version}.tar.gz"
 tags_from = "https://pypi.org/simple/scdl/"
 
-[inputs.silverbullet]
+[inputs.sources.silverbullet]
 url = "github:silverbulletmd/silverbullet"
 tag = "{version}"
 
-[inputs.skforecast]
+[inputs.sources.skforecast]
 type = "fixed"
 unpack = "tarball"
 url = "https://files.pythonhosted.org/packages/source/s/skforecast/skforecast-{version}.tar.gz"
 tag = "skforecast-{version}.tar.gz"
 tags_from = "https://pypi.org/simple/skforecast/"
 
-[inputs.slskd-stats]
+[inputs.sources.slskd-stats]
 url = "github:Arairon/slskd-stats"
 tag = "v{version}"
 
-[inputs.solcast-solar]
+[inputs.sources.solcast-solar]
 url = "github:BJReplay/ha-solcast-solar"
 tag = "v{version}"
 
-[inputs.soularr]
+[inputs.sources.soularr]
 url = "github:mrusse/soularr/main"
 
-[inputs."sunset.nvim"]
+[inputs.sources."sunset.nvim"]
 url = "github:JManch/sunset.nvim/dev"
 
-[inputs.supersonic]
-url = "github:dweymouth/supersonic/main"
+[inputs.sources.supersonic]
+url = "github:supersonic-app/supersonic/main"
 
-[inputs.thermal_comfort]
+[inputs.sources.thermal_comfort]
 url = "github:dolezsa/thermal_comfort"
 tag = "{version}"
 
-[inputs.thumbfast-vanilla-osc]
+[inputs.sources.thumbfast-vanilla-osc]
 url = "github:po5/thumbfast/vanilla-osc"
 
-[inputs.tuiss2ha]
+[inputs.sources.tuiss2ha]
 url = "github:pink88/tuiss2ha/main"
 
-[inputs.uwsm]
+[inputs.sources.uwsm]
 url = "github:Vladimir-csp/uwsm"
 tag = "v{version}"
 
-[inputs.wl-kbptr]
+[inputs.sources.wl-kbptr]
 url = "github:moverest/wl-kbptr/main"
 
-[inputs."workspaces.nvim"]
+[inputs.sources."workspaces.nvim"]
 url = "github:natecraddock/workspaces.nvim"
 tag = "{version}"
 
-[inputs.xdg-terminal-exec]
+[inputs.sources.xdg-terminal-exec]
 url = "github:Vladimir-csp/xdg-terminal-exec"
 tag = "v{version}"
 
-[inputs.yt-dlp]
+[inputs.sources.yt-dlp]
 url = "github:yt-dlp/yt-dlp"
 tag = "{version}"
 
-
-[inputs.claude-code]
+[inputs.sources.claude-code]
 type = "fixed"
 unpack = "file"
 url = "https://downloads.claude.ai/claude-code-releases/{version}/linux-x64/claude.zst"
 tag = "{version}"
 tags_from = "https://downloads.claude.ai/claude-code-releases/latest"
-
-[groups.flakes]
-type = "flake"
-
-[inputs.flakes.agenix]
-url = "github:ryantm/agenix"
-
-[inputs.flakes.disko]
-url = "github:nix-community/disko"
-
-[inputs.flakes.gnome-keybinds]
-url = "github:JManch/hm-gnome-keybinds"
-
-[inputs.flakes.home-manager]
-url = "github:nix-community/home-manager"
-
-[inputs.flakes.hypridle]
-url = "github:hyprwm/hypridle"
-
-[inputs.flakes.hyprland]
-url = "github:hyprwm/Hyprland"
-
-[inputs.flakes.hyprland-plugins]
-url = "github:hyprwm/hyprland-plugins"
-
-[inputs.flakes.hyprlock]
-url = "github:hyprwm/hyprlock"
-
-[inputs.flakes.hyprpaper]
-url = "github:hyprwm/hyprpaper"
-
-[inputs.flakes.hyprpolkitagent]
-url = "github:hyprwm/hyprpolkitagent"
-
-[inputs.flakes.hyprscreenshot]
-url = "github:hyprwm/hyprscreenshot"
-
-[inputs.flakes.hyprsunset]
-url = "github:hyprwm/hyprsunset"
-
-[inputs.flakes.impermanence]
-url = "github:nix-community/impermanence"
-
-[inputs.flakes.ircv3-filehost-server]
-url = "git+https://codeberg.org/whitequark/ircv3-filehost-server"
-
-[inputs.flakes.jailed-agents]
-url = "github:andersonjoseph/jailed-agents"
-
-[inputs.flakes.lan-mouse]
-url = "github:feschber/lan-mouse"
-
-[inputs.flakes.lanzaboote]
-url = "github:nix-community/lanzaboote"
-omit_inputs = ["pre-commit"]
-
-[inputs.flakes.mint]
-url = "github:trumank/mint"
-
-[inputs.flakes.nix-cachyos-kernel]
-url = "github:xddxdd/nix-cachyos-kernel?rev=25715fe8483d0eb539599056aebcad2125c2b7de"
-# The kernel is built with this flake's own nixpkgs
-exclude_follow = ["nixpkgs"]
-
-[inputs.flakes.nix-colors]
-url = "github:misterio77/nix-colors"
-
-[inputs.flakes.nix-flatpak]
-url = "github:gmodena/nix-flatpak"
-
-[inputs.flakes.nix-index-database]
-url = "github:nix-community/nix-index-database"
-
-[inputs.flakes.nix-minecraft]
-url = "github:Infinidoge/nix-minecraft"
-
-[inputs.flakes.nix-on-droid]
-url = "github:nix-community/nix-on-droid"
-
-[inputs.flakes.nix-resources]
-url = "github:JManch/nix-resources"
-
-[inputs.flakes.nixos-hardware]
-url = "github:NixOS/nixos-hardware"
-
-[inputs.flakes.nixpkgs]
-url = "github:NixOS/nixpkgs/nixos-unstable"
-
-[inputs.flakes.nixpkgs-xr]
-url = "github:nix-community/nixpkgs-xr"
-omit_inputs = ["treefmt-nix"]
-
-[inputs.flakes.noita-entangled-worlds]
-url = "github:IntQuant/noita_entangled_worlds/v1.6.6"
-
-[inputs.flakes.nvf]
-url = "github:NotAShelf/nvf"
-# nvim is built with nvf's own nixpkgs for stability
-exclude_follow = ["nixpkgs"]
-
-[inputs.flakes.rust-overlay]
-url = "github:oxalica/rust-overlay"
-
-[inputs.flakes.vpn-confinement]
-url = "github:Maroka-chan/VPN-Confinement"
-
-[inputs.flakes.waybar]
-url = "github:Alexays/Waybar"
-
-[inputs.flakes.xdg-override]
-url = "github:koiuo/xdg-override"
-
-
-[inputs.flakes.systems]
-url = "github:nix-systems/default"

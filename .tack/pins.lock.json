@@ -182,11 +182,11 @@
   },
   "claude-code": {
     "type": "fixed",
-    "url": "https://downloads.claude.ai/claude-code-releases/2.1.356/linux-x64/claude.zst",
-    "sha256": "sha256-Vjmy5n0f9jQJem1gARPUIvMmr7LufQoLR/W1Zdl6pN0=",
+    "url": "https://downloads.claude.ai/claude-code-releases/2.1.357/linux-x64/claude.zst",
+    "sha256": "sha256-yBthNJeZjEWy6H37BBajWu++BlanQBoFuY1LEIAy0t8=",
     "unpack": "file",
-    "tag": "2.1.356",
-    "version": "2.1.356"
+    "tag": "2.1.357",
+    "version": "2.1.357"
   },
   "comick_downloader": {
     "type": "github",

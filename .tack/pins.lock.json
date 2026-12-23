@@ -6,6 +6,7 @@
     "ModernX": "github:zydezu/ModernX",
     "Wolvenkit": "github:Wolvenkit/Wolvenkit",
     "adaptive-lighting": "github:basnijholt/adaptive-lighting",
+    "agenix": "github:ryantm/agenix",
     "app2unit": "github:Vladimir-csp/app2unit",
     "async-property": "https://files.pythonhosted.org/packages/source/a/async-property/async_property-{version}.tar.gz",
     "brightnessctl": "github:Hummer12007/brightnessctl/master",
@@ -15,20 +16,42 @@
     "ctrld": "github:Control-D-Inc/ctrld",
     "daikin-onecta": "https://files.pythonhosted.org/packages/source/d/daikin-onecta/daikin_onecta-{version}.tar.gz",
     "daikin_onecta": "github:jwillemsen/daikin_onecta",
+    "disko": "github:nix-community/disko",
     "emhass": "https://files.pythonhosted.org/packages/source/e/emhass/emhass-{version}.tar.gz",
     "filen-rclone": "github:FilenCloudDienste/filen-rclone/master",
     "firefox-csshacks": "github:MrOtherGuy/firefox-csshacks/master",
     "fluxer-desktop": "https://pkgs.fluxer.com/desktop/stable/linux/x64/{version}/appimage",
     "fluxer-server": "https://github.com/fluxerapp/fluxer/releases/download/fluxer-release@{version}/fluxer-{version}-linux-amd64.tar.zst",
     "frigate-blueprint": "github:SgtBatten/HA_blueprints",
+    "gnome-keybinds": "github:JManch/hm-gnome-keybinds",
     "hacs_waste_collection_schedule": "github:mampfes/hacs_waste_collection_schedule",
     "haeo": "github:hass-energy/haeo",
     "hafo": "github:hass-energy/hafo",
     "heatmiser-for-home-assistant": "github:MindrustUK/heatmiser-for-home-assistant",
+    "home-manager": "github:nix-community/home-manager",
+    "hypridle": "github:hyprwm/hypridle",
+    "hyprland": "github:hyprwm/Hyprland",
+    "hyprland-plugins": "github:hyprwm/hyprland-plugins",
+    "hyprlock": "github:hyprwm/hyprlock",
+    "hyprpaper": "github:hyprwm/hyprpaper",
+    "hyprpolkitagent": "github:hyprwm/hyprpolkitagent",
     "hyprpy": "github:ulinja/hyprpy",
+    "hyprscreenshot": "github:hyprwm/hyprscreenshot",
+    "hyprsunset": "github:hyprwm/hyprsunset",
+    "impermanence": "github:nix-community/impermanence",
+    "ircv3-filehost-server": "git+https://codeberg.org/whitequark/ircv3-filehost-server",
+    "jailed-agents": "github:andersonjoseph/jailed-agents",
     "jellyfin-plugin-listenbrainz": "github:lyarenei/jellyfin-plugin-listenbrainz",
     "kcc": "github:ciromattia/kcc",
+    "lan-mouse": "github:feschber/lan-mouse",
+    "lanzaboote": "github:nix-community/lanzaboote",
+    "mint": "github:trumank/mint",
     "neohubapi": "https://files.pythonhosted.org/packages/source/n/neohubapi/neohubapi-{version}.tar.gz",
+    "nix-cachyos-kernel": "github:xddxdd/nix-cachyos-kernel?rev=25715fe8483d0eb539599056aebcad2125c2b7de",
+    "nix-colors": "github:misterio77/nix-colors",
+    "nix-flatpak": "github:gmodena/nix-flatpak",
+    "nix-index-database": "github:nix-community/nix-index-database",
+    "nix-matlab": "gitlab:doronbehar/nix-matlab",
     "qobuz-dl": "https://files.pythonhosted.org/packages/source/q/qobuz-dl/qobuz-dl-{version}.tar.gz",
     "scdl": "https://files.pythonhosted.org/packages/source/s/scdl/scdl-{version}.tar.gz",
     "silverbullet": "github:silverbulletmd/silverbullet",
@@ -128,6 +151,15 @@
     "public": true,
     "tag": "v1.35.1",
     "version": "1.35.1"
+  },
+  "agenix": {
+    "type": "github",
+    "owner": "ryantm",
+    "repo": "agenix",
+    "rev": "60b6a60f2503f93d131b74c2f7f8600dc6ffbb28",
+    "narHash": "sha256-yPlK2RCDORlzdflKxIudPZ1fspEGTvHxrdUl54R1mOk=",
+    "lastModified": 1795823210,
+    "public": true
   },
   "app2unit": {
     "type": "github",
@@ -239,6 +271,15 @@
     "tag": "v6.2.4",
     "version": "6.2.4"
   },
+  "disko": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "disko",
+    "rev": "e1bafa5eb173b5449fd61e5cb39ec175418fb15e",
+    "narHash": "sha256-wqU68YYaaIq4x24qBe3IrlnOwxrB5DPYrHY2gbDIcWs=",
+    "lastModified": 1796912355,
+    "public": true
+  },
   "emhass": {
     "type": "fixed",
     "url": "https://files.pythonhosted.org/packages/30/c7/127d321507d2a1d0fa6c6932404e2229c2e6aed69f4fb7ed7698710765ce/emhass-0.21.0.tar.gz",
@@ -304,6 +345,15 @@
     "tag": "v0.12.0.6",
     "version": "0.12.0.6"
   },
+  "gnome-keybinds": {
+    "type": "github",
+    "owner": "JManch",
+    "repo": "hm-gnome-keybinds",
+    "rev": "1f1a9a2a12dd672a903dff2990d01595c7fed7ad",
+    "narHash": "sha256-Xb3uSWiKej+67O1OiZwo/TTh3ttWnlz4uB9VxamcqTc=",
+    "lastModified": 1733860783,
+    "public": true
+  },
   "hacs_waste_collection_schedule": {
     "type": "github",
     "owner": "mampfes",
@@ -364,6 +414,69 @@
     "tag": "v3.6.0",
     "version": "3.6.0"
   },
+  "home-manager": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "home-manager",
+    "rev": "0b24159c6be524bdfa9f757e679c3d3f35cae85e",
+    "narHash": "sha256-BAeblF1vhRSieACIPO/f7nRQf3Sg+SjUnzUfTohkbkg=",
+    "lastModified": 1797038586,
+    "public": true
+  },
+  "hypridle": {
+    "type": "github",
+    "owner": "hyprwm",
+    "repo": "hypridle",
+    "rev": "cd80b03e1fafe04dd21ba9938cf0401d97975b65",
+    "narHash": "sha256-DYuFIAXjUn6LwMGrLhBkwR/RrPFBdYpO9vr6Et5oDnU=",
+    "lastModified": 1797074375,
+    "public": true
+  },
+  "hyprland": {
+    "type": "github",
+    "owner": "hyprwm",
+    "repo": "Hyprland",
+    "rev": "250940bc9dee84270f53a61281c26f0b3148ab39",
+    "narHash": "sha256-Y65RY0d5U+Vl/J5w/rBIPsqzv3yAkh/owesVZKcUubw=",
+    "lastModified": 1797096029,
+    "public": true
+  },
+  "hyprland-plugins": {
+    "type": "github",
+    "owner": "hyprwm",
+    "repo": "hyprland-plugins",
+    "rev": "83a30fa111e92514d155b8fdf158f820246a3c42",
+    "narHash": "sha256-umScEHCK1i+yYi6/o0MdQ174c5FlGEQRfvRa7Rbkmo4=",
+    "lastModified": 1796734195,
+    "public": true
+  },
+  "hyprlock": {
+    "type": "github",
+    "owner": "hyprwm",
+    "repo": "hyprlock",
+    "rev": "67fcb792c0ba89ded31d3b0685e4a5723cb7046f",
+    "narHash": "sha256-WThhHVl6eX0SmxjV92xJUT1MiBNipxImnSfWAyiVKy4=",
+    "lastModified": 1796825313,
+    "public": true
+  },
+  "hyprpaper": {
+    "type": "github",
+    "owner": "hyprwm",
+    "repo": "hyprpaper",
+    "rev": "c642b4101c01fa735752c3e747b5b41139c1cb17",
+    "narHash": "sha256-xDkQhv+Ywr9uwv64NII/y90KmisazUWbwtymKYey0Q0=",
+    "lastModified": 1796672922,
+    "public": true
+  },
+  "hyprpolkitagent": {
+    "type": "github",
+    "owner": "hyprwm",
+    "repo": "hyprpolkitagent",
+    "rev": "780f14dde53a54fd5818071f37ee4a57070e4b33",
+    "narHash": "sha256-I66+SsH4qHXUk3VkNgYbW2H6fflTJYxZNy4SLZ+NUMc=",
+    "lastModified": 1796321753,
+    "public": true
+  },
   "hyprpy": {
     "type": "github",
     "owner": "ulinja",
@@ -378,6 +491,50 @@
     "public": true,
     "tag": "v0.2.1",
     "version": "0.2.1"
+  },
+  "hyprscreenshot": {
+    "type": "github",
+    "owner": "hyprwm",
+    "repo": "hyprscreenshot",
+    "rev": "eb9d03e997cdec3547cd3c44841855a2322c6ac2",
+    "narHash": "sha256-EuAXaDaZKIhgbDkSTRe5HjBANTQlgZPzIkAJ7zqvdDE=",
+    "lastModified": 1796579616,
+    "public": true
+  },
+  "hyprsunset": {
+    "type": "github",
+    "owner": "hyprwm",
+    "repo": "hyprsunset",
+    "rev": "149f0f75356d1a5211ca80382738364e070e4300",
+    "narHash": "sha256-+ze3oqxDdEdUsfMu9pnhhRFKwKSnWG5vgIj8SCMpaag=",
+    "lastModified": 1796321641,
+    "public": true
+  },
+  "impermanence": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "impermanence",
+    "rev": "fa627f4c8b8e92f58f58a73d99ee4e1304e64eb2",
+    "narHash": "sha256-s0TeXWG5Ci75Y/Hzon0Z7NrN/fG773Rc54/z6oPFszQ=",
+    "lastModified": 1792739756,
+    "public": true
+  },
+  "ircv3-filehost-server": {
+    "type": "git",
+    "url": "https://codeberg.org/whitequark/ircv3-filehost-server",
+    "ref": "HEAD",
+    "rev": "24fe5425385378cc700150e8a9cf16a377bcb882",
+    "narHash": "sha256-fz9VSWqjrZvClCOcrjhkoET2obaHm+01UmiXCoGNr74=",
+    "lastModified": 1793297817
+  },
+  "jailed-agents": {
+    "type": "github",
+    "owner": "andersonjoseph",
+    "repo": "jailed-agents",
+    "rev": "64a611ec7d7e34b629614d2d7b3a67241a8fb1bc",
+    "narHash": "sha256-ZrStoEQ6zq21ddlveZCIc+aZYI3qTKTCbCbLOIJ7KP8=",
+    "lastModified": 1797090051,
+    "public": true
   },
   "jellyfin-plugin-listenbrainz": {
     "type": "github",
@@ -409,6 +566,33 @@
     "tag": "v13.0.4",
     "version": "13.0.4"
   },
+  "lan-mouse": {
+    "type": "github",
+    "owner": "feschber",
+    "repo": "lan-mouse",
+    "rev": "69958c625163649b69e27d0a6fb5a3edd596a467",
+    "narHash": "sha256-5M3fR20KcHo2YjrQRKf9geVYh37yrlWZ55XWXecAn1k=",
+    "lastModified": 1792937279,
+    "public": true
+  },
+  "lanzaboote": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "lanzaboote",
+    "rev": "69c7f74b872aae4f360bdd0050106e0fddfed7aa",
+    "narHash": "sha256-Yb47Gb1KlSGsedQuAqdDz/NNr9goz9PI+uCBDybN9Cs=",
+    "lastModified": 1794657966,
+    "public": true
+  },
+  "mint": {
+    "type": "github",
+    "owner": "trumank",
+    "repo": "mint",
+    "rev": "57aa964e7789f132481813a8f4b5781f924eccd1",
+    "narHash": "sha256-xKFpEkx6ShX/0arGrsgjhcD/VpeDSPahGyTibF42VYE=",
+    "lastModified": 1765913839,
+    "public": true
+  },
   "neohubapi": {
     "type": "fixed",
     "url": "https://files.pythonhosted.org/packages/e5/7c/08ee56d5c2e4d7f07a9d0dd9a041b9f8d2e1962eebe45374fafa8235e215/neohubapi-3.4.tar.gz",
@@ -416,6 +600,50 @@
     "unpack": "tarball",
     "tag": "neohubapi-3.4.tar.gz",
     "version": "3.4"
+  },
+  "nix-cachyos-kernel": {
+    "type": "github",
+    "owner": "xddxdd",
+    "repo": "nix-cachyos-kernel",
+    "rev": "25715fe8483d0eb539599056aebcad2125c2b7de",
+    "narHash": "sha256-vNfYIau/npSHA8NRGLQ+1ORrXh/FVRkg6ZlJc5gD4lA=",
+    "lastModified": 1797066563,
+    "public": true
+  },
+  "nix-colors": {
+    "type": "github",
+    "owner": "misterio77",
+    "repo": "nix-colors",
+    "rev": "b01f024090d2c4fc3152cd0cf12027a7b8453ba1",
+    "narHash": "sha256-hTfge2J2W+42SZ7VHXkf4kjU+qzFqPeC9k66jAUBMHk=",
+    "lastModified": 1707825078,
+    "public": true
+  },
+  "nix-flatpak": {
+    "type": "github",
+    "owner": "gmodena",
+    "repo": "nix-flatpak",
+    "rev": "02656785ab214fa1c9655f1beaaf0269eeeec2ca",
+    "narHash": "sha256-f7Z4PmfnRxf7+37NN48ep+KsQauGtL5REE99pJtMNp8=",
+    "lastModified": 1791644268,
+    "public": true
+  },
+  "nix-index-database": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "nix-index-database",
+    "rev": "8b44a868d76dad6f757029e918541b3803a3539d",
+    "narHash": "sha256-HD+gzu9E9NDrh3T5CaZiCwP5JRKhu3PpNLgGcw9EtDk=",
+    "lastModified": 1796554698,
+    "public": true
+  },
+  "nix-matlab": {
+    "type": "gitlab",
+    "owner": "doronbehar",
+    "repo": "nix-matlab",
+    "rev": "0e9c9fb660f9e1a1e4d59fd083e0212a15b513e2",
+    "narHash": "sha256-vSF0VMEmPMzwNkrXIZwkhOSYmKES9BaDK/LlEe7/q8E=",
+    "lastModified": 1754476755
   },
   "qobuz-dl": {
     "type": "fixed",

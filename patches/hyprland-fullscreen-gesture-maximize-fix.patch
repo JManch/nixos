@@ -35,10 +35,9 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
  4 files changed, 20 insertions(+), 6 deletions(-)
 
 diff --git a/src/animation/WorkspaceAnimationController.cpp b/src/animation/WorkspaceAnimationController.cpp
-index 9d695874..24ae072a 100644
 --- a/src/animation/WorkspaceAnimationController.cpp
 +++ b/src/animation/WorkspaceAnimationController.cpp
-@@ -202,7 +202,7 @@ void Animation::Workspace::setFullscreenFloatingFade(PHLWINDOW pWindow, float fa
+@@ -225,7 +225,7 @@
      pWindow->updateFullscreenInputState();
  }
  
@@ -47,7 +46,7 @@ index 9d695874..24ae072a 100644
      if (!ws)
          return;
  
-@@ -220,6 +220,11 @@ void Animation::Workspace::overrideFullscreenFadeAmount(PHLWORKSPACE ws, float f
+@@ -243,6 +243,11 @@
          w->updateFullscreenInputState();
      }
  
@@ -57,10 +56,9 @@ index 9d695874..24ae072a 100644
 +        return;
 +
      const auto PMONITOR = ws->m_monitor.lock();
-     if (!PMONITOR)
+     if (!PMONITOR || ws->m_fullscreenPresentation)
          return;
 diff --git a/src/animation/WorkspaceAnimationController.hpp b/src/animation/WorkspaceAnimationController.hpp
-index b0bf18f3..19860a98 100644
 --- a/src/animation/WorkspaceAnimationController.hpp
 +++ b/src/animation/WorkspaceAnimationController.hpp
 @@ -5,6 +5,10 @@
@@ -74,19 +72,18 @@ index b0bf18f3..19860a98 100644
  namespace Animation::Workspace {
      enum eAnimationType : uint8_t {
          ANIMATION_TYPE_IN = 0,
-@@ -16,5 +20,6 @@ namespace Animation::Workspace {
- 
+@@ -17,5 +21,6 @@
      void setFullscreenFadeAnimation(PHLWORKSPACE ws, eAnimationType type);
+     void applyFullscreenFade(PHLWORKSPACE ws);
      void setFullscreenFloatingFade(PHLWINDOW pWindow, float fade);
 -    void overrideFullscreenFadeAmount(PHLWORKSPACE ws, float fade, PHLWINDOW exclude = nullptr);
 +    // fsMode is the fullscreen mode being transitioned to (when entering) or from (when exiting).
 +    void overrideFullscreenFadeAmount(PHLWORKSPACE ws, float fade, Fullscreen::eFullscreenMode fsMode, PHLWINDOW exclude = nullptr);
  }
-diff --git a/src/managers/input/trackpad/gestures/FullscreenGesture.cpp b/src/managers/input/trackpad/gestures/FullscreenGesture.cpp
-index 3da347c7..ea8be6e2 100644
---- a/src/managers/input/trackpad/gestures/FullscreenGesture.cpp
-+++ b/src/managers/input/trackpad/gestures/FullscreenGesture.cpp
-@@ -39,7 +39,8 @@ void CFullscreenTrackpadGesture::begin(const ITrackpadGesture::STrackpadGestureB
+diff --git a/src/input/trackpad/gestures/FullscreenGesture.cpp b/src/input/trackpad/gestures/FullscreenGesture.cpp
+--- a/src/input/trackpad/gestures/FullscreenGesture.cpp
++++ b/src/input/trackpad/gestures/FullscreenGesture.cpp
+@@ -40,7 +40,8 @@
      m_posFrom  = m_window->position(Desktop::View::IGeometric::GEOMETRIC_GOAL);
      m_sizeFrom = m_window->size(Desktop::View::IGeometric::GEOMETRIC_GOAL);
  
@@ -95,8 +92,8 @@ index 3da347c7..ea8be6e2 100644
 +    m_transitionMode = m_originalMode == Fullscreen::FSMODE_NONE ? fsModeForMode(m_mode) : m_originalMode;
  
      Fullscreen::controller()->setFullscreenMode(m_window.lock(), !Fullscreen::controller()->isFullscreen(m_window.lock()) ? fsModeForMode(m_mode) : Fullscreen::FSMODE_NONE);
- 
-@@ -62,7 +63,8 @@ void CFullscreenTrackpadGesture::update(const ITrackpadGesture::STrackpadGesture
+     m_window->flushPendingGeometry();
+@@ -64,7 +65,8 @@
      m_window->positionAnimation()->setValueAndWarp(lerpVal(m_posFrom, m_posTo, FADEPERCENT));
      m_window->sizeAnimation()->setValueAndWarp(lerpVal(m_sizeFrom, m_sizeTo, FADEPERCENT));
  
@@ -104,18 +101,18 @@ index 3da347c7..ea8be6e2 100644
 +    Animation::Workspace::overrideFullscreenFadeAmount(m_window->m_workspace, m_originalMode == Fullscreen::FSMODE_NONE ? 1.F - FADEPERCENT : FADEPERCENT, m_transitionMode,
 +                                                       m_window.lock());
  
-     g_pDecorationPositioner->onWindowUpdate(m_window.lock());
+     Render::decorationPositioner()->onWindowUpdate(m_window.lock());
  
-@@ -78,7 +80,7 @@ void CFullscreenTrackpadGesture::end(const ITrackpadGesture::STrackpadGestureEnd
+@@ -80,7 +82,7 @@
      if (COMPLETION < 0.2F) {
          // revert the animation
-         g_pHyprRenderer->damageWindow(m_window.lock());
+         Monitor::Damage::window(m_window.lock());
 -        Animation::Workspace::overrideFullscreenFadeAmount(m_window->m_workspace, m_originalMode == Fullscreen::FSMODE_NONE ? 1.F : 0.F, m_window.lock());
 +        Animation::Workspace::overrideFullscreenFadeAmount(m_window->m_workspace, m_originalMode == Fullscreen::FSMODE_NONE ? 1.F : 0.F, m_transitionMode, m_window.lock());
          Fullscreen::controller()->setFullscreenMode(m_window.lock(), !Fullscreen::controller()->isFullscreen(m_window.lock()) ? m_originalMode : Fullscreen::FSMODE_NONE);
          return;
      }
-@@ -91,7 +93,7 @@ void CFullscreenTrackpadGesture::end(const ITrackpadGesture::STrackpadGestureEnd
+@@ -93,7 +95,7 @@
      // intermediate size. force a configure to the final size so the client matches its box.
      m_window->sendWindowSize(true);
  
@@ -124,11 +121,10 @@ index 3da347c7..ea8be6e2 100644
  }
  
  Fullscreen::eFullscreenMode CFullscreenTrackpadGesture::fsModeForMode(eMode mode) {
-diff --git a/src/managers/input/trackpad/gestures/FullscreenGesture.hpp b/src/managers/input/trackpad/gestures/FullscreenGesture.hpp
-index 38a35c3e..20ede3fe 100644
---- a/src/managers/input/trackpad/gestures/FullscreenGesture.hpp
-+++ b/src/managers/input/trackpad/gestures/FullscreenGesture.hpp
-@@ -29,6 +29,8 @@ class CFullscreenTrackpadGesture : public ITrackpadGesture {
+diff --git a/src/input/trackpad/gestures/FullscreenGesture.hpp b/src/input/trackpad/gestures/FullscreenGesture.hpp
+--- a/src/input/trackpad/gestures/FullscreenGesture.hpp
++++ b/src/input/trackpad/gestures/FullscreenGesture.hpp
+@@ -29,6 +29,8 @@
  
      eMode                       m_mode         = MODE_FULLSCREEN;
      Fullscreen::eFullscreenMode m_originalMode = Fullscreen::FSMODE_NONE;
@@ -137,6 +133,3 @@ index 38a35c3e..20ede3fe 100644
  
      Fullscreen::eFullscreenMode fsModeForMode(eMode mode);
  };
--- 
-2.55.0
-

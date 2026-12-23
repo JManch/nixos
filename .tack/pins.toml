@@ -11,7 +11,22 @@
 # all_follow maps input names at every depth to the top-level pin they follow
 # opt out per-input with exclude_follow, scope with flake: or tack:
 [all_follow]
-nixpkgs = "nixpkgs"
+nixpkgs = ["nixpkgs-lib", "nixpkgs-docs", "nixpkgs-for-bootstrap"]
+home-manager = "home-manager"
+rust-overlay = "rust-overlay"
+hyprland = "hyprland"
+aquamarine = "aquamarine"
+hyprgraphics = "hyprgraphics"
+hyprland-protocols = "hyprland-protocols"
+hyprlang = "hyprlang"
+hyprtoolkit = "hyprtoolkit"
+hyprutils = "hyprutils"
+hyprwayland-scanner = "hyprwayland-scanner"
+hyprwire = "hyprwire"
+systems = "systems"
+flake-compat = "flake-compat"
+flake-parts = "flake-parts"
+flake-utils = "flake-utils"
 # nixpkgs = "nixpkgs"
 # nixpkgs = ["nixpkgs-stable", "nixpkgs-unstable"]
 
@@ -270,157 +285,112 @@ type = "flake"
 
 [inputs.flakes.agenix]
 url = "github:ryantm/agenix"
-frozen = "60b6a60f2503f93d131b74c2f7f8600dc6ffbb28"
 
 [inputs.flakes.disko]
 url = "github:nix-community/disko"
-frozen = "e1bafa5eb173b5449fd61e5cb39ec175418fb15e"
 
 [inputs.flakes.gnome-keybinds]
 url = "github:JManch/hm-gnome-keybinds"
-frozen = "1f1a9a2a12dd672a903dff2990d01595c7fed7ad"
 
 [inputs.flakes.home-manager]
 url = "github:nix-community/home-manager"
-frozen = "0b24159c6be524bdfa9f757e679c3d3f35cae85e"
 
 [inputs.flakes.hypridle]
 url = "github:hyprwm/hypridle"
-frozen = "cd80b03e1fafe04dd21ba9938cf0401d97975b65"
-follows = { hyprland-protocols = "hyprland/hyprland-protocols", hyprlang = "hyprland/hyprlang", hyprutils = "hyprland/hyprutils", hyprwayland-scanner = "hyprland/hyprwayland-scanner" }
 
 [inputs.flakes.hyprland]
 url = "github:hyprwm/Hyprland"
-frozen = "250940bc9dee84270f53a61281c26f0b3148ab39"
 
 [inputs.flakes.hyprland-plugins]
 url = "github:hyprwm/hyprland-plugins"
-frozen = "83a30fa111e92514d155b8fdf158f820246a3c42"
-follows = { hyprland = "hyprland" }
 
 [inputs.flakes.hyprlock]
 url = "github:hyprwm/hyprlock"
-frozen = "67fcb792c0ba89ded31d3b0685e4a5723cb7046f"
-follows = { hyprgraphics = "hyprland/hyprgraphics", hyprlang = "hyprland/hyprlang", hyprutils = "hyprland/hyprutils", hyprwayland-scanner = "hyprland/hyprwayland-scanner" }
 
 [inputs.flakes.hyprpaper]
 url = "github:hyprwm/hyprpaper"
-frozen = "c642b4101c01fa735752c3e747b5b41139c1cb17"
-follows = { aquamarine = "hyprland/aquamarine", hyprgraphics = "hyprland/hyprgraphics", hyprlang = "hyprland/hyprlang", hyprutils = "hyprland/hyprutils", hyprwayland-scanner = "hyprland/hyprwayland-scanner", hyprwire = "hyprland/hyprwire" }
 
 [inputs.flakes.hyprpolkitagent]
 url = "github:hyprwm/hyprpolkitagent"
-frozen = "780f14dde53a54fd5818071f37ee4a57070e4b33"
-follows = { aquamarine = "hyprland/aquamarine", hyprutils = "hyprland/hyprutils" }
 
 [inputs.flakes.hyprscreenshot]
 url = "github:hyprwm/hyprscreenshot"
-frozen = "eb9d03e997cdec3547cd3c44841855a2322c6ac2"
-follows = { aquamarine = "hyprland/aquamarine", hyprgraphics = "hyprland/hyprgraphics", hyprutils = "hyprland/hyprutils", systems = "hyprland/systems" }
 
 [inputs.flakes.hyprsunset]
 url = "github:hyprwm/hyprsunset"
-frozen = "149f0f75356d1a5211ca80382738364e070e4300"
-follows = { hyprland-protocols = "hyprland/hyprland-protocols", hyprlang = "hyprland/hyprlang", hyprutils = "hyprland/hyprutils", hyprwayland-scanner = "hyprland/hyprwayland-scanner" }
 
 [inputs.flakes.impermanence]
 url = "github:nix-community/impermanence"
-frozen = "fa627f4c8b8e92f58f58a73d99ee4e1304e64eb2"
-follows = { home-manager = "home-manager" }
 
 [inputs.flakes.ircv3-filehost-server]
 url = "git+https://codeberg.org/whitequark/ircv3-filehost-server"
-frozen = "24fe5425385378cc700150e8a9cf16a377bcb882"
 
 [inputs.flakes.jailed-agents]
 url = "github:andersonjoseph/jailed-agents"
-frozen = "64a611ec7d7e34b629614d2d7b3a67241a8fb1bc"
 
 [inputs.flakes.lan-mouse]
 url = "github:feschber/lan-mouse"
-frozen = "69958c625163649b69e27d0a6fb5a3edd596a467"
 
 [inputs.flakes.lanzaboote]
 url = "github:nix-community/lanzaboote"
-frozen = "69c7f74b872aae4f360bdd0050106e0fddfed7aa"
 omit_inputs = ["pre-commit"]
 
 [inputs.flakes.mint]
 url = "github:trumank/mint"
-frozen = "57aa964e7789f132481813a8f4b5781f924eccd1"
-follows = { rust-overlay = "rust-overlay" }
 
 [inputs.flakes.nix-cachyos-kernel]
 url = "github:xddxdd/nix-cachyos-kernel?rev=25715fe8483d0eb539599056aebcad2125c2b7de"
+# The kernel is built with this flake's own nixpkgs
 exclude_follow = ["nixpkgs"]
 
 [inputs.flakes.nix-colors]
 url = "github:misterio77/nix-colors"
-frozen = "b01f024090d2c4fc3152cd0cf12027a7b8453ba1"
-follows = { nixpkgs-lib = "nixpkgs" }
 
 [inputs.flakes.nix-flatpak]
 url = "github:gmodena/nix-flatpak"
-frozen = "02656785ab214fa1c9655f1beaaf0269eeeec2ca"
 
 [inputs.flakes.nix-index-database]
 url = "github:nix-community/nix-index-database"
-frozen = "8b44a868d76dad6f757029e918541b3803a3539d"
-
-[inputs.flakes.nix-matlab]
-url = "gitlab:doronbehar/nix-matlab"
-frozen = "0e9c9fb660f9e1a1e4d59fd083e0212a15b513e2"
 
 [inputs.flakes.nix-minecraft]
 url = "github:Infinidoge/nix-minecraft"
-frozen = "5c7979ce3338811a7ddbb502bac404da83d1db78"
 
 [inputs.flakes.nix-on-droid]
 url = "github:nix-community/nix-on-droid"
-frozen = "3264519d7df25f82e716e83607acf5e61f89b1ea"
-follows = { home-manager = "home-manager" }
 
 [inputs.flakes.nix-resources]
 url = "github:JManch/nix-resources"
-frozen = "47a187faddbc75a9a2037d457479e6ecf04bf670"
 
 [inputs.flakes.nixos-hardware]
 url = "github:NixOS/nixos-hardware"
-frozen = "30df15cf202a5afb53eb10139ae6b8dc7ab2c920"
-exclude_follow = ["nixpkgs"]
 
 [inputs.flakes.nixpkgs]
 url = "github:NixOS/nixpkgs/nixos-unstable"
-frozen = "a349d4b3ce421fa2a68b233bf13609665ebf0884"
 
 [inputs.flakes.nixpkgs-xr]
 url = "github:nix-community/nixpkgs-xr"
-frozen = "1d5e6ad63b60643144a7276d25cc488f73a4434a"
 omit_inputs = ["treefmt-nix"]
 
 [inputs.flakes.noita-entangled-worlds]
 url = "github:IntQuant/noita_entangled_worlds/v1.6.6"
-frozen = "b2971f297141877189e2a1c26f9ac6d6f1b70e0b"
 
 [inputs.flakes.nvf]
 url = "github:NotAShelf/nvf"
-frozen = "d12579292f2e25b0ba79a6eba3affb2908f27452"
+# nvim is built with nvf's own nixpkgs for stability
 exclude_follow = ["nixpkgs"]
 
 [inputs.flakes.rust-overlay]
 url = "github:oxalica/rust-overlay"
-frozen = "4e81a34ecf6f8bb19dd28a404b2682af0ae7f6f3"
-exclude_follow = ["nixpkgs"]
 
 [inputs.flakes.vpn-confinement]
 url = "github:Maroka-chan/VPN-Confinement"
-frozen = "73836e4c0ea2d6bab55f985bf0b4d699b28fb8df"
 
 [inputs.flakes.waybar]
 url = "github:Alexays/Waybar"
-frozen = "5be86bc23f09cb9ae8d73cff5c56aa50c669e1cc"
 
 [inputs.flakes.xdg-override]
 url = "github:koiuo/xdg-override"
-frozen = "a3509346bb4f8542e4824b0e949c400c8d396207"
 
+
+[inputs.flakes.systems]
+url = "github:nix-systems/default"

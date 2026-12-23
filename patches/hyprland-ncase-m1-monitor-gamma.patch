@@ -30,11 +30,11 @@ index 6e88357e..5c4c9f3b 100644
 +
 +        m_output->state->setGammaLut(final_table);
 +        if (!m_state.test()) {
-+            Log::logger->log(Log::ERR, "Setting gamma to monitor {} failed", m_name);
++            Log::logger()->log(Log::ERR, "Setting gamma to monitor {} failed", m_name);
 +            m_output->state->setGammaLut({});
 +        }
 +
-+        g_pHyprRenderer->damageMonitor(m_self.lock());
++        Monitor::Damage::monitor(m_self.lock());
 +    }
 +
      m_events.connect.emit();

@@ -15,14 +15,10 @@ let
   inherit (lib)
     ns
     mkIf
-    mapAttrs
-    filterAttrs
     types
-    isType
     optional
     assertMsg
     optionals
-    mapAttrsToList
     sort
     optionalString
     concatMap
@@ -374,20 +370,15 @@ in
     ];
   };
 
-  nix =
-    let
-      flakeInputs = filterAttrs (_: isType "flake") inputs;
-    in
-    {
+  nix = {
       channel.enable = false;
       daemonIOSchedClass = mkIf (!cfg.builder.enable) "idle";
       daemonCPUSchedPolicy = mkIf (!cfg.builder.enable) "idle";
 
-      # Populates the nix registry with all our flake inputs `nix registry list`
-      # Enables referencing flakes with short name in nix commands
-      # e.g. 'nix shell n#dnsutils' or 'nix shell hyprland#wlroots-hyprland'
-      registry = (mapAttrs (_: flake: { inherit flake; }) flakeInputs) // {
+      # Enables e.g. 'nix shell n#dnsutils' with our pinned nixpkgs
+      registry = {
         self.flake = self;
+        nixpkgs.flake = inputs.nixpkgs;
         n.flake = inputs.nixpkgs;
       };
 
@@ -410,9 +401,7 @@ in
           "nix-command"
           "auto-allocate-uids"
         ];
-        # Add flake inputs to nix path. Enables loading flakes with <flake_name>
-        # like how <nixpkgs> can be referenced.
-        nix-path = mapAttrsToList (n: _: "${n}=flake:${n}") flakeInputs;
+        nix-path = [ "nixpkgs=flake:nixpkgs" ];
         trace-import-from-derivation = true;
         # Causes excessive writes and potential slow downs when writing
         # content to the nix store. Optimising once a week with

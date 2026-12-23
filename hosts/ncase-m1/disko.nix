@@ -2,13 +2,14 @@
   lib,
   config,
   inputs,
+  installFlags,
   username,
   hostname,
   ...
 }:
 let
   inherit (lib) optionalAttrs;
-  vmInstall = inputs.vmInstall.value;
+  inherit (installFlags) vmInstall;
   poolName = "${hostname}-zpool";
   pseudoRoot = "${hostname}-nixos";
 in

@@ -79,19 +79,17 @@ let
         exit 1
       fi
 
-      vmInstall=false
+      set_install_flag() {
+        sed -i "s/$1 = false;/$1 = true;/" "$flake/lib/install-flags.nix"
+        grep -q "$1 = true;" "$flake/lib/install-flags.nix"
+      }
+
       read -p "Are you installing this host in a virtual machine? (y/N): " -n 1 -r
       echo
       if [[ "$REPLY" =~ ^[Yy]$ ]]; then
-        vmInstall=true
-        echo "WARNING: The vmInstall flake input will only be overridden for the initial install"
-        echo "Any nixos-rebuild commands ran in the VM will need '--override-input vmInstall github:JManch/$vmInstall' manually added"
-        # Disko does not allow overriding inputs so instead we update the flake
-        # lock file of our downloaded config
-        nix flake update \
-          vmInstall \
-          --override-input vmInstall "github:JManch/true" \
-          --flake "$flake"
+        set_install_flag vmInstall
+        echo "WARNING: vmInstall is only set in the installer's copy of the flake"
+        echo "Any rebuilds ran in the VM will need 'vmInstall = true' set in lib/install-flags.nix"
       fi
 
       echo "### Fetching host information ###"
@@ -160,12 +158,11 @@ let
       }
 
       install_nixos() {
+        set_install_flag firstBoot
         if [ -n "$build_host" ]; then
           echo "### Generating system derivation ###"
           drv=$(nix eval \
             --raw \
-            --override-input firstBoot "github:JManch/true" \
-            --override-input vmInstall "github:JManch/$vmInstall" \
             "$host_config.system.build.toplevel.drvPath")
 
           ssh_ctrl=$(mktemp -d)
@@ -206,8 +203,6 @@ let
               --no-link \
               --print-out-paths \
               --extra-experimental-features "nix-command flakes" \
-              --override-input firstBoot "github:JManch/true" \
-              --override-input vmInstall "github:JManch/$vmInstall" \
               "$flake#nixosConfigurations.\"$hostname\".config.system.build.toplevel"
           )
         fi

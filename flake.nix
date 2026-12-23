@@ -2,18 +2,11 @@
   description = "Joshua's NixOS Flake";
 
   outputs =
-    {
-      self,
-      firstBoot,
-      vmInstall,
-      ...
-    }:
+    { self, ... }:
     let
       inherit (lib) ns;
       inherit (lib.${ns}) forEachSystem mkHost mkDroidHost;
-      inputs = import ./.tack // {
-        inherit firstBoot vmInstall;
-      };
+      inputs = import ./.tack;
       # Inputs are pinned with tack so expose them where flake inputs would be
       self' = self // {
         inherit inputs;
@@ -43,11 +36,4 @@
 
   # To identify which inputs are causing evaluation warnings use NIX_ABORT_ON_WARN=1
   # with the --impure flag and inspect the stack trace
-
-  # All other inputs are pinned with tack in .tack/pins.toml
-  inputs = {
-    # Installers flip these with --override-input so they must stay flake inputs
-    firstBoot.url = "github:JManch/false";
-    vmInstall.url = "github:JManch/false";
-  };
 }

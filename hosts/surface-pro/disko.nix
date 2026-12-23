@@ -1,6 +1,11 @@
-{ inputs, hostname, ... }:
+{
+  inputs,
+  installFlags,
+  hostname,
+  ...
+}:
 let
-  vmInstall = inputs.vmInstall.value;
+  inherit (installFlags) vmInstall;
 in
 {
   imports = [ inputs.disko.nixosModules.default ];

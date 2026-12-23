@@ -13,6 +13,7 @@
   pkgs,
   config,
   inputs,
+  installFlags,
   username,
   hostname,
 }:
@@ -250,7 +251,7 @@ in
       # import failure. Make sure the disks in disko have VM install overrides
       # configured.
       # https://discourse.nixos.org/t/cannot-import-zfs-pool-at-boot/4805
-      zfs.devNodes = mkIf inputs.vmInstall.value (mkVMOverride "/dev/disk/by-path");
+      zfs.devNodes = mkIf installFlags.vmInstall (mkVMOverride "/dev/disk/by-path");
 
       # Modify the ZFS import service to allow passwordless native ZFS
       # encryption unlocking using a passphrase decrypted with TPM 2.0

@@ -31,6 +31,7 @@ let
     mapAttrsToList
     ;
   pins = import ../.tack;
+  installFlags = import ./install-flags.nix;
 
   nsPackages =
     final: prev:
@@ -80,6 +81,7 @@ in
             hostname
             username
             pins
+            installFlags
             ;
         };
         modules = [

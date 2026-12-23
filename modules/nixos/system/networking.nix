@@ -5,6 +5,7 @@
   pkgs,
   config,
   inputs,
+  installFlags,
   hostname,
 }:
 let
@@ -206,7 +207,7 @@ in
     # Nix generates default systemd-networkd network configs which match all
     # interfaces so manually defining networks is not really necessary unless
     # custom configuration is required
-    networks = mkIf (!inputs.vmInstall.value) (
+    networks = mkIf (!installFlags.vmInstall) (
       {
         # TODO: Might want to bond wired and wireless networks
         "10-wired" = mkIf (cfg.wiredInterface != null) {

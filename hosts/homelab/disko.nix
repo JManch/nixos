@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, installFlags, ... }:
 {
   imports = [ inputs.disko.nixosModules.default ];
 
@@ -7,7 +7,7 @@
     disk."1TB-SSD" = {
       type = "disk";
       device =
-        if inputs.vmInstall.value then
+        if installFlags.vmInstall then
           "/dev/disk/by-path/pci-0000:04:00.0"
         else
           # "/dev/disk/by-id/nvme-SAMSUNG_MZVPV256HDGL-000H1_S27GNY0HB13473";

@@ -4,7 +4,7 @@
   args,
   pkgs,
   config,
-  inputs,
+  installFlags,
 }:
 let
   inherit (lib)
@@ -96,7 +96,7 @@ in
         let
           homeIntersection = intersectAttrs backups homeBackups;
         in
-        if inputs.vmInstall.value || virtualisation.vmVariant then
+        if installFlags.vmInstall || virtualisation.vmVariant then
           { }
         else
           assert assertMsg (homeIntersection == { })
@@ -213,7 +213,7 @@ in
     nameValuePair "${backup.backend}-backups-${name}" (
       mkIf (cfg.${backup.backend}.enable && backup.timerConfig != null) {
         inherit (backup) timerConfig;
-        enable = !inputs.firstBoot.value;
+        enable = !installFlags.firstBoot;
         wantedBy = [ "timers.target" ];
         unitConfig.X-OnlyManualStart = true;
       }

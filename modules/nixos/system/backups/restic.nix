@@ -4,7 +4,7 @@
   pkgs,
   self,
   config,
-  inputs,
+  installFlags,
   hostname,
   categoryCfg,
 }:
@@ -353,7 +353,7 @@ in
         (mapAttrs' (
           name: backup:
           nameValuePair "restic-backups-${name}" {
-            enable = mkIf cfg.server.enable (!inputs.firstBoot.value);
+            enable = mkIf cfg.server.enable (!installFlags.firstBoot);
             after = optional cfg.server.enable "caddy.service";
             requires = optional cfg.server.enable "caddy.service";
 
@@ -432,14 +432,14 @@ in
     systemd.timers = mkIf cfg.runMaintenance {
       restic-repo-maintenance = {
         inherit (cfg) timerConfig;
-        enable = !inputs.firstBoot.value;
+        enable = !installFlags.firstBoot;
         wantedBy = [ "timers.target" ];
         unitConfig.X-OnlyManualStart = true;
       };
     };
   })
 
-  (mkIf (cfg.server.enable && !virtualisation.vmVariant && !inputs.vmInstall.value) {
+  (mkIf (cfg.server.enable && !virtualisation.vmVariant && !installFlags.vmInstall) {
     requirements = [ "services.caddy" ];
 
     asserts = [
@@ -471,7 +471,7 @@ in
     systemd.services = mkMerge [
       {
         "restic-remote-copy" = {
-          enable = !inputs.firstBoot.value;
+          enable = !installFlags.firstBoot;
           wants = [ "network-online.target" ];
           requires = [ "caddy.service" ];
           after = [
@@ -507,7 +507,7 @@ in
         };
 
         "restic-remote-maintenance" = {
-          enable = !inputs.firstBoot.value;
+          enable = !installFlags.firstBoot;
           wants = [ "network-online.target" ];
           requires = [ "caddy.service" ];
           after = [
@@ -545,7 +545,7 @@ in
       "restic-remote-copy" = {
         # Do not enable on firstBoot of a brand new deployment because we want to
         # manually copy the remote repo first
-        enable = !inputs.firstBoot.value;
+        enable = !installFlags.firstBoot;
         wantedBy = [ "timers.target" ];
         timerConfig = {
           OnCalendar = cfg.server.remoteCopySchedule;
@@ -554,7 +554,7 @@ in
       };
 
       "restic-remote-maintenance" = {
-        enable = !inputs.firstBoot.value;
+        enable = !installFlags.firstBoot;
         wantedBy = [ "timers.target" ];
         timerConfig = {
           OnCalendar = cfg.server.remoteMaintenanceSchedule;

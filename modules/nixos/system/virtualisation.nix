@@ -3,7 +3,7 @@
   cfg,
   pkgs,
   config,
-  inputs,
+  installFlags,
   username,
   adminUsername,
 }:
@@ -160,10 +160,10 @@ in
       };
     };
 
-    # The vmInstall input flake indicates whether or not we are installing
+    # The vmInstall install flag indicates whether or not we are installing
     # the host in a virtual machine. This is NOT the same as a vmVariant.
     # Matches options in modules/profiles/qemu_guest.nix.
-    boot = mkIf inputs.vmInstall.value {
+    boot = mkIf installFlags.vmInstall {
       initrd.availableKernelModules = mkVMOverride [
         "ahci"
         "xhci_pci"

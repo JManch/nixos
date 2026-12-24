@@ -34,7 +34,6 @@
     "hyprland-plugins": "github:hyprwm/hyprland-plugins",
     "hyprlock": "github:hyprwm/hyprlock",
     "hyprpaper": "github:hyprwm/hyprpaper",
-    "hyprpolkitagent": "github:hyprwm/hyprpolkitagent",
     "hyprpy": "github:ulinja/hyprpy",
     "hyprscreenshot": "github:hyprwm/hyprscreenshot?rev=eb9d03e997cdec3547cd3c44841855a2322c6ac2",
     "hyprsunset": "github:hyprwm/hyprsunset",
@@ -75,7 +74,6 @@
     "tuiss2ha": "github:pink88/tuiss2ha/main",
     "uwsm": "github:Vladimir-csp/uwsm",
     "vpn-confinement": "github:Maroka-chan/VPN-Confinement",
-    "waybar": "github:Alexays/Waybar",
     "wl-kbptr": "github:moverest/wl-kbptr/main",
     "workspaces.nvim": "github:natecraddock/workspaces.nvim",
     "xdg-override": "github:koiuo/xdg-override",
@@ -536,15 +534,6 @@
     "lastModified": 1797388715,
     "public": true
   },
-  "hyprpolkitagent": {
-    "type": "github",
-    "owner": "hyprwm",
-    "repo": "hyprpolkitagent",
-    "rev": "848183533256de66784d7ef37246bdc868a90dca",
-    "narHash": "sha256-wH2YY0/PAEOig/ywcxppK4hxvRNZVWQmOal4RT62YUo=",
-    "lastModified": 1797389037,
-    "public": true
-  },
   "hyprpy": {
     "type": "github",
     "owner": "ulinja",
@@ -997,15 +986,6 @@
     "rev": "73836e4c0ea2d6bab55f985bf0b4d699b28fb8df",
     "narHash": "sha256-b+WGxoM76hqS2oGzGmqbSLLsF622stZf4FCMEM5Z0zM=",
     "lastModified": 1796942940,
-    "public": true
-  },
-  "waybar": {
-    "type": "github",
-    "owner": "Alexays",
-    "repo": "Waybar",
-    "rev": "5be86bc23f09cb9ae8d73cff5c56aa50c669e1cc",
-    "narHash": "sha256-nLSYwV0n3lexgcA67nP1pPP0WDMaiV6vWQ9g7fgUrOM=",
-    "lastModified": 1797006865,
     "public": true
   },
   "wl-kbptr": {

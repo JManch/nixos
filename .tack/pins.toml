@@ -152,9 +152,6 @@ url = "github:hyprwm/hypridle"
 [inputs.packages.hyprlock]
 url = "github:hyprwm/hyprlock"
 
-[inputs.packages.hyprpolkitagent]
-url = "github:hyprwm/hyprpolkitagent"
-
 [inputs.packages.hyprpaper]
 url = "github:hyprwm/hyprpaper"
 
@@ -166,9 +163,6 @@ url = "github:hyprwm/hyprsunset"
 # to build (src/ui/BarButton.cpp: fatal error: Canvas.hpp: No such file or
 # directory). Unpin once upstream main builds (check with `tack look -v hyprscreenshot`).
 url = "github:hyprwm/hyprscreenshot?rev=eb9d03e997cdec3547cd3c44841855a2322c6ac2"
-
-[inputs.packages.waybar]
-url = "github:Alexays/Waybar"
 
 [inputs.packages.lan-mouse]
 url = "github:feschber/lan-mouse"

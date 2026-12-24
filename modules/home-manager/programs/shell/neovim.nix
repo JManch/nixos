@@ -32,7 +32,7 @@ in
     (hiPrio (
       pkgs.runCommand "neovim-desktop-rename" { } ''
         mkdir -p $out/share/applications
-        substitute ${pkgs.neovim}/share/applications/nvim.desktop $out/share/applications/nvim.desktop \
+        substitute ${pkgs.neovim}/share/applications/org.neovim.nvim.desktop $out/share/applications/org.neovim.nvim.desktop \
           --replace-fail "Name=Neovim wrapper" "Name=Neovim"
       ''
     ))
@@ -46,7 +46,7 @@ in
 
   xdg.mimeApps = mkIf config.${ns}.desktop.enable {
     defaultApplications = {
-      "text/plain" = [ "nvim.desktop" ];
+      "text/plain" = [ "org.neovim.nvim.desktop" ];
     };
   };
 

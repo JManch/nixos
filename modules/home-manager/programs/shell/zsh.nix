@@ -5,7 +5,36 @@
   osConfig,
 }:
 let
-  inherit (lib) mkIf singleton;
+  inherit (lib) mkIf optionalString singleton;
+
+  # Tells zellij when sudo has been waiting for authentication for a while, usually
+  # because something else ran it and we didn't notice. Doesn't affect sudo itself.
+  sudoWithStatus = pkgs.writeShellScriptBin "sudo" ''
+    status() {
+      printf '\e]7501;id=sudo:%s\a' "$1" > /dev/tty
+    }
+
+    # It starts a child process, or gets replaced, once it's allowed to run the command
+    waiting() {
+      [[ $(< /proc/$$/comm) == "sudo" && -z $(< /proc/$$/task/$$/children) ]]
+    }
+
+    # Double fork because otherwise it would be a child of sudo
+    (
+      (
+        sleep 3
+        if waiting; then
+          status "state=blocked:kind=auth:app=sudo:title=$(printf "Waiting for authentication" | base64)"
+          while waiting; do
+            sleep 0.5
+          done
+          status "state=clear"
+        fi
+      ) &
+    ) < /dev/null &> /dev/null
+
+    exec /run/wrappers/bin/sudo "$@"
+  '';
 in
 {
   enableOpt = false;
@@ -70,6 +99,7 @@ in
 
             add-zsh-hook preexec preexec_update_title
           else
+            ${optionalString (osConfig != null) "path=(${sudoWithStatus}/bin $path)"}
             local -a zellij_cwd_cmds=(l ls ll la lll cd pwd rm)
             local -a zellij_ignore_cmds=(clear exit)
             local zellij_show_cwd=0

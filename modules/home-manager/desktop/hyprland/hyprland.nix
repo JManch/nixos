@@ -203,7 +203,7 @@ in
 
           touchpad = {
             natural_scroll = true;
-            scroll_factor = "0.2";
+            scroll_factor = "0.6";
             clickfinger_behavior = true;
             drag_lock = 0;
           };

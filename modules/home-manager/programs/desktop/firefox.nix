@@ -327,7 +327,6 @@ in
 
     extraConf = # lua
       ''
-        hl.window_rule({ match = { class = "firefox" }, scroll_touchpad = 0.6 })
         hl.window_rule({ match = { class = "firefox", title = "Extension: \\(Bitwarden Password Manager\\) - Bitwarden — Mozilla Firefox" }, no_screen_share = true })
 
         -- float bitwarden extension window

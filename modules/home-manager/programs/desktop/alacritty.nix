@@ -109,11 +109,6 @@ in
       };
     };
 
-    hyprland.extraConf = # lua
-      ''
-        hl.window_rule({ match = { class = "Alacritty" }, scroll_touchpad = 0.6 })
-      '';
-
     hyprland.binds = mkIf (desktop.terminal == "Alacritty") [
       (mkHyprExec "mod" "Return" "app2unit -t service Alacritty.desktop")
       (mkHyprBind "mod_shift" "Return" ''hl.dsp.focus({ workspace = "emptym" })'')

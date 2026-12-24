@@ -38,6 +38,7 @@
         hypridle.enable = true;
         hyprpaper.enable = true;
         darkman.enable = true;
+        voxtype.enable = true;
 
         lan-mouse = {
           enable = true;

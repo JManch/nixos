@@ -162,7 +162,10 @@ url = "github:hyprwm/hyprpaper"
 url = "github:hyprwm/hyprsunset"
 
 [inputs.packages.hyprscreenshot]
-url = "github:hyprwm/hyprscreenshot"
+# system-update(2026-12-23): pinned to the previous rev, upstream ca59f48 fails
+# to build (src/ui/BarButton.cpp: fatal error: Canvas.hpp: No such file or
+# directory). Unpin once upstream main builds (check with `tack look -v hyprscreenshot`).
+url = "github:hyprwm/hyprscreenshot?rev=eb9d03e997cdec3547cd3c44841855a2322c6ac2"
 
 [inputs.packages.waybar]
 url = "github:Alexays/Waybar"

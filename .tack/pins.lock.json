@@ -36,7 +36,7 @@
     "hyprpaper": "github:hyprwm/hyprpaper",
     "hyprpolkitagent": "github:hyprwm/hyprpolkitagent",
     "hyprpy": "github:ulinja/hyprpy",
-    "hyprscreenshot": "github:hyprwm/hyprscreenshot",
+    "hyprscreenshot": "github:hyprwm/hyprscreenshot?rev=eb9d03e997cdec3547cd3c44841855a2322c6ac2",
     "hyprsunset": "github:hyprwm/hyprsunset",
     "impermanence": "github:nix-community/impermanence",
     "ircv3-filehost-server": "git+https://codeberg.org/whitequark/ircv3-filehost-server",
@@ -192,9 +192,9 @@
     "type": "github",
     "owner": "hyprwm",
     "repo": "aquamarine",
-    "rev": "2148de7e5231bc8879d0acfa5d1387047041486c",
-    "narHash": "sha256-a6YzmA9aFLSgjYAzVrxdLlgrwrHHYT7kZcKK7rxXEGU=",
-    "lastModified": 1797708314
+    "rev": "11fad71654c3a7fb5cfaee57df1a38bd81b35676",
+    "narHash": "sha256-16UafYPexLCo/dWLU9DGfw5pI9mv+iiNSI2RGphEn24=",
+    "lastModified": 1797381903
   },
   "async-property": {
     "type": "fixed",
@@ -471,9 +471,9 @@
     "type": "github",
     "owner": "hyprwm",
     "repo": "hyprgraphics",
-    "rev": "675804ec7b4f7f72035b6fe67942e2c4334eeb65",
-    "narHash": "sha256-K3WFTR5hacIUCPsOskmv60CYUO7yzChZ9zZuozNYCJ0=",
-    "lastModified": 1798031036
+    "rev": "ec5b536cbdb55a16feed98062eb417c065495ec7",
+    "narHash": "sha256-G7vmZUWFfMHi/1nvgHhNpB1KbyDejXdh2QsstFL1+/0=",
+    "lastModified": 1797381463
   },
   "hypridle": {
     "type": "github",
@@ -564,9 +564,9 @@
     "type": "github",
     "owner": "hyprwm",
     "repo": "hyprscreenshot",
-    "rev": "ca59f4892e4904118b903438b720ebaed5eca4fe",
-    "narHash": "sha256-+eqLh4SxrLuvfu3p/KJ47x2zARBcjkUtXgjrYL+Sg64=",
-    "lastModified": 1798032354,
+    "rev": "eb9d03e997cdec3547cd3c44841855a2322c6ac2",
+    "narHash": "sha256-EuAXaDaZKIhgbDkSTRe5HjBANTQlgZPzIkAJ7zqvdDE=",
+    "lastModified": 1796579616,
     "public": true
   },
   "hyprsunset": {
@@ -582,9 +582,9 @@
     "type": "github",
     "owner": "hyprwm",
     "repo": "hyprtoolkit",
-    "rev": "01c6026d8483488fb14ec11ecf8031a095548b52",
-    "narHash": "sha256-ITtGRelQubtwrJORfoTLTqXF0R/ze3yiLb132A3KIlQ=",
-    "lastModified": 1798031940
+    "rev": "fbdf9aece8eb87921912ec88f459ed6fb5f4c632",
+    "narHash": "sha256-WEgQP/5AyYZWY7S1XTvx7XpLWNEYThZ1Pq+ib4WXGSw=",
+    "lastModified": 1797384068
   },
   "hyprutils": {
     "type": "github",

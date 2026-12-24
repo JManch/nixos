@@ -2,11 +2,13 @@
   lib,
   args,
   pkgs,
+  config,
   osConfig,
 }:
 let
   inherit (lib) ns getExe;
   inherit (lib.${ns}) mkHyprBind mkHyprExec;
+  osd = lib.${ns}.osdCommand pkgs config.${ns}.desktop.services.quickshell;
 in
 {
   xdg.configFile."hypr/hyprsunset.conf".text = ''
@@ -69,7 +71,11 @@ in
 
   ns.desktop.hyprland.binds =
     let
-      notify-send = getExe pkgs.libnotify;
+      # The level goes from 1000K to 6500K, which is neutral
+      showTemperature = pkgs.writeShellScript "hypr-show-temperature" ''
+        temperature=$(hyprctl hyprsunset temperature)
+        ${osd} level 󰔄 "Temperature" "''${temperature}K" $(( (temperature - 1000) / 55 ))
+      '';
 
       modifyGamma = pkgs.writeShellScript "hypr-modify-gamma" ''
         current=$(hyprctl hyprsunset gamma)
@@ -82,26 +88,23 @@ in
         }')
         # Not using the hyprsunset increment/decrement functionality because it has rounding issues
         hyprctl hyprsunset gamma "$new"
-        ${notify-send} --transient --urgency=low -t 2000 \
-          -h 'string:x-canonical-private-synchronous:hyprsunset' "Hyprsunset" "Gamma $new%"
+        ${osd} level 󰃞 "Gamma" "$new%" "$new"
       '';
 
       resetGamma = pkgs.writeShellScript "hypr-reset-gamma" ''
         hyprctl hyprsunset reset gamma
-        ${notify-send} --transient --urgency=low -t 2000 \
-          -h 'string:x-canonical-private-synchronous:hyprsunset' "Hyprsunset" "Gamma reset to $(hyprctl hyprsunset gamma)%"
+        gamma=$(printf "%.0f" "$(hyprctl hyprsunset gamma)")
+        ${osd} level 󰃞 "Gamma" "$gamma%" "$gamma"
       '';
 
       modifyTemperature = pkgs.writeShellScript "hypr-modify-temperature" ''
         hyprctl hyprsunset temperature "$1"
-        ${notify-send} --transient --urgency=low -t 2000 \
-          -h 'string:x-canonical-private-synchronous:hyprsunset' "Hyprsunset" "Temperature $(hyprctl hyprsunset temperature)K"
+        ${showTemperature}
       '';
 
       resetTemperature = pkgs.writeShellScript "hypr-reset-temperature" ''
         hyprctl hyprsunset reset temperature
-        ${notify-send} --transient --urgency=low -t 2000 \
-          -h 'string:x-canonical-private-synchronous:hyprsunset' "Hyprsunset" "Temperature reset to $(hyprctl hyprsunset temperature)K"
+        ${showTemperature}
       '';
 
     in

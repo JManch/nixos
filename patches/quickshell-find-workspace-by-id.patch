@@ -1,0 +1,12 @@
+--- a/src/wayland/hyprland/ipc/connection.cpp
++++ b/src/wayland/hyprland/ipc/connection.cpp
+@@ -610,7 +610,8 @@
+ 
+ 	if (!workspace) {
+ 		auto workspaceIter = std::ranges::find_if(mList, [&](HyprlandWorkspace* m) {
+-			return m->bindableName().value() == name;
++			// Most events use the address of workspaces that have both an ID and a name
++			return m->bindableName().value() == name || m->bindableAddress().value() == name;
+ 		});
+ 
+ 		workspace = workspaceIter == mList.end() ? nullptr : *workspaceIter;

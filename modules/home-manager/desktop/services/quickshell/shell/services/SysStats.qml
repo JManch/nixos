@@ -1,0 +1,290 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// There are no change events for these so they have to be polled. Everything is
+// read straight from procfs/sysfs on a single timer that only runs whilst they
+// are visible, which on laptops is only when the control center is open.
+Singleton {
+    id: root
+
+    // Everything we have stats of
+    readonly property Stat cpu: Stat {
+        name: "CPU"
+        icon: ""
+        text: `${root.cpuUsage}%`
+        high: root.cpuUsage > 90
+        cores: root.cores
+        rows: [["Temperature", root.formatTemperature(root.cpuTemperature)]]
+    }
+    readonly property Stat gpu: Stat {
+        name: "GPU"
+        icon: "󰾲"
+        text: `${root.gpuUsage}%`
+        available: Config.devices.gpuBusyPath !== null
+        rows: [["VRAM", root.vramTotal > 0 ? `${root.formatMemory(root.vramUsed)} / ${root.formatMemory(root.vramTotal)}` : ""], ["Temperature", root.formatTemperature(root.gpuTemperature)]]
+    }
+    readonly property Stat memory: Stat {
+        name: "Memory"
+        icon: ""
+        text: root.formatMemory(root.memoryUsed)
+        high: root.memoryUsed > 0.9 * root.memoryInfo.MemTotal
+        // Same as `free`
+        rows: [
+            ["Total", root.formatMemory(root.memoryInfo.MemTotal)],
+            ["Used", root.formatMemory(root.memoryUsed)],
+            ["Free", root.formatMemory(root.memoryInfo.MemFree)],
+            ["Shared", root.formatMemory(root.memoryInfo.Shmem)],
+            ["Cache", root.formatMemory(root.memoryInfo.Buffers + root.memoryInfo.Cached + root.memoryInfo.SReclaimable)],
+            ["Available", root.formatMemory(root.memoryInfo.MemAvailable)],
+            ["Swap", root.memoryInfo.SwapTotal > 0 ? `${root.formatMemory(root.memoryInfo.SwapTotal - root.memoryInfo.SwapFree)} / ${root.formatMemory(root.memoryInfo.SwapTotal)}` : ""]
+        ]
+    }
+    readonly property Stat network: Stat {
+        name: "Network"
+        icon: "󰈀"
+        text: root.formatRate(root.download + root.upload)
+        available: Config.devices.networkInterfaces.length > 0
+        rows: [["Download", root.formatRate(root.download)], ["Upload", root.formatRate(root.upload)]]
+    }
+
+    property int cpuUsage
+    // Usage of the busiest thread of each core
+    property list<int> cores
+    property int gpuUsage
+    // In KiB, using the names from /proc/meminfo
+    property var memoryInfo: ({ MemTotal: 0, MemFree: 0, MemAvailable: 0, Buffers: 0, Cached: 0, SReclaimable: 0, Shmem: 0, SwapTotal: 0, SwapFree: 0 })
+    readonly property real memoryUsed: memoryInfo.MemTotal - memoryInfo.MemAvailable
+    property real vramUsed
+    property real vramTotal
+    // In bytes per second
+    property real download
+    property real upload
+    // In degrees, 0 if unknown
+    property real cpuTemperature
+    property real gpuTemperature
+
+    // Number of items showing details, some of which are only read when needed
+    property int observers: 0
+    onObserversChanged: {
+        if (observers === 1)
+            refreshDetails();
+    }
+
+    // Times of each line in /proc/stat
+    property var previousCpu: ({})
+    property var previousNet: null
+
+    component Stat: QtObject {
+        property string name
+        property string icon
+        property string text
+        property bool available: true
+        // Whether it's running out
+        property bool high: false
+        property list<int> cores
+        // Labels and values to show on hover. Empty values are hidden.
+        property var rows: []
+    }
+
+    function refresh(): void {
+        stat.reload();
+        meminfo.reload();
+        if (gpuBusy.path)
+            gpuBusy.reload();
+        if (netDev.path)
+            netDev.reload();
+        if (observers > 0)
+            refreshDetails();
+    }
+
+    function refreshDetails(): void {
+        for (const file of [cpuSensor, gpuSensor, vram, vramSize]) {
+            if (file.path)
+                file.reload();
+        }
+    }
+
+    // Percentage of the time since the last sample that wasn't spent idle
+    function cpuBusy(name: string, times: list<real>): int {
+        const total = times.reduce((a, b) => a + b, 0);
+        const idle = times[3] + times[4];
+        const previous = previousCpu[name];
+        previousCpu[name] = { total, idle };
+        return previous && total > previous.total ? Math.round(100 * (1 - (idle - previous.idle) / (total - previous.total))) : 0;
+    }
+
+    function formatMemory(kib: real): string {
+        return `${(kib / 1048576).toFixed(1)}GiB`;
+    }
+
+    function formatTemperature(degrees: real): string {
+        return degrees > 0 ? `${Math.round(degrees)}°C` : "";
+    }
+
+    function formatRate(bytes: real): string {
+        const units = ["B", "kB", "MB", "GB"];
+        let unit = 0;
+        while (bytes >= 1000 && unit < units.length - 1) {
+            bytes /= 1000;
+            unit++;
+        }
+        return `${bytes.toFixed(unit === 0 ? 0 : 1)}${units[unit]}/s`;
+    }
+
+    Timer {
+        // Usage is the difference between two samples so get the second one quickly
+        property int samples: 0
+
+        interval: samples < 2 ? 500 : 2000
+        running: Config.laptop ? Panels.controlOpen : BarState.anyVisible
+        repeat: true
+        triggeredOnStart: true
+        onRunningChanged: {
+            samples = 0;
+            root.previousCpu = {};
+            root.previousNet = null;
+        }
+        onTriggered: {
+            samples++;
+            root.refresh();
+        }
+    }
+
+    FileView {
+        id: stat
+
+        path: "/proc/stat"
+        onLoaded: {
+            const first = !root.previousCpu.cpu;
+            const cores = {};
+            for (const line of text().split("\n")) {
+                const [name, ...times] = line.trim().split(/\s+/);
+                if (!name.startsWith("cpu"))
+                    break;
+                // user nice system idle iowait irq softirq steal
+                const usage = root.cpuBusy(name, times.slice(0, 8).map(Number));
+                if (first)
+                    continue;
+                if (name === "cpu") {
+                    root.cpuUsage = usage;
+                    continue;
+                }
+                const core = cpuinfo.cores[name.slice(3)] ?? name;
+                cores[core] = Math.max(cores[core] ?? 0, usage);
+            }
+            if (!first)
+                root.cores = Object.values(cores);
+        }
+    }
+
+    // Which core each thread belongs to
+    FileView {
+        id: cpuinfo
+
+        property var cores: ({})
+
+        path: "/proc/cpuinfo"
+        blockLoading: true
+        onLoaded: {
+            const cores = {};
+            for (const cpu of text().trim().split("\n\n")) {
+                const value = key => cpu.match(new RegExp(`^${key}\\s*: (.*)$`, "m"))?.[1];
+                cores[value("processor")] = `core ${value("physical id")} ${value("core id")}`;
+            }
+            cpuinfo.cores = cores;
+        }
+    }
+
+    FileView {
+        id: meminfo
+
+        path: "/proc/meminfo"
+        onLoaded: {
+            const info = {};
+            for (const key in root.memoryInfo)
+                info[key] = Number(text().match(new RegExp(`^${key}:\\s+(\\d+)`, "m"))[1]);
+            root.memoryInfo = info;
+        }
+    }
+
+    FileView {
+        id: gpuBusy
+
+        path: Config.devices.gpuBusyPath ?? ""
+        onLoaded: root.gpuUsage = Number(text())
+    }
+
+    FileView {
+        id: vram
+
+        path: Config.devices.gpuBusyPath?.replace("gpu_busy_percent", "mem_info_vram_used") ?? ""
+        printErrors: false
+        onLoaded: root.vramUsed = Number(text()) / 1024
+    }
+
+    FileView {
+        id: vramSize
+
+        path: Config.devices.gpuBusyPath?.replace("gpu_busy_percent", "mem_info_vram_total") ?? ""
+        printErrors: false
+        onLoaded: root.vramTotal = Number(text()) / 1024
+    }
+
+    // The numbers of sensors change between boots
+    Process {
+        running: true
+        command: [Config.values.shell, "-c", 'for sensor in /sys/class/hwmon/*; do echo "$(<"$sensor/name") $sensor/temp1_input"; done']
+        stdout: SplitParser {
+            onRead: line => {
+                const [name, path] = line.split(" ");
+                if (name === "k10temp" || name === "coretemp")
+                    cpuSensor.path = path;
+                else if (name === "amdgpu")
+                    gpuSensor.path = path;
+            }
+        }
+    }
+
+    FileView {
+        id: cpuSensor
+
+        printErrors: false
+        onLoaded: root.cpuTemperature = Number(text()) / 1000
+    }
+
+    FileView {
+        id: gpuSensor
+
+        printErrors: false
+        onLoaded: root.gpuTemperature = Number(text()) / 1000
+    }
+
+    FileView {
+        id: netDev
+
+        path: Config.devices.networkInterfaces.length ? "/proc/net/dev" : ""
+        onLoaded: {
+            let rx = 0;
+            let tx = 0;
+            for (const line of text().split("\n")) {
+                const [name, stats] = line.split(":");
+                if (!stats || !Config.devices.networkInterfaces.includes(name.trim()))
+                    continue;
+                const fields = stats.trim().split(/\s+/).map(Number);
+                rx += fields[0];
+                tx += fields[8];
+            }
+            const time = Date.now();
+            const previous = root.previousNet;
+            if (previous && time > previous.time) {
+                const seconds = (time - previous.time) / 1000;
+                root.download = Math.max(0, (rx - previous.rx) / seconds);
+                root.upload = Math.max(0, (tx - previous.tx) / seconds);
+            }
+            root.previousNet = { rx, tx, time };
+        }
+    }
+}

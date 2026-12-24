@@ -2,7 +2,6 @@
   lib,
   cfg,
   pkgs,
-  config,
   osConfig,
 }:
 let
@@ -14,19 +13,16 @@ let
     concatMapStringsSep
     mkOption
     types
-    mkBefore
     mkAliasOptionModule
     ;
   # https://discourse.nixos.org/t/not-allowed-to-refer-to-a-store-path-error/5226
   lockerName = builtins.unsafeDiscardStringContext (baseNameOf (getExe cfg.package));
   toggleLockInhibit = pkgs.writeShellScript "toggle-lock-inhibit" ''
-    systemctl is-active --quiet --user inhibit-lock && {
+    if systemctl is-active --quiet --user inhibit-lock; then
       systemctl stop --quiet --user inhibit-lock
-      ${getExe pkgs.libnotify} -e --urgency=critical -t 2000 'Locker' 'Locking uninhibited'
-    } || {
+    else
       systemctl start --quiet --user inhibit-lock
-      ${getExe pkgs.libnotify} -e --urgency=critical -t 2000 'Locker' 'Locking inhibited'
-    }
+    fi
   '';
 in
 {
@@ -171,14 +167,11 @@ in
     (lib.${ns}.mkHyprExec "mod" "Escape" "${cfg.lockScript} --immediate")
   ];
 
-  programs.waybar.settings.bar = {
-    modules-right = mkBefore [ "custom/locker" ];
-    "custom/locker" = {
-      format = "<span color='#${config.colorScheme.palette.base04}'>󰷛 </span> {}";
-      exec = ''systemctl is-active --quiet --user inhibit-lock && echo -n "Inhibited" || echo -n ""'';
-      interval = 30;
-      tooltip = false;
-      on-click-right = toggleLockInhibit;
-    };
+  ns.desktop.services.quickshell.indicators.locker = {
+    icon = "󰷛";
+    text = "Inhibited";
+    title = "Lock Inhibit";
+    unit = "inhibit-lock";
+    onRightClick = "${toggleLockInhibit}";
   };
 }

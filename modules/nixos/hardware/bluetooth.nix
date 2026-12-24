@@ -26,7 +26,7 @@ in
       postBuild = ''
         wrapProgram $out/bin/bluetui --run '
           if [[ $(${getExe' pkgs.bluez "bluetoothctl"} show | ${getExe pkgs.gnugrep} "Powered:" | ${getExe pkgs.gawk} "{print \$2}") == "no" ]]; then
-            (${getExe' pkgs.bluez "bluetoothctl"} power on && ${getExe pkgs.libnotify} --transient --urgency=critical -t 5000 "Bluetooth" "Powered on") >/dev/null &
+            ${getExe' pkgs.bluez "bluetoothctl"} power on >/dev/null &
           fi
         '
       '';

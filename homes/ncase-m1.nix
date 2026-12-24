@@ -1,6 +1,12 @@
-{ lib, pkgs, ... }:
+{
+  lib,
+  pkgs,
+  config,
+  ...
+}:
 let
   inherit (lib) ns getExe;
+  osd = lib.${ns}.osdCommand pkgs config.${ns}.desktop.services.quickshell;
 in
 {
   ${ns} = {
@@ -14,7 +20,7 @@ in
       terminal = "Alacritty";
       windowManager = "hyprland";
       locker = "hyprlock";
-      launcher = "fuzzel";
+      launcher = "quickshell";
       xdg.lowercaseUserDirs = true;
       programs.wl-kbptr.enable = true;
 
@@ -34,8 +40,7 @@ in
                 ${getExe pkgs.ddcutil} --noverify --skip-ddc-checks --bus 6 setvcp 10 "$new"
               fi
               brightness=$(( new * 100 / max ))
-              ${getExe pkgs.libnotify} --transient --urgency=low -t 2000 \
-                -h 'string:x-canonical-private-synchronous:brightness' "Display" "Brightness $brightness%"
+              ${osd} brightness "$brightness"
             '';
           in
           [
@@ -45,8 +50,7 @@ in
       };
 
       services = {
-        waybar.enable = true;
-        dunst.enable = true;
+        quickshell.enable = true;
         hypridle.enable = true;
         wayvnc.enable = true;
         awww.enable = true;

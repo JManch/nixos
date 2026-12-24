@@ -231,6 +231,53 @@ in
         }
       '';
 
+    # Command that briefly displays the result of an action. Uses the quickshell
+    # OSD if it is enabled, otherwise sends a notification. Usage:
+    #   status <icon> <title> <status> <on|off|alert>
+    #   level <icon> <title> <status> <percent>
+    #   brightness <percent>
+    #   volume
+    osdCommand =
+      pkgs: quickshell:
+      if quickshell.enable or false then
+        "${quickshell.ipc} osd"
+      else
+        pkgs.writeShellScript "osd-notify" ''
+          notify() {
+            title=$1 body=$2
+            shift 2
+            # The hint replaces the previous notification with the same title
+            exec ${getExe pkgs.libnotify} --transient -t 2000 \
+              -h "string:x-canonical-private-synchronous:$title" "$@" -- "$title" "$body"
+          }
+
+          case "$1" in
+            status) notify "$3" "$4" ;;
+            level) notify "$3" "$4" -h "int:value:$5" ;;
+            brightness) notify "Brightness" "$2%" -h "int:value:$2" ;;
+            volume)
+              read -r _ volume muted < <(${getExe' pkgs.wireplumber "wpctl"} get-volume @DEFAULT_AUDIO_SINK@)
+              percent=$((10#''${volume/./}))
+              notify "Volume" "$percent%''${muted:+ $muted}" -h "int:value:$percent"
+              ;;
+          esac
+        '';
+
+    # Script that sends a notification which shows a file in the file manager when
+    # clicked. Takes the file followed by arguments for notify-send.
+    notifyFile =
+      pkgs:
+      pkgs.writeShellScript "notify-file" ''
+        file=$1
+        shift
+        action=$(${getExe pkgs.libnotify} --action default=Show "$@")
+        if [[ $action == "default" ]]; then
+          ${getExe' pkgs.systemd "busctl"} --user call org.freedesktop.FileManager1 /org/freedesktop/FileManager1 \
+            org.freedesktop.FileManager1 ShowItems ass 1 "file://$file" "" ||
+            ${getExe' pkgs.xdg-utils "xdg-open"} "$(dirname "$file")"
+        fi
+      '';
+
     getMonitorByNumber =
       osConfig: number:
       let

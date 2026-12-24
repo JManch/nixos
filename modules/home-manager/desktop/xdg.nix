@@ -76,6 +76,7 @@ in
     setSessionVariables = false;
     createDirectories = true;
     extraConfig.SCREENSHOTS = "${home}/Pictures/Screenshots";
+    extraConfig.RECORDINGS = "${home}/Videos/Recordings";
   }
   // optionalAttrs cfg.lowercaseUserDirs {
     desktop = "${home}/desktop";
@@ -87,6 +88,7 @@ in
     templates = "${home}/templates";
     publicShare = "${home}/public";
     extraConfig.SCREENSHOTS = "${home}/pictures/screenshots";
+    extraConfig.RECORDINGS = "${home}/videos/recordings";
   };
 
   xdg.mimeApps.enable = osConfig.${ns}.system.desktop.desktopEnvironment == null;

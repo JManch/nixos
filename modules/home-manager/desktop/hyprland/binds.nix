@@ -12,13 +12,11 @@ let
     ns
     mkIf
     getExe
-    getExe'
     optionalString
     ;
   inherit (lib.${ns}) throttleHyprlandRepeatBind addPatches;
   inherit (osConfig.${ns}.core) device;
-
-  notifySend = getExe pkgs.libnotify;
+  osd = lib.${ns}.osdCommand pkgs config.${ns}.desktop.services.quickshell;
 
   freezeUnit =
     assert osConfig.${ns}.system.desktop.uwsm.enable;
@@ -27,54 +25,53 @@ let
         pid="$1"
 
         if [[ ! -f /proc/$pid/cgroup ]]; then
-          ${notifySend} --transient --urgency=critical -t 5000 "Freeze" "Unit does not have a cgroup"
+          ${osd} status 󰜗 "Freeze" "Window has no cgroup" alert
           exit 1
         fi
 
         unit=$(basename "$(<"/proc/$pid/cgroup")")
 
         if [[ $unit != "app-"* ]]; then
-          ${notifySend} --transient --urgency=critical -t 5000 "$unit" "Unit is not app so cannot freeze"
+          ${osd} status 󰜗 "$unit" "Not an app unit" alert
           exit 1
         fi
 
         if [[ "$(systemctl show --user --property=FreezerState --value "$unit")" == "frozen" ]]; then
           systemctl thaw --user "$unit"
-          ${notifySend} --transient --urgency=critical -t 5000 "$unit" "Thawed"
+          ${osd} status 󰜗 "$unit" "Thawed" off
         else
           systemctl freeze --user "$unit"
-          ${notifySend} --transient --urgency=critical -t 5000 "$unit" "Frozen"
+          ${osd} status 󰜗 "$unit" "Frozen" on
         fi
-      '';
-
-  # By design, the wayland clipboard does not sync with unfocused x clients.
-  # It's possible to workaround this but constantly syncing the X clipboard but
-  # in my experience the workaround is quite buggy and breaks basic clipboard
-  # functionality. Since I don't paste into wine applications very frequently,
-  # having a bind to manually sync is an acceptable workaround.
-  # https://github.com/hyprwm/Hyprland/issues/2319
-  syncClipboard =
-    pkgs.writeShellScript "hypr-sync-clipboard" # bash
-      ''
-        set -o pipefail
-        echo -n "$(${getExe' pkgs.wl-clipboard "wl-paste"} -n)" | ${getExe pkgs.xclip} -selection clipboard && \
-          ${notifySend} --transient --urgency=low -t 2000 'Hyprland' 'Synced Wayland clipboard with X11' || \
-          ${notifySend} --transient --urgency=critical -t 2000 'Hyprland' 'Clipboard sync failed'
       '';
 
   modifyBrightness = pkgs.writeShellScript "hypr-modify-brightness" ''
     ${throttleHyprlandRepeatBind "brightness" 10}
     ${getExe pkgs.brightnessctl} set -e4 "$1"
-    brightness=$(${getExe pkgs.brightnessctl} get --percentage)
-    ${notifySend} --transient --urgency=low -t 2000 \
-      -h 'string:x-canonical-private-synchronous:brightness' "Display" "Brightness $brightness%"
+    brightness=$(${getExe pkgs.brightnessctl} get -e4 --percentage)
+    ${osd} brightness "$brightness"
+  '';
+
+  # Notifications are only useful for saved screenshots, which have a thumbnail,
+  # and errors. Otherwise all it says is that something was copied.
+  screenshotNotify = pkgs.writeShellScriptBin "notify-send" ''
+    # Arguments are always --app-name <name> --urgency <urgency> [--icon <file>]
+    if [[ $5 == "--icon" ]]; then
+      exec ${lib.${ns}.notifyFile pkgs} "$6" "$@"
+    elif [[ $4 == "normal" ]]; then
+      exec ${osd} status 󰄀 "Screenshot" "Copied" on
+    fi
+    exec ${getExe pkgs.libnotify} "$@"
   '';
 
   hyprscreenshot = addPatches (lib.${ns}.flakePkgs args "hyprscreenshot").default [
     "hyprscreenshot-immediate-action.patch"
   ];
 
-  takeScreenshot = "${getExe hyprscreenshot} --notify --output-dir ${config.xdg.userDirs.extraConfig.SCREENSHOTS}";
+  takeScreenshot = pkgs.writeShellScript "take-screenshot" ''
+    export PATH="${screenshotNotify}/bin:$PATH"
+    exec ${getExe hyprscreenshot} --notify --output-dir ${config.xdg.userDirs.extraConfig.SCREENSHOTS} "$@"
+  '';
 in
 {
   # Force secondaryModKey VM variant because binds are repeated on host
@@ -82,14 +79,6 @@ in
 
   ns.desktop.hyprland.extraConf = # lua
     ''
-      local function notify(sync_id, title, message)
-        hl.exec_cmd(
-          "${notifySend} --transient --urgency=low -t 2000 "
-          .. "-h 'string:x-canonical-private-synchronous:" .. sync_id .. "' "
-          .. "'" .. title .. "' '" .. message .. "'"
-        )
-      end
-
       function toggle_floating()
         local w = hl.get_active_window()
         if w == nil then return end
@@ -160,7 +149,7 @@ in
             },
           },
         })
-        notify("hypr-scale-tablet", "Hyprland", "Scaled tablet to active window")
+        hl.exec_cmd("${osd} status 󰓶 Tablet 'Scaled to active window' on")
       end
 
       function toggle_freeze()
@@ -221,7 +210,6 @@ in
       hl.bind(mod_shift .. " + Z", hl.dsp.window.pin())
       hl.bind(mod .. " + R", hl.dsp.layout("splitratio 1 exact"))
       hl.bind(mod_shift .. " + R", make_16_by_9)
-      hl.bind(mod_shift_ctrl .. " + V", hl.dsp.exec_cmd("${syncClipboard}"))
       hl.bind(mod .. " + Y", scale_tablet_to_window)
       hl.bind(mod .. " + P", toggle_freeze)
 

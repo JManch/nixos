@@ -95,10 +95,7 @@ in
             paths = mkOption {
               type = with types; listOf str;
               default = [ ];
-              example = [
-                "waybar/config"
-                "waybar/style.css"
-              ];
+              example = [ ".config/alacritty/alacritty.toml" ];
               description = ''
                 List of paths relative to $HOME that point to files managed
                 by home-manager that contain hex colors we want to switch
@@ -155,10 +152,7 @@ in
       );
       default = { };
       example = {
-        waybar.paths = [
-          "waybar/config"
-          "waybar/style.css"
-        ];
+        alacritty.paths = [ ".config/alacritty/alacritty.toml" ];
       };
       description = ''
         Attribute set of applications that should have color scheme switching
@@ -172,7 +166,7 @@ in
     package = addPatches pkgs.darkman [
       # Patch prevents darkman running switch scripts for the start-up transition
       # from null->dark as our applications are dark themed by default. Otherwise
-      # services such as waybar get an unnecessary restart when the graphical-session
+      # applications get an unnecessary reload when the graphical-session
       # is started. Could potentially be solved by starting darkman before the
       # graphical-session starts with WantedBy=default.target (which is what upstream
       # does). The problem with this method is that switch scripts can trigger after

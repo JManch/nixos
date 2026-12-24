@@ -23,7 +23,6 @@ let
   inherit (lib)
     ns
     mkOption
-    mkBefore
     mkIf
     mkEnableOption
     types
@@ -44,6 +43,7 @@ let
     genAttrs
     ;
   inherit (config.${ns}.core) home-manager;
+  quickshell = config.${ns}.hmNs.desktop.services.quickshell or { };
   profiles = (config.${ns}.hmNs.programs.gaming.gamemode.profiles or { }) // cfg.profiles;
 
   gamemoderun = pkgs.writeShellApplication {
@@ -139,6 +139,10 @@ let
         done
       }
 
+      refresh_indicator() {
+        ${if quickshell.enable or false then "${quickshell.ipc} shell refresh gamemode || true" else ":"}
+      }
+
       applied_inst=""
       applied_profiles=""
       if [[ -s $applied_file ]]; then
@@ -153,9 +157,11 @@ let
         profiles=$(resolve_profiles "$inst")
         apply_profiles start "$profiles"
         echo "$inst $profiles" > "$applied_file"
+        refresh_indicator
       elif [[ $applied_inst == "$inst" ]]; then
         apply_profiles stop "$applied_profiles"
         rm -f "$applied_file"
+        refresh_indicator
       fi
     '';
   };
@@ -274,15 +280,11 @@ in
   };
 
   ns.hm = mkIf home-manager.enable {
-    programs.waybar.settings.bar = {
-      modules-right = mkBefore [ "custom/gamemode" ];
-      "custom/gamemode" = {
-        format = "<span color='#${config.${ns}.hm.colorScheme.palette.base04}'>󰊴 </span> {}";
-        exec = "test -s \"$XDG_RUNTIME_DIR/gamemode/applied\" && echo -n 'GameMode' || echo -n ''";
-        interval = 30;
-        tooltip = false;
-        on-click-right = "systemctl stop --user 'gamemode@*.service'";
-      };
+    ${ns}.desktop.services.quickshell.indicators.gamemode = {
+      icon = "󰊴";
+      text = "GameMode";
+      check = "test -s \"$XDG_RUNTIME_DIR/gamemode/applied\"";
+      onRightClick = "systemctl stop --user 'gamemode@*.service'";
     };
   };
 }

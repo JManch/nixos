@@ -97,12 +97,11 @@ in
 
   ns.persistence.directories = [ ".local/share/chatterino/Settings" ];
 
-  programs.waybar.settings.bar = mkIf (lib.${ns}.isHyprland config) {
-    "hyprland/workspaces".format-icons.TWITCH = "󰕃";
-  };
-
   ns.desktop = {
-    services.waybar.autoHideWorkspaces = [ "TWITCH" ];
+    services.quickshell = {
+      autoHideWorkspaces = [ "TWITCH" ];
+      workspaceIcons.TWITCH = "󰕃";
+    };
     hyprland.namedWorkspaces.TWITCH.monitor = secondMonitor.name;
 
     hyprland.binds = [

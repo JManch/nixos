@@ -149,6 +149,9 @@ let
   };
 in
 {
+  # Provides the bar, launcher, notifications and volume/brightness indicators
+  requirements = [ "desktop.services.quickshell" ];
+
   asserts = [
     (!osConfig.xdg.portal.enable)
     "The os xdg portal must be disabled when using Hyprland as it is configured using home-manager"
@@ -413,7 +416,8 @@ in
         hl.animation({ leaf = "fadeOut", enabled = true, speed = 1.7, bezier = "easeOutCubic"})
         hl.animation({ leaf = "fadeSwitch", enabled = false})
         hl.animation({ leaf = "fadeDim", enabled = true, speed = 4, bezier = "fluentDecel"})
-        hl.animation({ leaf = "workspaces", speed = 3, bezier = "easeOutCubic", style = "slide", enabled = ${
+        -- Matches the workspace indicator in quickshell
+        hl.animation({ leaf = "workspaces", speed = 2.2, bezier = "easeOutCubic", style = "slide", enabled = ${
           if cfg.animations then "true" else "false"
         }})
         hl.animation({ leaf = "specialWorkspace", speed = 3, bezier = "easeOutCubic", style = "slidevert", enabled = ${

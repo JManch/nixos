@@ -1,0 +1,166 @@
+import QtQuick
+import QtQuick.Layouts
+import qs.components
+import qs.notifications
+import qs.services
+
+Item {
+    id: root
+
+    required property string monitor
+    required property int maxHeight
+    readonly property int padding: 16
+
+    // Close first so that we don't end up in screenshots or recordings
+    function closeAndRun(action: var): void {
+        Panels.closeControl();
+        afterClose.action = action;
+        afterClose.restart();
+    }
+
+    implicitHeight: layout.implicitHeight + 2 * padding + (history.visible ? history.height + layout.spacing : 0)
+
+    ColumnLayout {
+        id: layout
+
+        x: root.padding
+        y: root.padding
+        width: parent.width - 2 * root.padding
+        spacing: 12
+
+        // In the bar on desktops
+        Stats {
+            Layout.fillWidth: true
+            visible: Config.laptop
+            onClicked: root.closeAndRun(() => Config.run(Config.commands.systemMonitor))
+        }
+
+        PowerProfile {
+            Layout.fillWidth: true
+            visible: Config.devices.powerProfiles
+        }
+
+        Slider {
+            Layout.fillWidth: true
+            visible: Brightness.available
+            icon: Brightness.icon(Brightness.perceived)
+            value: Brightness.perceived
+            onMoved: value => Brightness.setPerceived(value)
+        }
+
+        MediaCard {
+            Layout.fillWidth: true
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            // Record the whole screen or a selection
+            Button {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                visible: !Recorder.active
+                icon: "󰑋"
+                label: "Screen"
+                onClicked: root.closeAndRun(() => Recorder.start(root.monitor))
+            }
+
+            Button {
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                visible: !Recorder.active
+                icon: "󰩬"
+                label: "Region"
+                onClicked: root.closeAndRun(() => Recorder.startRegion())
+            }
+
+            Button {
+                Layout.fillWidth: true
+                visible: Recorder.active
+                active: true
+                icon: "󰓛"
+                label: "Stop recording"
+                onClicked: Recorder.stop()
+            }
+
+            // Takes effect from the next recording
+            Button {
+                implicitWidth: 56
+                active: Recorder.highQuality
+                label: active ? "HQ" : "LQ"
+                onClicked: Recorder.highQuality = !Recorder.highQuality
+            }
+        }
+
+        PowerButtons {
+            Layout.fillWidth: true
+            onTriggered: command => root.closeAndRun(() => Config.run(command))
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+
+            StyledText {
+                Layout.fillWidth: true
+                color: Theme.muted
+                font.pixelSize: 13
+                text: Notifs.dnd ? "Do not disturb" : Notifs.history.length > 0 ? "Notifications" : "No notifications"
+            }
+
+            Button {
+                implicitHeight: 28
+                active: Notifs.dnd
+                icon: active ? "󰂛" : "󰂚"
+                onClicked: Notifs.dnd = !Notifs.dnd
+            }
+
+            Button {
+                visible: Notifs.history.length > 0
+                implicitHeight: 28
+                label: "Clear"
+                onClicked: Notifs.clearHistory()
+            }
+        }
+    }
+
+    ListView {
+        id: history
+
+        // Takes whatever space is left so that it never gets cut off
+        readonly property real available: root.maxHeight - layout.implicitHeight - 2 * root.padding - layout.spacing
+
+        anchors {
+            top: layout.bottom
+            topMargin: layout.spacing
+        }
+        x: root.padding
+        width: layout.width
+        height: Math.min(contentHeight, available)
+        visible: count > 0
+        clip: true
+        spacing: 6
+        boundsBehavior: Flickable.StopAtBounds
+        model: Notifs.history
+
+        delegate: NotificationCard {
+            required property NotifEntry modelData
+
+            width: history.width
+            entry: modelData
+            compact: true
+            onDismissed: Notifs.forget(modelData)
+        }
+    }
+
+    Timer {
+        id: afterClose
+
+        property var action
+
+        // Closing the drawer destroys us shortly after the animation so this has to
+        // be shorter than the time the drawer lingers for
+        interval: Theme.normal - 20
+        onTriggered: action()
+    }
+}

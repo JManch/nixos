@@ -5,6 +5,7 @@
       enable = true;
       terminal = "Alacritty";
       windowManager = "hyprland";
+      launcher = "quickshell";
       xdg.lowercaseUserDirs = true;
 
       hyprland = {
@@ -15,12 +16,10 @@
       programs = {
         swaylock.enable = false;
         hyprlock.enable = true;
-        fuzzel.enable = true;
       };
 
       services = {
-        waybar.enable = true;
-        dunst.enable = true;
+        quickshell.enable = true;
         wlsunset.enable = true;
         hypridle.enable = true;
         wayvnc.enable = false;

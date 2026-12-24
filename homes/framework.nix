@@ -11,7 +11,7 @@
       terminal = "Alacritty";
       windowManager = "hyprland";
       locker = "hyprlock";
-      launcher = "fuzzel";
+      launcher = "quickshell";
       xdg.lowercaseUserDirs = true;
 
       style = {
@@ -34,13 +34,11 @@
       };
 
       services = {
-        dunst.enable = true;
         hyprsunset.enable = true;
         wluma.enable = false;
         hypridle.enable = true;
         hyprpaper.enable = true;
         darkman.enable = true;
-        poweralertd.chargeThreshold = 80;
 
         lan-mouse = {
           enable = true;
@@ -48,10 +46,9 @@
           defaultPositions."ncase-m1" = "top";
         };
 
-        waybar = {
+        quickshell = {
           enable = true;
           bottom = true;
-          powerOffMethod = "hibernate";
         };
 
         wallpaper = {

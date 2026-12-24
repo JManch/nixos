@@ -19,7 +19,6 @@ let
     elem
     types
     nameValuePair
-    mkBefore
     optionalAttrs
     hasAttr
     ;
@@ -148,15 +147,11 @@ in
     mkHyprlandCenterFloatRule "de\\.feschber\\.LanMouse" 25
       60;
 
-  programs.waybar.settings.bar = {
-    modules-right = mkBefore [ "custom/lan-mouse" ];
-    "custom/lan-mouse" = {
-      format = "<span color='#${config.colorScheme.palette.base04}'>󰍽 </span> {}";
-      exec = "systemctl is-active --quiet --user lan-mouse && echo -n 'Lan Mouse' || echo -n ''";
-      interval = 30;
-      on-click = "${getExe pkgs.app2unit} -t service de.feschber.LanMouse.desktop";
-      on-click-right = "systemctl stop --user lan-mouse && ${getExe pkgs.libnotify} --urgency=critical -t 5000 'Lan Mouse' 'Service stopped'";
-      tooltip = false;
-    };
+  ns.desktop.services.quickshell.indicators.lan-mouse = {
+    icon = "󰍽";
+    text = "Lan Mouse";
+    unit = "lan-mouse";
+    onClick = "${getExe pkgs.app2unit} -t service de.feschber.LanMouse.desktop";
+    onRightClick = "systemctl stop --user lan-mouse";
   };
 }

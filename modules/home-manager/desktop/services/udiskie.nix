@@ -26,7 +26,7 @@ in
     enable = true;
     automount = true;
     notify = true;
-    tray = "never"; # auto tray doesn't work with waybar tray
+    tray = "never";
   };
 
   systemd.user.services.udiskie = {

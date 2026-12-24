@@ -36,7 +36,7 @@ let
   inherit (config.${ns}.hardware) raspberry-pi;
   wpctl = getExe' pkgs.wireplumber "wpctl";
   pactl = getExe' pkgs.pulseaudio "pactl";
-  notify-send = getExe pkgs.libnotify;
+  osd = lib.${ns}.osdCommand pkgs config.${ns}.hmNs.desktop.services.quickshell;
 in
 [
   {
@@ -273,117 +273,6 @@ in
           };
           wantedBy = [ "graphical-session.target" ];
         };
-
-        # Monitors the PipeWire/PulseAudio event socket and emits volume and
-        # mute notifications for the default sink and source.
-        audio-notifications = mkIf (home-manager.enable && desktop.desktopEnvironment == null) {
-          description = "Audio notification monitor";
-          after = [
-            "wireplumber.service"
-            "graphical-session.target"
-          ];
-          requires = [ "wireplumber.service" ];
-          requisite = [ "graphical-session.target" ];
-          partOf = [ "graphical-session.target" ];
-          unitConfig.ConditionUser = "!@system";
-
-          serviceConfig = {
-            Slice = "background${lib.${ns}.sliceSuffix config}.slice";
-            Restart = "on-failure";
-            RestartSec = 2;
-            ExecStart = getExe (
-              pkgs.writeShellApplication {
-                name = "audio-notifications";
-                runtimeInputs = with pkgs; [
-                  coreutils
-                  pulseaudio
-                  wireplumber
-                  libnotify
-                  gnugrep
-                  gawk
-                  bc
-                ];
-                bashOptions = [
-                  "nounset"
-                  "pipefail"
-                ];
-                text = ''
-                  notify() {
-                    notify-send --transient -u "$1" -t 2000 \
-                      -h 'string:x-canonical-private-synchronous:pipewire-volume' "$2" "$3"
-                  }
-
-                  prev_sink_vol=""
-                  prev_sink_mute=""
-                  prev_source_mute=""
-
-                  handle_sink() {
-                    local output mute volume percentage vol description
-                    output=$(wpctl get-volume @DEFAULT_AUDIO_SINK@) || return
-                    if [[ $output == *MUTED* ]]; then mute="yes"; else mute="no"; fi
-                    volume=$(awk '{print $2}' <<< "$output")
-                    percentage=$(bc <<< "$volume * 100")
-                    vol="''${percentage%.*}"
-
-                    # The event was for a different sink so do nothing
-                    if [[ $mute == "$prev_sink_mute" && $vol == "$prev_sink_vol" ]]; then
-                      return
-                    fi
-
-                    description=$(wpctl inspect @DEFAULT_AUDIO_SINK@ | grep 'node\.description' | cut -d '"' -f 2)
-
-                    if [[ $mute != "$prev_sink_mute" ]]; then
-                      if [[ $mute == "yes" ]]; then
-                        [[ -n $quiet ]] || notify critical "$description" "Muted"
-                      else
-                        [[ -n $quiet ]] || notify critical "$description" "Unmuted"
-                      fi
-                    else
-                      [[ -n $quiet ]] || notify low "$description" "Volume $vol%"
-                    fi
-
-                    prev_sink_mute="$mute"
-                    prev_sink_vol="$vol"
-                  }
-
-                  handle_source() {
-                    local inspect_data class output mute description
-                    inspect_data=$(wpctl inspect @DEFAULT_AUDIO_SOURCE@) || return
-                    # @DEFAULT_AUDIO_SOURCE@ can resolve to a sink if no sources exist
-                    # https://gitlab.freedesktop.org/pipewire/wireplumber/-/issues/509
-                    class=$(grep 'media\.class' <<< "$inspect_data" | cut -d '"' -f 2)
-                    [[ $class == "Audio/Source" ]] || return
-
-                    output=$(wpctl get-volume @DEFAULT_AUDIO_SOURCE@) || return
-                    if [[ $output == *MUTED* ]]; then mute="yes"; else mute="no"; fi
-                    [[ $mute == "$prev_source_mute" ]] && return
-
-                    description=$(grep 'node\.description' <<< "$inspect_data" | cut -d '"' -f 2)
-                    if [[ $mute == "yes" ]]; then
-                      [[ -n $quiet ]] || notify critical "$description" "Microphone Muted"
-                    else
-                      [[ -n $quiet ]] || notify critical "$description" "Microphone Unmuted"
-                    fi
-                    prev_source_mute="$mute"
-                  }
-
-                  quiet="1"
-                  handle_sink
-                  handle_source
-                  quiet=""
-
-                  pactl subscribe | while read -r line; do
-                    case "$line" in
-                      *"'change' on sink #"*) handle_sink ;;
-                      *"'change' on source #"*) handle_source ;;
-                    esac
-                  done
-                '';
-              }
-            );
-          };
-          wantedBy = [ "graphical-session.target" ];
-        };
       };
     };
 
@@ -401,8 +290,7 @@ in
           # @DEFAULT_AUDIO_SOURCE@ can resolve to a sink if no sources exist
           # https://gitlab.freedesktop.org/pipewire/wireplumber/-/issues/509
           if [[ "Audio/''${class^}" != $(echo "$inspect_data" | grep 'media\.class' | cut -d '"' -f 2) ]]; then
-            ${notify-send} --transient -u critical -t 2000 \
-              -h 'string:x-canonical-private-synchronous:pipewire-volume' 'Toggle Mute' "''${class^} device does not exist"
+            ${osd} status 󰖁 "Toggle Mute" "No $class device" alert
             exit 0
           fi
 
@@ -416,22 +304,15 @@ in
           after=$(${wpctl} get-volume @DEFAULT_AUDIO_SINK@)
 
           # Pipewire only emits a change event when the volume actually
-          # changes so the notification monitor never fires when the volume is
-          # already clamped at 0% or 100%. Notify ourselves in that case.
+          # changes so the volume indicator isn't shown when the volume is already
+          # clamped at 0% or 100%. Show it ourselves in that case.
           if [[ $before == "$after" ]]; then
-            description=$(${wpctl} inspect @DEFAULT_AUDIO_SINK@ | grep 'node\.description' | cut -d '"' -f 2)
-            ${notify-send} --transient -u low -t 2000 \
-              -h 'string:x-canonical-private-synchronous:pipewire-volume' \
-              "$description" "Volume $(awk '{printf "%d", $2 * 100}' <<< "$after")%"
+            ${osd} volume
           fi
         '';
       in
       mkIf (home-manager.enable && desktop.desktopEnvironment == null) {
         dconf.settings."com/saivert/pwvucontrol".enable-overamplification = true;
-        programs.waybar.settings.bar = {
-          "wireplumber#sink".on-click-right = "${toggleAudioMute} sink";
-          "wireplumber#source".on-click = "${toggleAudioMute} source";
-        };
 
         ${ns}.desktop = {
           programs.locker = {

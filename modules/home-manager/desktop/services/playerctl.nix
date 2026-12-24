@@ -15,6 +15,7 @@ let
     ;
   inherit (lib.${ns}) mkHyprBind mkHyprExec;
   inherit (cfg) musicPlayers;
+  osd = lib.${ns}.osdCommand pkgs config.${ns}.desktop.services.quickshell;
   playerctl = getExe pkgs.playerctl;
 
   modifyPlayerVolume =
@@ -28,7 +29,6 @@ let
       name = "modify-${name}-volume";
       runtimeInputs =
         (with pkgs; [
-          libnotify
           gawk
           bc
         ])
@@ -37,8 +37,7 @@ let
         increment=$1
         set +e
         if ! current_vol=$(playerctl volume ${arg}); then
-          notify-send --urgency=critical -t 2000 \
-            -h 'string:x-canonical-private-synchronous:playerctl-${name}-volume' '${upperName}' 'No ${name} player running'
+          ${osd} status 󰝛 "${upperName}" "No player running" alert
           exit 1
         fi
         set -e
@@ -55,8 +54,7 @@ let
 
         playerctl volume "$new_vol" ${arg}
         actual_vol=$(playerctl volume ${arg} | awk '{print int($1 * 100)}')
-        notify-send --urgency=low -t 2000 \
-          -h 'string:x-canonical-private-synchronous:playerctl-${name}-volume' '${upperName}' "Volume ''${actual_vol%.*}%"
+        ${osd} level 󰝚 "${upperName}" "$actual_vol%" "$actual_vol"
       '';
     };
 in
@@ -91,10 +89,18 @@ in
       (mkHyprExec "" "XF86AudioPrev" "${playerctl} previous")
       (mkHyprExec "" "XF86AudioPlay" "${playerctl} play-pause")
       (mkHyprExec "" "XF86AudioPause" "${playerctl} pause")
-      (mkHyprBind "mod" "XF86AudioRaiseVolume" ''hl.dsp.exec_cmd("${getExe (modifyPlayerVolume true)} 5"), { repeating = true }'')
-      (mkHyprBind "mod" "XF86AudioLowerVolume" ''hl.dsp.exec_cmd("${getExe (modifyPlayerVolume true)} -5"), { repeating = true }'')
-      (mkHyprBind "mod_shift" "XF86AudioRaiseVolume" ''hl.dsp.exec_cmd("${getExe (modifyPlayerVolume false)} 5"), { repeating = true }'')
-      (mkHyprBind "mod_shift" "XF86AudioLowerVolume" ''hl.dsp.exec_cmd("${getExe (modifyPlayerVolume false)} -5"), { repeating = true }'')
+      (mkHyprBind "mod" "XF86AudioRaiseVolume"
+        ''hl.dsp.exec_cmd("${getExe (modifyPlayerVolume true)} 5"), { repeating = true }''
+      )
+      (mkHyprBind "mod" "XF86AudioLowerVolume"
+        ''hl.dsp.exec_cmd("${getExe (modifyPlayerVolume true)} -5"), { repeating = true }''
+      )
+      (mkHyprBind "mod_shift" "XF86AudioRaiseVolume"
+        ''hl.dsp.exec_cmd("${getExe (modifyPlayerVolume false)} 5"), { repeating = true }''
+      )
+      (mkHyprBind "mod_shift" "XF86AudioLowerVolume"
+        ''hl.dsp.exec_cmd("${getExe (modifyPlayerVolume false)} -5"), { repeating = true }''
+      )
     ];
 
     hyprland.extraConf = # lua

@@ -1,0 +1,12 @@
+diff --git a/src/services/polkit/agentimpl.cpp b/src/services/polkit/agentimpl.cpp
+--- a/src/services/polkit/agentimpl.cpp
++++ b/src/services/polkit/agentimpl.cpp
+@@ -108,7 +108,7 @@ void PolkitAgentImpl::initiateAuthentication(AuthRequest* request) {
+ 
+ 	this->queuedRequests.emplace_back(request);
+ 
+-	if (this->queuedRequests.size() == 1) {
++	if (!this->bActiveFlow.value()) {
+ 		this->activateAuthenticationRequest();
+ 	}
+ }

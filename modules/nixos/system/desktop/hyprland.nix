@@ -19,7 +19,6 @@ let
     ;
   inherit (lib.${ns})
     isHyprland
-    sliceSuffix
     flakePkgs
     getHyprlandMonitorConfig
     ;
@@ -39,15 +38,6 @@ in
 
     # We configure xdg-portal with home-manager
     xdg.portal.enable = mkForce false;
-
-    # https://discourse.nixos.org/t/how-to-enable-upstream-systemd-user-services-declaratively/7649/9
-    systemd.packages = [ (flakePkgs args "hyprpolkitagent").default ];
-    systemd.user.services.hyprpolkitagent = {
-      path = mkForce [ ]; # reason explained in desktop/root.nix
-      requisite = [ "graphical-session.target" ];
-      serviceConfig.Slice = "session${sliceSuffix config}.slice";
-      wantedBy = [ "graphical-session.target" ];
-    };
 
     ns.programs.gaming.gamemode.profiles =
       let

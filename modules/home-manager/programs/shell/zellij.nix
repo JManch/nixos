@@ -400,6 +400,19 @@ in
       load_plugins {
       }
 
+      attention {
+        // Commands running for longer than 10 seconds count as working
+        track_commands true
+        ${optionalString (desktop.services.quickshell.enable or false) ''
+          // Displayed in the bar instead
+          desktop_notifications {
+            needs_you false
+            failed false
+            done false
+          }
+        ''}
+      }
+
       web_client {
         font "monospace"
       }

@@ -22,7 +22,6 @@
       hyprland = {
         vrr = true;
         tearing = true;
-        animations = false;
         directScanout = true;
         secondaryModKey = "SUPER"; # for some reason VMs ignore keyd remaps
         # Fixes washed out colours when the ICC profile is applied

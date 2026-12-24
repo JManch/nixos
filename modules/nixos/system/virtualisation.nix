@@ -339,8 +339,8 @@ in
           };
 
           binds = [
-            (lib.${ns}.mkHyprBind "mod" "V" "hl.dsp.focus({ workspace = ${namedWorkspaceIDs.VM} })")
-            (lib.${ns}.mkHyprBind "mod_shift" "V" "hl.dsp.window.move({ workspace = ${namedWorkspaceIDs.VM} })")
+            (lib.${ns}.mkHyprBind "mod" "O" "hl.dsp.focus({ workspace = ${namedWorkspaceIDs.VM} })")
+            (lib.${ns}.mkHyprBind "mod_shift" "O" "hl.dsp.window.move({ workspace = ${namedWorkspaceIDs.VM} })")
           ];
 
           extraConf = # lua

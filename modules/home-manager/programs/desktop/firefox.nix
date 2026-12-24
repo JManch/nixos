@@ -185,7 +185,7 @@ in
       # Preferred activation distance
       sed 's/^  --uc-toolbox-rotation:.*/  --uc-toolbox-rotation: 70deg;/' -i $out
       # Without this replacement the tab bar has a black background
-      sed 's/^@media  (-moz-platform: windows){/@media {/' -i $out
+      substituteInPlace $out --replace-fail 'var(--lwt-accent-color,black)' 'var(--lwt-accent-color,-moz-dialog)'
     ''
   );
 

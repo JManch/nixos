@@ -89,6 +89,9 @@ let
       max_duration_secs = 900;
     };
 
+    # Ending a dictation with "submit" presses enter instead of typing it
+    text.smart_auto_submit = true;
+
     output = {
       # Hyprland sends the paste shortcut straight to the focused window so it
       # can't trigger binds, even if modifiers are held

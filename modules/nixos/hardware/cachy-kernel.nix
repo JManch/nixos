@@ -43,9 +43,12 @@
         flakePkgs.linuxKernel.packagesFor kernel
       )).extend
         (
-          _: _: {
+          final: _: {
             zfs_cachyos = flakePackages.zfs-cachyos.override {
               inherit kernel;
+              # Without this the module is built with the make flags (compiler and
+              # build dir) of the default kernel instead of our overridden one
+              inherit (final) callPackage;
             };
           }
         );

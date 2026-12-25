@@ -82,11 +82,17 @@ stdenv.mkDerivation {
 
     # Fluxer uses APPIMAGE (or Electron's own path) as the command it writes
     # into its autostart entry. Chromium only honours the last
-    # --enable-features and loads libva at runtime for VA-API video decoding.
+    # --enable-features and loads libva for VA-API video decoding and pipewire
+    # for the camera at runtime.
     wrapProgram $out/bin/fluxer \
       --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-wayland-ime=true}}" \
-      --add-flags "--enable-features=AcceleratedVideoDecodeLinuxGL\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+,WaylandWindowDecorations,WebRTCPipeWireCapturer}}" \
-      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ libva ]} \
+      --add-flags "--enable-features=AcceleratedVideoDecodeLinuxGL\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+,WaylandWindowDecorations,WebRTCPipeWireCapturer,WebRtcPipeWireCamera}}" \
+      --prefix LD_LIBRARY_PATH : ${
+        lib.makeLibraryPath [
+          libva
+          pipewire
+        ]
+      } \
       --set-default ELECTRON_FORCE_IS_PACKAGED 1 \
       --set FLUXER_DISABLE_DESKTOP_FILE 1 \
       --set FLUXER_DISABLE_UPDATE_CHECK 1 \

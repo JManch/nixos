@@ -33,10 +33,6 @@
       config.${lib.ns}.hardware.cachy-kernel.package {
         arch = "x86_64-v3";
         kernelPackage = "linux-cachyos-latest";
-        flake =
-          # get the narHash with nix flake metadata
-          builtins.getFlake
-            "github:xddxdd/nix-cachyos-kernel/a7007e69122c80d09252224b19cc5ad466627217?narHash=sha256-Vp8DehfkzNRa%2BzOL7qU5y%2BM8FpTdS/k60br1vggwf24%3D";
       }
     );
 

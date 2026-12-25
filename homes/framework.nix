@@ -20,6 +20,7 @@
       };
 
       hyprland = {
+        hyprcursor.package = null;
         vrr = true;
         tearing = true;
         directScanout = true;

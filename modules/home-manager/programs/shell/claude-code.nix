@@ -506,6 +506,7 @@ in
       spinnerTipsEnabled = false;
       theme = "custom:base16";
       autoCompactEnabled = false;
+      enableWorkflows = true;
       hooks.PostToolUse = [
         {
           matcher = "Edit|Write|MultiEdit";

@@ -114,8 +114,7 @@
         }
       );
 
-    # Can use pkgs.kernelPackages.zfs_cachyos if it compiles
-    zfs.package = lib.mkForce pkgs.zfs;
+    zfs.package = lib.mkForce config.boot.kernelPackages.zfs_cachyos;
   };
 
   ${lib.ns} = {

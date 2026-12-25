@@ -239,7 +239,6 @@ in
                   coreutils
                   wireplumber
                   pulseaudio
-                  gnugrep
                 ];
                 bashOptions = [
                   "nounset"
@@ -262,11 +261,6 @@ in
                   ${optionalString (cfg.defaultSink != null) "pactl set-default-sink \"${cfg.defaultSink}\""}
                   ${optionalString (cfg.defaultSource != null) "pactl set-default-source \"${cfg.defaultSource}\""}
                   wpctl set-mute @DEFAULT_AUDIO_SINK@ ${if cfg.alwaysMuteSink then "1" else "0"}
-                  # @DEFAULT_AUDIO_SOURCE@ can resolve to a sink if no sources exist
-                  # https://gitlab.freedesktop.org/pipewire/wireplumber/-/issues/509
-                  if [[ $(wpctl inspect @DEFAULT_AUDIO_SOURCE@ | grep 'media\.class' | cut -d '"' -f 2) == "Audio/Source" ]]; then
-                    wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 1
-                  fi
                 '';
               }
             );

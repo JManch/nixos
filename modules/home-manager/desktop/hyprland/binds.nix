@@ -47,7 +47,9 @@ let
 
   modifyBrightness = pkgs.writeShellScript "hypr-modify-brightness" ''
     ${throttleHyprlandRepeatBind "brightness" 10}
-    ${getExe pkgs.brightnessctl} set -e4 "$1"
+    # The minimum is 1% on the exponential scale. Panels don't get any darker below it so
+    # lots of presses wouldn't do anything.
+    ${getExe pkgs.brightnessctl} set -e4 --min-value=32% "$1"
     brightness=$(${getExe pkgs.brightnessctl} get --percentage)
     ${osd} brightness "$brightness"
   '';

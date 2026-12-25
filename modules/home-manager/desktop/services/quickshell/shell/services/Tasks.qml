@@ -24,7 +24,8 @@ Singleton {
     // Tray icons that aren't useful because we already display what they do
     readonly property list<var> trayItems: providers.map(provider => provider.trayItem).filter(item => item !== null)
 
-    // The last task that finished, failed or needs attention. Announced for a moment.
+    // The last task that finished, failed or needs attention. Announced for a moment, or
+    // until it's dismissed if the bar isn't there to show it afterwards.
     property var announcement: null
     property bool announcing: false
     property list<var> queue: []
@@ -41,15 +42,24 @@ Singleton {
     onDoneChanged: Qt.callLater(refresh)
 
     onTasksChanged: {
+        // Already dealt with
+        queue = queue.filter(isCurrent);
+        if (announcing && !isCurrent(announcement))
+            announceNext();
         const changed = tasks.filter(t => t.status !== "working" && !t.seen && t.time > lastChange);
         if (changed.length === 0)
             return;
         lastChange = changed[changed.length - 1].time;
         if (Notifs.dnd || Notifs.paused)
             return;
-        queue = [...queue, ...changed];
-        if (!announcing)
+        enqueue(changed);
+        if (!announcing) {
             announceNext();
+        } else if (BarState.covered && importance(queue[0]) > importance(announcement)) {
+            // It could take a long time until the current one gets dismissed
+            enqueue([announcement]);
+            announceNext();
+        }
     }
 
     function count(status: string): int {
@@ -69,6 +79,19 @@ Singleton {
         task?.provider.open(task);
     }
 
+    function importance(task: var): int {
+        return ["done", "failed", "needsYou"].indexOf(task.status);
+    }
+
+    // Most important first
+    function enqueue(tasks: list<var>): void {
+        queue = [...queue, ...tasks].sort((a, b) => importance(b) - importance(a) || a.time - b.time);
+    }
+
+    function isCurrent(task: var): bool {
+        return tasks.some(t => t.time === task.time && t.status === task.status);
+    }
+
     function announceNext(): void {
         if (queue.length === 0) {
             announcing = false;
@@ -77,13 +100,16 @@ Singleton {
         announcement = queue[0];
         queue = queue.slice(1);
         announcing = true;
-        announceTimer.restart();
+        if (announceTimer.running)
+            announceTimer.restart();
     }
 
     Timer {
         id: announceTimer
 
         interval: ({ failed: 8000, needsYou: 12000 })[root.announcement?.status] ?? 5000
+        running: root.announcing && !BarState.covered
+        repeat: true
         onTriggered: root.announceNext()
     }
 }

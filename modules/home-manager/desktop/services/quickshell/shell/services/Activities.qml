@@ -40,6 +40,7 @@ Singleton {
             active: Tasks.announcing
             // The others are already displayed next to the center
             badge: task?.status === "needsYou"
+            peekable: false
             icon: style.icon
             text: `${name.length > 26 ? `${name.slice(0, 25)}…` : name} ${style.verb}`
             color: style.color
@@ -53,6 +54,7 @@ Singleton {
                 Tasks.open(task);
                 Tasks.announceNext();
             }
+            onRightClicked: Tasks.announceNext()
         },
         Activity {
             // Not at the same time as the announcement

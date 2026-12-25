@@ -14,6 +14,9 @@ Singleton {
     // notifications so that doubles as our "is locked" state.
     readonly property bool anyVisible: !Notifs.paused && Quickshell.screens.some(s => !isHidden(s.name))
 
+    // Whether the bar on the focused monitor can't be seen. Maximised windows don't cover it.
+    readonly property bool covered: isHidden(Panels.focusedScreen) || (Hyprland.focusedMonitor?.activeWorkspace?.toplevels.values.some(t => t.wayland?.fullscreen) ?? false)
+
     function isHidden(monitor: string): bool {
         return hidden[monitor] ?? false;
     }

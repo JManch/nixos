@@ -70,12 +70,6 @@ Singleton {
             onClicked: Tasks.open(Tasks.list("needsYou")[0])
         },
         Activity {
-            active: ScreenShare.active
-            icon: "󱒃"
-            color: Theme.red
-            keepClock: true
-        },
-        Activity {
             active: Pomodoro.active
             icon: Pomodoro.running ? Pomodoro.icon : "󰏤"
             text: Format.timer(Pomodoro.seconds)
@@ -97,9 +91,6 @@ Singleton {
         property list<real> levels
         // Whether to stay visible when the bar is hidden or covered
         property bool overlay: false
-        // Bubble around the clock, or a quiet activity, instead of replacing it. The text
-        // isn't shown.
-        property bool keepClock: false
         // Blend in with the bar. For things that are active for a long time.
         property bool quiet: false
         // Whether to still show the icon when something more important has the center

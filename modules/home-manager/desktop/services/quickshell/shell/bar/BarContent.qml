@@ -56,6 +56,26 @@ Item {
         height: parent.height
         spacing: 17
 
+        // They come and go so nothing else moves if they are first
+        BarItem {
+            icon: Privacy.screen.active ? "󱒃" : ""
+            iconColor: Theme.red
+            tooltip: Privacy.screen.description
+        }
+
+        BarItem {
+            icon: Privacy.camera.active ? "󰕧" : ""
+            iconColor: Theme.red
+            tooltip: Privacy.camera.description
+        }
+
+        BarItem {
+            icon: Privacy.microphone.active ? Audio.micIcon(Privacy.microphone.muted) : ""
+            iconColor: Privacy.microphone.muted ? Theme.muted : Theme.red
+            tooltip: Privacy.microphone.description
+            onClicked: Audio.toggleMute(Privacy.microphone.device)
+        }
+
         SystemStats {
             visible: !Config.laptop
             height: parent.height
@@ -87,13 +107,6 @@ Item {
 
                 AudioMenu {}
             }
-        }
-
-        BarItem {
-            icon: Microphone.active ? Audio.micIcon(Microphone.muted) : ""
-            iconColor: Microphone.muted ? Theme.muted : Theme.red
-            tooltip: Microphone.description
-            onClicked: Audio.toggleMute(Microphone.device)
         }
 
         Battery {

@@ -87,6 +87,7 @@ in
           "dom.security.https_only_mode" = true;
           "media.hardware-video-decoding-vulkan.enabled" = true; # prefer vulkan decode (had bad experience with vaapi)
           "media.hardware-video-decoding-vulkan.direct-export.enabled" = true;
+          "media.webrtc.camera.allow-pipewire" = true; # otherwise the bar can't tell when the camera is in use
 
           # UI
           "layout.css.devPixelsPerPx" = cfg.uiScale;

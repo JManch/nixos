@@ -7,11 +7,9 @@ Rectangle {
 
     // Null whilst fading out
     required property var activity
-    // Whether a quiet activity is displayed on top of a colored background
-    property bool highlighted: false
     readonly property var shown: retained.value
     readonly property bool quiet: shown?.quiet ?? false
-    readonly property color foreground: quiet && !highlighted ? Theme.text : Theme.background
+    readonly property color foreground: quiet ? Theme.text : Theme.background
 
     signal peek
 
@@ -52,7 +50,7 @@ Rectangle {
 
         StyledText {
             height: parent.height
-            color: root.quiet && !root.highlighted ? Theme.muted : root.foreground
+            color: root.quiet ? Theme.muted : root.foreground
             font.pixelSize: 17
             text: root.shown?.icon ?? ""
         }

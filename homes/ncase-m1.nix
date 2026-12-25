@@ -55,6 +55,7 @@ in
         wayvnc.enable = true;
         awww.enable = true;
         hyprsunset.enable = true;
+        voxtype.enable = true;
 
         lan-mouse = {
           enable = true;

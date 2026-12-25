@@ -86,7 +86,6 @@ let
     notificationMonitor = if laptop then null else device.primaryMonitor.name;
 
     devices = {
-      inherit (device) backlight;
       battery = device.battery != null;
       bluetooth = bluetooth.enable;
       wifi = if networking.wireless.enable then networking.wireless.interface else null;
@@ -131,7 +130,6 @@ let
       iw = getExe pkgs.iw;
       ip = getExe' pkgs.iproute2 "ip";
       iwctl = getExe' pkgs.iwd "iwctl";
-      brightnessctl = getExe pkgs.brightnessctl;
       notifySend = getExe pkgs.libnotify;
       notifyFile = lib.${ns}.notifyFile pkgs;
       pomodoroSound = "${getExe' pkgs.pipewire "pw-play"} --volume 0.4 ${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/complete.oga";

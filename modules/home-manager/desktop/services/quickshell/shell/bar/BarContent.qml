@@ -100,8 +100,6 @@ Item {
             id: battery
         }
 
-        BluetoothItem {}
-
         BarItem {
             visible: Wifi.available && (Wifi.enabled || !Config.devices.hideDisabledWifi)
             dimmed: !Wifi.enabled

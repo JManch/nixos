@@ -97,7 +97,6 @@ ShellRoot {
         target: "osd"
 
         function brightness(percent: int): void {
-            Brightness.refresh();
             Osd.showBrightness(percent);
         }
 
@@ -118,11 +117,9 @@ ShellRoot {
     IpcHandler {
         target: "shell"
 
-        // Force an update of "brightness", "wifi", "stats" or the name of an indicator
+        // Force an update of "wifi", "stats" or the name of an indicator
         function refresh(element: string): string {
-            if (element === "brightness")
-                Brightness.refresh();
-            else if (element === "wifi")
+            if (element === "wifi")
                 Wifi.refresh();
             else if (element === "stats")
                 SysStats.refresh();

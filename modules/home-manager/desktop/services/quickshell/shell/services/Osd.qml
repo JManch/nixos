@@ -45,7 +45,7 @@ Singleton {
     }
 
     function showBrightness(percent: int): void {
-        showLevel(Brightness.icon(percent / 100), "Brightness", `${percent}%`, percent / 100);
+        showLevel(["󰃞", "󰃟", "󰃠"][Math.min(2, Math.floor(percent * 3 / 100))], "Brightness", `${percent}%`, percent / 100);
     }
 
     function showSink(): void {

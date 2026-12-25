@@ -40,12 +40,9 @@ Item {
             visible: Config.devices.powerProfiles
         }
 
-        Slider {
+        BluetoothCard {
             Layout.fillWidth: true
-            visible: Brightness.available
-            icon: Brightness.icon(Brightness.perceived)
-            value: Brightness.perceived
-            onMoved: value => Brightness.setPerceived(value)
+            onManage: root.closeAndRun(() => Config.run(Config.commands.bluetoothManager))
         }
 
         MediaCard {

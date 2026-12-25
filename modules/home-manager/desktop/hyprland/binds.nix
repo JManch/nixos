@@ -48,7 +48,7 @@ let
   modifyBrightness = pkgs.writeShellScript "hypr-modify-brightness" ''
     ${throttleHyprlandRepeatBind "brightness" 10}
     ${getExe pkgs.brightnessctl} set -e4 "$1"
-    brightness=$(${getExe pkgs.brightnessctl} get -e4 --percentage)
+    brightness=$(${getExe pkgs.brightnessctl} get --percentage)
     ${osd} brightness "$brightness"
   '';
 

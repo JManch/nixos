@@ -46,7 +46,7 @@
     "lanzaboote": "github:nix-community/lanzaboote",
     "mint": "github:trumank/mint",
     "neohubapi": "https://files.pythonhosted.org/packages/source/n/neohubapi/neohubapi-{version}.tar.gz",
-    "nix-cachyos-kernel": "github:xddxdd/nix-cachyos-kernel?rev=25715fe8483d0eb539599056aebcad2125c2b7de",
+    "nix-cachyos-kernel": "github:xddxdd/nix-cachyos-kernel?rev=70bd3dadd8a7f919029743463e5256865c00b23d",
     "nix-colors": "github:misterio77/nix-colors",
     "nix-flatpak": "github:gmodena/nix-flatpak",
     "nix-index-database": "github:nix-community/nix-index-database",
@@ -694,9 +694,9 @@
     "type": "github",
     "owner": "xddxdd",
     "repo": "nix-cachyos-kernel",
-    "rev": "25715fe8483d0eb539599056aebcad2125c2b7de",
-    "narHash": "sha256-vNfYIau/npSHA8NRGLQ+1ORrXh/FVRkg6ZlJc5gD4lA=",
-    "lastModified": 1797066563,
+    "rev": "70bd3dadd8a7f919029743463e5256865c00b23d",
+    "narHash": "sha256-2liMWpyZrp/mq1OVZ93TomMK7CzCnGRvG+BHn9dKmiM=",
+    "lastModified": 1798150888,
     "public": true
   },
   "nix-colors": {

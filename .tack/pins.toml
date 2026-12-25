@@ -131,7 +131,7 @@ url = "github:JManch/hm-gnome-keybinds"
 type = "flake"
 
 [inputs.packages.nix-cachyos-kernel]
-url = "github:xddxdd/nix-cachyos-kernel?rev=25715fe8483d0eb539599056aebcad2125c2b7de"
+url = "github:xddxdd/nix-cachyos-kernel?rev=70bd3dadd8a7f919029743463e5256865c00b23d"
 exclude_follow = ["nixpkgs"]
 
 [inputs.packages.jailed-agents]

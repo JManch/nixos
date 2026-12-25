@@ -28,10 +28,14 @@ Singleton {
 
     readonly property real sourceVolume: source?.audio?.volume ?? 0
     readonly property bool sourceMuted: source?.audio?.muted ?? true
-    readonly property string sourceIcon: sourceMuted ? "󰍭" : "󰍬"
+    readonly property string sourceIcon: micIcon(sourceMuted)
 
     function icon(volume: real, muted: bool): string {
         return muted ? "󰖁" : volume < 0.33 ? "󰖀" : "󰕾";
+    }
+
+    function micIcon(muted: bool): string {
+        return muted ? "󰍭" : "󰍬";
     }
 
     function devices(sinks: bool): list<PwNode> {

@@ -90,10 +90,10 @@ Item {
         }
 
         BarItem {
-            icon: Audio.sourceMuted ? "" : Audio.sourceIcon
-            iconColor: Theme.red
-            tooltip: Audio.describe(Audio.source)
-            onClicked: Audio.toggleMute(Audio.source)
+            icon: Microphone.active ? Audio.micIcon(Microphone.muted) : ""
+            iconColor: Microphone.muted ? Theme.muted : Theme.red
+            tooltip: Microphone.description
+            onClicked: Audio.toggleMute(Microphone.device)
         }
 
         Battery {

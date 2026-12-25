@@ -4,7 +4,6 @@
   pkgs,
   inputs,
   config,
-  osConfig,
   vmVariant,
 }:
 let
@@ -20,7 +19,7 @@ let
     mkOption
     types
     ;
-  inherit (lib.${ns}) isHyprland sliceSuffix;
+  inherit (lib.${ns}) isHyprland;
   inherit (config.${ns}) desktop;
   inherit (desktop.programs) locker;
   systemctl = getExe' pkgs.systemd "systemctl";
@@ -91,7 +90,7 @@ in
     Service = {
       Type = "dbus";
       BusName = "org.freedesktop.ScreenSaver";
-      Slice = "background${sliceSuffix osConfig}.slice";
+      Slice = "background.slice";
     };
   };
 

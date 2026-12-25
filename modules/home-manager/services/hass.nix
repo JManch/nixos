@@ -66,7 +66,7 @@ in
     };
 
     Service = {
-      Slice = "background${lib.${ns}.sliceSuffix osConfig}.slice";
+      Slice = "background.slice";
       ExecStart = pkgs.writeShellScript "hass-active-heartbeat" ''
         while true
         do

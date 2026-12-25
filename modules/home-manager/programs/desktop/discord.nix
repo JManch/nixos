@@ -1,8 +1,4 @@
-{
-  lib,
-  pkgs,
-  osConfig,
-}:
+{ pkgs }:
 {
   home.packages = [
     pkgs.discord
@@ -15,12 +11,6 @@
       ''
         hl.window_rule({ match = { class = "vesktop|discord" }, workspace = "special:scratch3 silent" })
       '';
-
-    # Chromium apps randomly deploy scopes in app.slice
-    uwsm.appUnitOverrides."discord-.scope" = ''
-      [Scope]
-      Slice=app${lib.${lib.ns}.sliceSuffix osConfig}.slice
-    '';
   };
 
   ns.persistence.directories = [

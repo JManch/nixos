@@ -25,6 +25,7 @@ let
     literalExpression
     types
     optionalAttrs
+    versionOlder
     ;
   inherit (config.${ns}.core) device home-manager;
   homeUwsm = config.${ns}.hmNs.desktop.uwsm;
@@ -96,12 +97,19 @@ in
         The UWSM default desktop entry should not be a UWSM variant. Use the
         default non-UWSM desktop entry instead.
       ''
+      (versionOlder config.systemd.package.version "263")
+      ''
+        Systemd 263 lowers the default stop timeout of app-* user units from 90
+        to 10 seconds. Set TimeoutStopSec in the app unit overrides that need
+        longer (Steam, the gamemode game scopes and the locker's postUnlock
+        script). The Anki TimeoutStopSec=5s override can be dropped. Then remove
+        this assert.
+      ''
     ];
 
     environment = {
       systemPackages = [ pkgs.app2unit ];
       sessionVariables = {
-        APP2UNIT_SLICES = "a=app-graphical.slice b=background-graphical.slice s=session-graphical.slice";
         # Even though I use the -t service flag pretty much everywhere in my
         # config still keep the default behaviour as scope because this is
         # generally how apps should be launched if we interactively run `app2unit
@@ -109,10 +117,6 @@ in
         # script should run the the app in a service since there's no value in
         # process or input/output inheritance in these cases.
         APP2UNIT_TYPE = "scope";
-        # Having to include the desktop name in overrides just complicates
-        # things. I don't see much value in including desktop in the unit name
-        # as I only a single desktop session.
-        APP2UNIT_INSERT_XSD = "false";
       };
     };
 
@@ -239,10 +243,15 @@ in
 
     nixpkgs.overlays = [
       (_: prev: {
-        uwsm = prev.uwsm.overrideAttrs {
+        uwsm = prev.uwsm.overrideAttrs (old: {
           inherit (pins._meta.uwsm) version;
           src = pins.uwsm;
-        };
+          # Drops the deprecated *-graphical.slice units
+          mesonFlags =
+            assert lib.assertMsg (versionOlder pins._meta.uwsm.version "0.29")
+              "Simple slices are permanent since uwsm v0.29, remove the simple-slices flag";
+            old.mesonFlags ++ [ (lib.mesonEnable "simple-slices" true) ];
+        });
 
         app2unit = prev.app2unit.overrideAttrs {
           inherit (pins._meta.app2unit) version;

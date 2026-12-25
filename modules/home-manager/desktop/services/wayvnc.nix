@@ -9,7 +9,7 @@ let
     getExe
     getExe'
     ;
-  inherit (lib.${ns}) sliceSuffix mkHyprExec;
+  inherit (lib.${ns}) mkHyprExec;
   inherit (osConfig.${ns}.core.device) primaryMonitor;
 in
 {
@@ -24,7 +24,6 @@ in
     };
 
     Service = {
-      Slice = "app${sliceSuffix osConfig}.slice";
       ExecStart = "${getExe pkgs.wayvnc} --output=${primaryMonitor.name} --gpu --log-level info";
     };
   };
@@ -37,7 +36,6 @@ in
     };
 
     Service = {
-      Slice = "app${sliceSuffix osConfig}.slice";
       ExecStart = "${getExe pkgs.novnc} --listen 127.0.0.1:6080 --vnc 127.0.0.1:5900";
       SuccessExitStatus = 143;
     };

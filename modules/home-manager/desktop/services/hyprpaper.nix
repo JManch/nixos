@@ -2,7 +2,6 @@
   lib,
   pkgs,
   args,
-  osConfig,
 }:
 let
   inherit (lib) ns getExe getExe';
@@ -32,7 +31,7 @@ in
     };
 
     Service = {
-      Slice = "background${lib.${ns}.sliceSuffix osConfig}.slice";
+      Slice = "background.slice";
       ExecStart = getExe (lib.${ns}.flakePkgs args "hyprpaper").default;
     };
 

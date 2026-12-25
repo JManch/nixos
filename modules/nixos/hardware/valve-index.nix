@@ -179,11 +179,10 @@ in
       '';
     in
     {
+      partOf = [ "graphical-session.target" ];
       requires = [ "valve-index.service" ];
       after = [ "valve-index.service" ];
       serviceConfig = {
-        Slice = "app${lib.${ns}.sliceSuffix config}.slice";
-
         ExecStartPre = "-${pkgs.writeShellScript "monado-exec-start-pre" ''
           mkdir -p "$XDG_CONFIG_HOME/openvr"
           ln -sf ${openvrPaths} "$XDG_CONFIG_HOME/openvr/openvrpaths.vrpath"

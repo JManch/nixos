@@ -397,13 +397,6 @@ in
       in
       (modules.desktop.enable or false) && modules.desktop.windowManager == "hyprland";
 
-    sliceSuffix =
-      config:
-      assert
-        (!config ? home.stateVersion)
-        || throw "Slice suffix should be passed osConfig not Home Manager config";
-      optionalString (config.programs.uwsm.enable or false) "-graphical";
-
     # For applications that only allow a single instance to be open
     # FIX: Doesn't work with applications launched with xdg-terminal-exec as
     # the terminal with the target class exists before the application is

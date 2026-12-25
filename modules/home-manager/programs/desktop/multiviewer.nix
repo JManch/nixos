@@ -3,7 +3,6 @@
   pkgs,
   config,
   inputs,
-  osConfig,
 }:
 let
   inherit (lib)
@@ -12,7 +11,7 @@ let
     getExe
     singleton
     ;
-  inherit (lib.${ns}) isHyprland sliceSuffix;
+  inherit (lib.${ns}) isHyprland;
   inherit (config.${ns}.desktop.hyprland) modKey namedWorkspaceIDs;
 
   # This script acts as a replacement for Multiviewer's layout saving/loading
@@ -381,7 +380,6 @@ in
     };
 
     Service = {
-      Slice = "app${sliceSuffix osConfig}.slice";
       Environment = [ "PYTHONUNBUFFERED=1" ];
       ExecStart = hyprlandMultiviewerTiler;
       ExecStopPost = pkgs.writeShellScript "hyprland-multiviewer-tiling-exec-stop-post" ''

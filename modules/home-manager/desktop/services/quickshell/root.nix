@@ -25,7 +25,6 @@ let
     addPatches
     isHyprland
     mkHyprExec
-    sliceSuffix
     ;
   inherit (config.${ns}) desktop;
   inherit (config.${ns}.core) color-scheme;
@@ -309,7 +308,6 @@ in
       };
 
       Service = {
-        Slice = "app${sliceSuffix osConfig}.slice";
         Environment = [ "QS_ICON_THEME=${config.gtk.iconTheme.name}" ];
       };
     };

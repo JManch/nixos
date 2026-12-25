@@ -1,10 +1,9 @@
 {
   lib,
   pkgs,
-  osConfig,
 }:
 let
-  inherit (lib) ns getExe;
+  inherit (lib) getExe;
 in
 {
   enableOpt = false;
@@ -36,7 +35,6 @@ in
     };
 
     Service = {
-      Slice = "app${lib.${ns}.sliceSuffix osConfig}.slice";
       ExecStart = "${getExe pkgs.wlx-overlay-s} --show";
     };
 
@@ -52,7 +50,6 @@ in
     };
 
     Service = {
-      Slice = "app${lib.${ns}.sliceSuffix osConfig}.slice";
       ExecStart = "${getExe pkgs.wlx-overlay-s} --openvr --show";
     };
   };

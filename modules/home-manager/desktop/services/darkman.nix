@@ -32,11 +32,9 @@ let
     ;
   inherit (lib.${ns})
     addPatches
-    sliceSuffix
     wrapAlacrittyOpaque
     mkHyprExec
     ;
-  inherit (config.${ns}) desktop;
   inherit (osConfig.${ns}.core.device) hassIntegration;
   inherit (osConfig.${ns}.core.time-zone) coordinates;
   inherit (config.${ns}.services.hass) curlCommand;
@@ -204,7 +202,6 @@ in
       BindsTo = mkForce [ ];
       Requisite = [ "graphical-session.target" ];
     };
-    Service.Slice = mkForce "background${sliceSuffix osConfig}.slice";
   };
 
   # Remove the "Toggle darkman" desktop entry
@@ -233,7 +230,7 @@ in
     };
 
     Service = {
-      Slice = "background${sliceSuffix osConfig}.slice";
+      Slice = "background.slice";
       ExecStart = getExe (
         pkgs.writeShellApplication {
           name = "darkman-luminence-switcher";

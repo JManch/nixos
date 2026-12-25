@@ -2,7 +2,6 @@
   lib,
   pkgs,
   config,
-  osConfig,
 }:
 let
   inherit (lib)
@@ -11,7 +10,7 @@ let
     getExe'
     mapAttrs
     ;
-  inherit (lib.${ns}) mkHyprBind sliceSuffix;
+  inherit (lib.${ns}) mkHyprBind;
 
   osd = lib.${ns}.osdCommand pkgs config.${ns}.desktop.services.quickshell;
 
@@ -190,7 +189,6 @@ in
     };
 
     Service = {
-      Slice = "background${sliceSuffix osConfig}.slice";
       ExecStart = "${voxtype} daemon";
       Restart = "on-failure";
       RestartSec = 5;

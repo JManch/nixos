@@ -968,16 +968,16 @@
     "type": "github",
     "owner": "Vladimir-csp",
     "repo": "uwsm",
-    "rev": "67eda20a4821b2351e0abe929480e9101e751aca",
-    "narHash": "sha256-nYw6Y+kOsCqayV6zgj+wnyQmckieRlRkvcDv447kGWY=",
-    "lastModified": 1796409001,
+    "rev": "85357c4e828d471f65c42053f8b919e84bed4edd",
+    "narHash": "sha256-k0uMFL/jY/FDlpxqAS/u70BpOUqhdHrVtIFkeROnke8=",
+    "lastModified": 1798093187,
     "archive": {
-      "hash": "sha256-Om88JCMQ46nkD/mRsgyER0pRXmOBKJPZAYu8P0XW2Oc=",
-      "outHash": "sha256-XHpJbHd7fou/xRzneRV/mCxExk3q8jI1GqvJyGp5jUI="
+      "hash": "sha256-DuFyMpRj0fqqfQUnarjrAyD1AT7wDGV8JNQyitXVjOQ=",
+      "outHash": "sha256-pKEzMl1I/5rhNhdZyGHOObIcEfRpFxdAzaCRUprZxkU="
     },
     "public": true,
-    "tag": "v0.27.3",
-    "version": "0.27.3"
+    "tag": "v0.28.0",
+    "version": "0.28.0"
   },
   "vpn-confinement": {
     "type": "github",

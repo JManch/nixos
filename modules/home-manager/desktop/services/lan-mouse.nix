@@ -5,7 +5,6 @@
   args,
   config,
   inputs,
-  osConfig,
   hostname,
 }:
 let
@@ -26,7 +25,6 @@ let
     hostIps
     mkHyprlandCenterFloatRule
     wrapHyprlandMoveToActive
-    sliceSuffix
     ;
   inherit (config.age.secrets) lanMouseCert;
   otherFingerprints = filterAttrs (
@@ -98,12 +96,12 @@ in
   systemd.user.services."lan-mouse" = {
     Unit = {
       Description = "Lan Mouse";
+      PartOf = [ "graphical-session.target" ];
       After = [ "graphical-session.target" ];
       Requisite = [ "graphical-session.target" ];
     };
 
     Service = {
-      Slice = "app${sliceSuffix osConfig}.slice";
       ExecStart = "${getExe pkgs.lan-mouse} --cert-path ${lanMouseCert.path} daemon";
     };
   };

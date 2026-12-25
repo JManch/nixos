@@ -17,7 +17,7 @@ let
     optionalString
     mkEnableOption
     ;
-  inherit (lib.${ns}) sliceSuffix mkHyprBind mkHyprExec;
+  inherit (lib.${ns}) mkHyprBind mkHyprExec;
   inherit (config.${ns}) desktop;
   inherit (config.home) homeDirectory;
   inherit (config.${ns}.programs.desktop) mpv;
@@ -235,7 +235,6 @@ in
 
         Service = {
           Type = "oneshot";
-          Slice = "app${sliceSuffix osConfig}.slice";
           ExecStart =
             (pkgs.writeShellScript "firefox-persist-init" # bash
               ''
@@ -265,7 +264,7 @@ in
 
         Service = {
           Type = "oneshot";
-          Slice = "background${sliceSuffix osConfig}.slice";
+          Slice = "background.slice";
           CPUSchedulingPolicy = "idle";
           # Sleep in an attempt to mitigate EXT4 file system corruption when resuming from hibernation
           ExecStartPre = "${getExe' pkgs.coreutils "sleep"} 30";

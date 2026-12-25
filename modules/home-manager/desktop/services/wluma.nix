@@ -1,7 +1,6 @@
 { lib, osConfig }:
 let
   inherit (lib) ns singleton;
-  inherit (lib.${ns}) sliceSuffix;
   inherit (osConfig.${ns}.core.device) primaryMonitor backlight;
 in
 {
@@ -34,7 +33,7 @@ in
     };
   };
 
-  systemd.user.services.wluma.Service.Slice = "background${sliceSuffix osConfig}.slice";
+  systemd.user.services.wluma.Service.Slice = "background.slice";
 
   ns.persistence.directories = [ ".local/share/wluma" ];
 }

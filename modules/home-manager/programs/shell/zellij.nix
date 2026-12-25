@@ -33,88 +33,95 @@ in
     (pkgs.symlinkJoin {
       name = "zellij-wrapped";
       paths = [ pkgs.zellij ];
-      postBuild =
-        let
-          app2unit =
-            if osConfig.${ns}.system.desktop.uwsm.enable then "app2unit -t scope -s app.slice -- " else "";
-        in
-        ''
-          ln -fs ${pkgs.writeShellScript "zellij-wrapper" ''
-            config_flag=()
-            wrap_opaque=""
-            long_running=""
-            session="${hostname}"
-            graphical="''${DISPLAY-}''${WAYLAND_DISPLAY-}"
+      postBuild = ''
+        ln -fs ${pkgs.writeShellScript "zellij-wrapper" ''
+          config_flag=()
+          wrap_opaque=""
+          long_running=""
+          session="${hostname}"
+          graphical="''${DISPLAY-}''${WAYLAND_DISPLAY-}"
 
-            if [[ $# -eq 0 || $1 == "attach" || $1 = "a" ]]; then
-              long_running=true
-            fi
+          scope=()
+          ${optionalString osConfig.${ns}.system.desktop.uwsm.enable
+            # app-* units are stopped with the graphical session so headless
+            # sessions need a differently named scope to outlive it
+            ''
+              if [[ -n $SSH_CONNECTION || -n $SSH_CLIENT || -n $SSH_TTY || -z $graphical ]]; then
+                scope=(systemd-run --user --scope --quiet --collect --unit="zellij-$$-$RANDOM" -p KillMode=mixed --)
+              else
+                scope=(app2unit -t scope --)
+              fi
+            ''
+          }
 
-            # Match zellij theme to client theme when SSHing into remote hosts. SSH
-            # is configured to forward DARKMAN_THEME and we have a zsh wrapper
-            # around `ssh` setting the variable.
-            if [[ -z $ZELLIJ && (-n $SSH_CONNECTION || -n $SSH_CLIENT || -n $SSH_TTY) ]]; then
-              ${
-                # Every new zellij session creates a `zellij --server` process. Future zellij
-                # instances attaching to this session will use the environment variables of the
-                # original server process. This causes issues if the session happened to be
-                # created in a headless environment (in which case app2unit puts it in a
-                # NoDesktop scope) then we later attach to it in a graphical environment. Stuff
-                # like the clipboard and graphical keyring breaks. The solution is keep a
-                # separate sesssion for `tty`, `ssh` and `desktop/local` (hostname without a
-                # suffix).
-                ''
-                  session="''${session}-ssh"
+          if [[ $# -eq 0 || $1 == "attach" || $1 = "a" ]]; then
+            long_running=true
+          fi
 
-                  if [[ $DARKMAN_THEME == "dark" || $DARKMAN_THEME == "light" ]]; then
-                    ${
-                      if darkman.enable then
-                        ''
-                          config_flag=(--config "${dataHome}/darkman/variants/.config/zellij/config.kdl.$DARKMAN_THEME")
-                        ''
-                      else
-                        ''
-                          if [[ $DARKMAN_THEME == "light" ]]; then
-                            light_config="''${XDG_RUNTIME_DIR:-/tmp}/zellij-light-config.kdl"
-                            ${getExe pkgs.gnused} "s/theme \"dark-theme\"/theme \"light-theme\"/" ${configHome}/zellij/config.kdl > "$light_config"
-                            config_flag=(--config "$light_config")
-                          fi
-                        ''
-                    }
-                  fi
-                ''}
-            elif [[ -z $ZELLIJ && -z $graphical ]]; then
-              session="''${session}-tty"
-            ${optionalString alacritty.enable ''
-              elif [[ -z $ZELLIJ && -n $graphical && -n $long_running && $TERM == "alacritty" ]]; then
-                wrap_opaque=true
-                ${optionalString desktop.enable "systemctl --user start --no-block zellij-desktop.service 2>/dev/null"}
-            ''}
-            fi
+          # Match zellij theme to client theme when SSHing into remote hosts. SSH
+          # is configured to forward DARKMAN_THEME and we have a zsh wrapper
+          # around `ssh` setting the variable.
+          if [[ -z $ZELLIJ && (-n $SSH_CONNECTION || -n $SSH_CLIENT || -n $SSH_TTY) ]]; then
+            ${
+              # Every new zellij session creates a `zellij --server` process. Future zellij
+              # instances attaching to this session will use the environment variables of the
+              # original server process. This causes issues if the session happened to be
+              # created in a headless environment then we later attach to it in a graphical
+              # environment. Stuff like the clipboard and graphical keyring breaks. The
+              # solution is keep a separate sesssion for `tty`, `ssh` and `desktop/local`
+              # (hostname without a suffix).
+              ''
+                session="''${session}-ssh"
 
-            maybe_exec="exec"
-            if [[ $wrap_opaque ]]; then
-              maybe_exec=""
-              reset() {
-                alacritty msg config --reset
-              }
-              trap reset EXIT
-              alacritty msg config window.opacity=1
-            fi
+                if [[ $DARKMAN_THEME == "dark" || $DARKMAN_THEME == "light" ]]; then
+                  ${
+                    if darkman.enable then
+                      ''
+                        config_flag=(--config "${dataHome}/darkman/variants/.config/zellij/config.kdl.$DARKMAN_THEME")
+                      ''
+                    else
+                      ''
+                        if [[ $DARKMAN_THEME == "light" ]]; then
+                          light_config="''${XDG_RUNTIME_DIR:-/tmp}/zellij-light-config.kdl"
+                          ${getExe pkgs.gnused} "s/theme \"dark-theme\"/theme \"light-theme\"/" ${configHome}/zellij/config.kdl > "$light_config"
+                          config_flag=(--config "$light_config")
+                        fi
+                      ''
+                  }
+                fi
+              ''}
+          elif [[ -z $ZELLIJ && -z $graphical ]]; then
+            session="''${session}-tty"
+          ${optionalString alacritty.enable ''
+            elif [[ -z $ZELLIJ && -n $graphical && -n $long_running && $TERM == "alacritty" ]]; then
+              wrap_opaque=true
+              ${optionalString desktop.enable "systemctl --user start --no-block zellij-desktop.service 2>/dev/null"}
+          ''}
+          fi
 
-            # If the command has no arguments attach to the default session. We
-            # have to do this instead of relying on the session_name option
-            # because session_name fails to resurrect sessions, it just creates
-            # a new one with the same name (likely a bug)
-            if [[ $# -eq 0 ]]; then
-              $maybe_exec ${app2unit}${getExe pkgs.zellij} "''${config_flag[@]}" attach --create "$session"
-            elif [[ $long_running ]]; then # this means we're attaching to a specific session with `attach <session>`
-              $maybe_exec ${app2unit}${getExe pkgs.zellij} "''${config_flag[@]}" "$@"
-            else # IPC, config, and other short running commands
-              ${getExe pkgs.zellij} "''${config_flag[@]}" "$@"
-            fi
-          ''} $out/bin/${pkgs.zellij.meta.mainProgram}
-        '';
+          maybe_exec="exec"
+          if [[ $wrap_opaque ]]; then
+            maybe_exec=""
+            reset() {
+              alacritty msg config --reset
+            }
+            trap reset EXIT
+            alacritty msg config window.opacity=1
+          fi
+
+          # If the command has no arguments attach to the default session. We
+          # have to do this instead of relying on the session_name option
+          # because session_name fails to resurrect sessions, it just creates
+          # a new one with the same name (likely a bug)
+          if [[ $# -eq 0 ]]; then
+            $maybe_exec "''${scope[@]}" ${getExe pkgs.zellij} "''${config_flag[@]}" attach --create "$session"
+          elif [[ $long_running ]]; then # this means we're attaching to a specific session with `attach <session>`
+            $maybe_exec "''${scope[@]}" ${getExe pkgs.zellij} "''${config_flag[@]}" "$@"
+          else # IPC, config, and other short running commands
+            ${getExe pkgs.zellij} "''${config_flag[@]}" "$@"
+          fi
+        ''} $out/bin/${pkgs.zellij.meta.mainProgram}
+      '';
     })
   ];
 
@@ -163,7 +170,7 @@ in
       # Hidden flag that starts the app without a window
       ExecStart = "${pkgs.zellij}/bin/zellij-terminal --background";
       Restart = "on-failure";
-      Slice = "background${lib.${ns}.sliceSuffix osConfig}.slice";
+      Slice = "background.slice";
       # Session servers spawned from app windows are children of this unit
       KillMode = "process";
     };

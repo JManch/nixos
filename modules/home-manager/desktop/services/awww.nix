@@ -34,7 +34,7 @@ in
     };
 
     Service = {
-      Slice = "background${lib.${ns}.sliceSuffix osConfig}.slice";
+      Slice = "background.slice";
       ExecStart = "${getExe' pkgs.awww "awww-daemon"} --quiet --no-cache";
     };
 

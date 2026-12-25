@@ -10,10 +10,9 @@
   lib,
   cfg,
   pkgs,
-  osConfig,
 }:
 let
-  inherit (lib) ns mkIf getExe;
+  inherit (lib) mkIf getExe;
 in
 {
   opts = with lib; {
@@ -35,7 +34,7 @@ in
       Requisite = [ "graphical-session.target" ];
     };
 
-    Service.Slice = "background${lib.${ns}.sliceSuffix osConfig}.slice";
+    Service.Slice = "background.slice";
     Service.ExecStart =
       let
         args = "-t 4000 -T 6500";

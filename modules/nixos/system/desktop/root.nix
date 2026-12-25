@@ -187,21 +187,12 @@ in
 
   # Update: nixpkgs got an `enableDefaultPath` option to workaround this but
   # I'm going to keep doing `text` overrides to avoid Environment pollution.
-  systemd.user.units =
-    genAttrs
-      [
-        "at-spi-dbus-bus.service"
-        "xdg-desktop-portal-gtk.service"
-        "xdg-desktop-portal-hyprland.service"
-        "xdg-desktop-portal.service"
-        "xdg-document-portal.service"
-        "xdg-permission-store.service"
-      ]
-      (_: {
-        overrideStrategy = "asDropin";
-        text = ''
-          [Service]
-          Slice=session${lib.${ns}.sliceSuffix config}.slice
-        '';
-      });
+  # The other portal units already set this upstream
+  systemd.user.units."xdg-desktop-portal-gtk.service" = {
+    overrideStrategy = "asDropin";
+    text = ''
+      [Service]
+      Slice=session.slice
+    '';
+  };
 }

@@ -31,6 +31,6 @@ in
 
   systemd.user.services.udiskie = {
     Unit.After = mkForce [ "graphical-session.target" ];
-    Service.Slice = "background${lib.${ns}.sliceSuffix osConfig}.slice";
+    Service.Slice = "background.slice";
   };
 }

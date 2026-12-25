@@ -2,6 +2,7 @@
   lib,
   pkgs,
   inputs,
+  config,
   ...
 }:
 {
@@ -161,7 +162,7 @@
         enable = true;
         alsaDeviceAliases = {
           "alsa_output.pci-0000_c1_00.6.HiFi__Speaker__sink" = "Laptop Audio";
-          "alsa_input.pci-0000_c1_00.6.HiFi__Mic1__source" = "Laptop Microphone";
+          "alsa_input.pci-0000_c1_00.6.analog-stereo" = "Laptop Microphone";
         };
       };
 
@@ -191,4 +192,15 @@
       };
     };
   };
+
+  # Disable internal mic boosting so we don't always have to set the level to 30%
+  systemd.user.services.wireplumber.environment.ACP_PATHS_DIR =
+    pkgs.runCommand "alsa-card-profile-paths" { }
+      ''
+        cp -r ${config.services.pipewire.package}/share/alsa-card-profile/mixer/paths $out
+        chmod -R u+w $out
+        substituteInPlace $out/analog-input-internal-mic.conf --replace-fail \
+          $'[Element Internal Mic Boost]\nrequired-any = any\nswitch = select\nvolume = merge' \
+          $'[Element Internal Mic Boost]\nrequired-any = any\nswitch = select\nvolume = zero'
+      '';
 }

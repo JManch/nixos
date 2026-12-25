@@ -58,6 +58,50 @@ let
     '';
   };
 
+  claudeSync = pkgs.writeShellApplication {
+    name = "claude-sync";
+    runtimeInputs = with pkgs; [
+      rsync
+      openssh
+      jq
+      procps
+      coreutils
+    ];
+    text = ''
+      push=false
+      if [[ ''${1:-} == --push ]]; then
+        push=true
+        shift
+      fi
+      host=''${1:?Usage: claude-sync [--push] <ssh-host>}
+
+      src=$host:.config/claude
+      dst=${configDir}
+      if $push; then
+        src=${configDir}
+        dst=$host:.config/claude
+      fi
+
+      if pgrep -x .claude-wrapped >/dev/null || ssh "$host" pgrep -x .claude-wrapped >/dev/null; then
+        echo "Close all Claude sessions on both hosts before syncing" >&2
+        exit 1
+      fi
+
+      # Transcripts are append-only so the newest copy of a file is the most
+      # complete. If the same chat was continued on both hosts, only the most
+      # recently used copy is kept.
+      rsync -a --update --ignore-missing-args "$src/"{projects,file-history} "$dst/"
+
+      history=$(mktemp)
+      trap 'rm -f "$history"' EXIT
+      { cat ${configDir}/history.jsonl; ssh "$host" cat .config/claude/history.jsonl; } |
+        jq -cs 'unique | sort_by(.timestamp)[]' >"$history"
+      rsync "$history" "$dst/history.jsonl"
+
+      echo "Synced $src to $dst"
+    '';
+  };
+
   jailedClaudeCode =
     jail.makeJailedAgent {
       name = "claude";
@@ -570,10 +614,21 @@ in
 
   home.packages = [
     claudePaste
+    claudeSync
     (pkgs.writeShellScriptBin "claude-unjailed" ''
       exec ${lib.getExe pkgs.${lib.ns}.claude-code} "$@"
     '')
   ];
+
+  ns.backups.claude-code = {
+    backend = "restic";
+    paths = [
+      ".config/claude/projects"
+      ".config/claude/file-history"
+      ".config/claude/plans"
+      ".config/claude/history.jsonl"
+    ];
+  };
 
   ns.persistence.directories = [ ".config/claude" ];
 }

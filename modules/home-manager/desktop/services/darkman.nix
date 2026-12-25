@@ -30,7 +30,12 @@ let
     types
     mkAliasOptionModule
     ;
-  inherit (lib.${ns}) addPatches sliceSuffix wrapAlacrittyOpaque mkHyprExec;
+  inherit (lib.${ns})
+    addPatches
+    sliceSuffix
+    wrapAlacrittyOpaque
+    mkHyprExec
+    ;
   inherit (config.${ns}) desktop;
   inherit (osConfig.${ns}.core.device) hassIntegration;
   inherit (osConfig.${ns}.core.time-zone) coordinates;

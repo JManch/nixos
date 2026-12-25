@@ -114,7 +114,7 @@ in
       };
 
       binds = [
-        (lib.${ns}.mkHyprBind "mod" "semicolon""hl.dsp.focus({ workspace = ${namedWorkspaceIDs.GAME} })")
+        (lib.${ns}.mkHyprBind "mod" "semicolon" "hl.dsp.focus({ workspace = ${namedWorkspaceIDs.GAME} })")
         (lib.${ns}.mkHyprBind "mod_shift" "semicolon"
           "hl.dsp.window.move({ workspace = ${namedWorkspaceIDs.GAME} })"
         )

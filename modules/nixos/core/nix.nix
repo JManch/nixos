@@ -254,7 +254,6 @@ in
 
   ns.adminPackages = [
     pkgs.nh
-    pkgs.dix
     (pkgs.writeShellScriptBin "nixpkgs-rev" ''
       ${lib.getExe pkgs.jaq} -r .nixpkgs.rev "${configDir}/.tack/pins.lock.json"
     '')
@@ -262,6 +261,11 @@ in
   ++ rebuildScripts
   ++ remoteRebuildScripts
   ++ droidRebuildScripts;
+
+  environment.systemPackages = [
+    pkgs.dix # root needs this for nh remote activation to work
+  ];
+
   ns.persistenceAdminHome.directories = [
     ".remote-builds"
     # nh uses nix-output-monitor which stores data here for build time estimates
@@ -371,125 +375,125 @@ in
   };
 
   nix = {
-      channel.enable = false;
-      daemonIOSchedClass = mkIf (!cfg.builder.enable) "idle";
-      daemonCPUSchedPolicy = mkIf (!cfg.builder.enable) "idle";
+    channel.enable = false;
+    daemonIOSchedClass = mkIf (!cfg.builder.enable) "idle";
+    daemonCPUSchedPolicy = mkIf (!cfg.builder.enable) "idle";
 
-      # Enables e.g. 'nix shell n#dnsutils' with our pinned nixpkgs
-      registry = {
-        self.flake = self;
-        nixpkgs.flake = inputs.nixpkgs;
-        n.flake = inputs.nixpkgs;
-      };
-
-      # https://nix.dev/manual/nix/2.26/package-management/ssh-substituter
-      sshServe = mkIf cfg.builder.shareStore {
-        enable = true;
-        trusted = false;
-        protocol = "ssh-ng";
-        # The nix-ssh user is only capable of running `nix serve` and ssh substituters
-        # do not support passphrase encrypted keys so just use host keys
-        keys = [
-          keys.ssh-host.framework
-          keys.ssh-host.msi
-        ]; # should really be attrValues keys.ssh-host; but don't need that right now
-      };
-
-      settings = {
-        experimental-features = [
-          "flakes"
-          "nix-command"
-          "auto-allocate-uids"
-        ];
-        nix-path = [ "nixpkgs=flake:nixpkgs" ];
-        trace-import-from-derivation = true;
-        # Causes excessive writes and potential slow downs when writing
-        # content to the nix store. Optimising once a week with
-        # `nix.optimise.automatic` is probably better?
-        auto-optimise-store = false;
-        # Do not create a bunch of nixbld users
-        auto-allocate-uids = true;
-        # Do not load the default global registry
-        # https://channels.nixos.org/flake-registry.json
-        flake-registry = "";
-        # WARN: Do not use this, it's insecure
-        # https://github.com/NixOS/nix/issues/9649#issuecomment-1868001568
-        # trusted-users = [ adminUsername ];
-        allowed-users = [
-          adminUsername
-        ]
-        ++
-          optional (username != adminUsername && home-manager.enable)
-            # Home manager user needs access to the nix daemon for some reason
-            # https://github.com/nix-community/home-manager/issues/5704
-            # https://github.com/nix-community/home-manager/issues/4014
-            username
-        ++ optional (cfg.builder.enable && cfg.builder.shareStore) "nix-ssh";
-
-        min-free = 128000000; # 128MB
-        max-free = 1000000000; # 1GB
-
-        # Default is 300 seconds is not ideal for our ssh-ng substituters which may be offline
-        # Also nix crashes... https://github.com/NixOS/nix/issues/3768
-        # Per-substituter timeout would be nice https://github.com/NixOS/nix/issues/3768
-        connect-timeout = 5;
-
-        # Try to build from source instead of failing when a substituter is
-        # down. Basically a necessity for our host binary caches which may be
-        # offline. Should also improve offline build experience.
-        # (I assume substituter paths are cached so even when offline, nix
-        # knows if a substituter has a path?)
-        fallback = true;
-
-        substituters = [
-          "https://nix-community.cachix.org"
-          # "https://nix-on-droid.cachix.org"
-        ]
-        ++ (concatMap (
-          host:
-          let
-            builderConfig = self.nixosConfigurations.${host}.config.${ns}.core.nix.builder;
-          in
-          optionals (host != hostname && builderConfig.enable && builderConfig.shareStore) (
-            # Give this substituter low priority and compress on VPN connections because upload speed will likely be slow
-            map (
-              ip:
-              "ssh-ng://nix-ssh@${ip}?compress=${
-                boolToString (ip == hostVPNIp host)
-              }&priority=100&ssh-key=/etc/ssh/ssh_host_ed25519_key&base64-ssh-public-host-key=${keys.base64-ssh-host.${host}}"
-            ) (hostIps host)
-          )
-        ) (attrNames self.nixosConfigurations));
-
-        # We need to sign our store contents for reliable `nix copy` usage
-        # https://github.com/NixOS/nix/issues/2127
-        secret-key-files = mkIf cfg.builder.enable [ "/etc/nix/nix_store_ed25519_key" ];
-
-        trusted-public-keys = [
-          "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-          "nix-on-droid.cachix.org-1:56snoMJTXmDRC1Ei24CmKoUqvHJ9XCp+nidK7qkMQrU="
-        ]
-        ++ attrValues keys.nix-store;
-
-        build-dir = mkIf impermanence.enable "/var/nix-tmp";
-      };
-
-      # https://github.com/NixOS/nix/issues/6536#issuecomment-1254858889
-      extraOptions = ''
-        !include ${config.age.secrets.nixAccessTokens.path}
-      '';
-
-      gc = {
-        automatic = true;
-        dates = "Mon *-*-* 00:00:00";
-        options = "--delete-older-than 21d";
-      };
-
-      optimise = {
-        automatic = true;
-        dates = "Mon *-*-* 1:00:00";
-      };
+    # Enables e.g. 'nix shell n#dnsutils' with our pinned nixpkgs
+    registry = {
+      self.flake = self;
+      nixpkgs.flake = inputs.nixpkgs;
+      n.flake = inputs.nixpkgs;
     };
+
+    # https://nix.dev/manual/nix/2.26/package-management/ssh-substituter
+    sshServe = mkIf cfg.builder.shareStore {
+      enable = true;
+      trusted = false;
+      protocol = "ssh-ng";
+      # The nix-ssh user is only capable of running `nix serve` and ssh substituters
+      # do not support passphrase encrypted keys so just use host keys
+      keys = [
+        keys.ssh-host.framework
+        keys.ssh-host.msi
+      ]; # should really be attrValues keys.ssh-host; but don't need that right now
+    };
+
+    settings = {
+      experimental-features = [
+        "flakes"
+        "nix-command"
+        "auto-allocate-uids"
+      ];
+      nix-path = [ "nixpkgs=flake:nixpkgs" ];
+      trace-import-from-derivation = true;
+      # Causes excessive writes and potential slow downs when writing
+      # content to the nix store. Optimising once a week with
+      # `nix.optimise.automatic` is probably better?
+      auto-optimise-store = false;
+      # Do not create a bunch of nixbld users
+      auto-allocate-uids = true;
+      # Do not load the default global registry
+      # https://channels.nixos.org/flake-registry.json
+      flake-registry = "";
+      # WARN: Do not use this, it's insecure
+      # https://github.com/NixOS/nix/issues/9649#issuecomment-1868001568
+      # trusted-users = [ adminUsername ];
+      allowed-users = [
+        adminUsername
+      ]
+      ++
+        optional (username != adminUsername && home-manager.enable)
+          # Home manager user needs access to the nix daemon for some reason
+          # https://github.com/nix-community/home-manager/issues/5704
+          # https://github.com/nix-community/home-manager/issues/4014
+          username
+      ++ optional (cfg.builder.enable && cfg.builder.shareStore) "nix-ssh";
+
+      min-free = 128000000; # 128MB
+      max-free = 1000000000; # 1GB
+
+      # Default is 300 seconds is not ideal for our ssh-ng substituters which may be offline
+      # Also nix crashes... https://github.com/NixOS/nix/issues/3768
+      # Per-substituter timeout would be nice https://github.com/NixOS/nix/issues/3768
+      connect-timeout = 5;
+
+      # Try to build from source instead of failing when a substituter is
+      # down. Basically a necessity for our host binary caches which may be
+      # offline. Should also improve offline build experience.
+      # (I assume substituter paths are cached so even when offline, nix
+      # knows if a substituter has a path?)
+      fallback = true;
+
+      substituters = [
+        "https://nix-community.cachix.org"
+        # "https://nix-on-droid.cachix.org"
+      ]
+      ++ (concatMap (
+        host:
+        let
+          builderConfig = self.nixosConfigurations.${host}.config.${ns}.core.nix.builder;
+        in
+        optionals (host != hostname && builderConfig.enable && builderConfig.shareStore) (
+          # Give this substituter low priority and compress on VPN connections because upload speed will likely be slow
+          map (
+            ip:
+            "ssh-ng://nix-ssh@${ip}?compress=${
+              boolToString (ip == hostVPNIp host)
+            }&priority=100&ssh-key=/etc/ssh/ssh_host_ed25519_key&base64-ssh-public-host-key=${keys.base64-ssh-host.${host}}"
+          ) (hostIps host)
+        )
+      ) (attrNames self.nixosConfigurations));
+
+      # We need to sign our store contents for reliable `nix copy` usage
+      # https://github.com/NixOS/nix/issues/2127
+      secret-key-files = mkIf cfg.builder.enable [ "/etc/nix/nix_store_ed25519_key" ];
+
+      trusted-public-keys = [
+        "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+        "nix-on-droid.cachix.org-1:56snoMJTXmDRC1Ei24CmKoUqvHJ9XCp+nidK7qkMQrU="
+      ]
+      ++ attrValues keys.nix-store;
+
+      build-dir = mkIf impermanence.enable "/var/nix-tmp";
+    };
+
+    # https://github.com/NixOS/nix/issues/6536#issuecomment-1254858889
+    extraOptions = ''
+      !include ${config.age.secrets.nixAccessTokens.path}
+    '';
+
+    gc = {
+      automatic = true;
+      dates = "Mon *-*-* 00:00:00";
+      options = "--delete-older-than 21d";
+    };
+
+    optimise = {
+      automatic = true;
+      dates = "Mon *-*-* 1:00:00";
+    };
+  };
 
   # Fix for ssh-ng substitutors hanging as connect-timeout is ignored
   # https://github.com/NixOS/nix/issues/7459

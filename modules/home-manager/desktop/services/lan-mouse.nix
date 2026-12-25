@@ -137,10 +137,18 @@ in
     [
       # Hacky way to switch between hosts with keybinds
       # https://github.com/feschber/lan-mouse/issues/260
-      (lib.${ns}.mkHyprExec "mod_shift_ctrl" "Left" "${wlrctl} pointer move 10 0; ${wlrctl} pointer move -10000 0")
-      (lib.${ns}.mkHyprExec "mod_shift_ctrl" "Right" "${wlrctl} pointer move -10 0; ${wlrctl} pointer move 10000 0")
-      (lib.${ns}.mkHyprExec "mod_shift_ctrl" "Up" "${wlrctl} pointer move 0 10; ${wlrctl} pointer move 0 -10000")
-      (lib.${ns}.mkHyprExec "mod_shift_ctrl" "Down" "${wlrctl} pointer move 0 -10; ${wlrctl} pointer move 0 10000")
+      (lib.${ns}.mkHyprExec "mod_shift_ctrl" "Left"
+        "${wlrctl} pointer move 10 0; ${wlrctl} pointer move -10000 0"
+      )
+      (lib.${ns}.mkHyprExec "mod_shift_ctrl" "Right"
+        "${wlrctl} pointer move -10 0; ${wlrctl} pointer move 10000 0"
+      )
+      (lib.${ns}.mkHyprExec "mod_shift_ctrl" "Up"
+        "${wlrctl} pointer move 0 10; ${wlrctl} pointer move 0 -10000"
+      )
+      (lib.${ns}.mkHyprExec "mod_shift_ctrl" "Down"
+        "${wlrctl} pointer move 0 -10; ${wlrctl} pointer move 0 10000"
+      )
     ];
 
   ns.desktop.hyprland.windowRules."lan-mouse" =

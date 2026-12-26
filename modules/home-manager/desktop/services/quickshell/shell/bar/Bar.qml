@@ -23,7 +23,8 @@ PanelWindow {
     // Floats when it's above windows, otherwise it's attached to the edge of the screen
     property bool floating: true
     // Far enough inside of windows to keep their borders and corners visible
-    readonly property int margin: floating ? 3 * Theme.gap : 0
+    readonly property int floatingMargin: 18
+    readonly property int margin: floating ? floatingMargin : 0
     readonly property int radius: floating ? Theme.radius : 0
     // Radius of the curves between the bar and the screen edges. Follows the corners of
     // windows with an even gap.
@@ -118,7 +119,7 @@ PanelWindow {
         id: background
 
         // Far enough for either shape
-        readonly property int hiddenOffset: Config.bar.height + 3 * Theme.gap + Theme.shadow
+        readonly property int hiddenOffset: Config.bar.height + root.floatingMargin + Theme.shadow
         property real offset: root.hidden ? hiddenOffset : 0
 
         x: root.margin

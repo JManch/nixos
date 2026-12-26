@@ -14,10 +14,8 @@ MouseArea {
         menu.open = false;
     }
 
-    hoverEnabled: true
     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
     onClicked: event => {
-        popup.close();
         if (event.button === Qt.MiddleButton) {
             activity.middleClicked();
         } else if (event.button === Qt.RightButton) {
@@ -31,15 +29,6 @@ MouseArea {
         }
     }
     onActivityChanged: closeMenu()
-
-    HoverDrawer {
-        id: popup
-
-        target: root
-        targetHovered: root.containsMouse && root.enabled && (root.activity?.popup ?? null) !== null
-        drawerWidth: 360
-        content: root.activity?.popup ?? null
-    }
 
     MenuDrawer {
         id: menu

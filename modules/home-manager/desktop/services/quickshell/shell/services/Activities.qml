@@ -45,11 +45,6 @@ Singleton {
             text: `${name.length > 26 ? `${name.slice(0, 25)}…` : name} ${style.verb}`
             color: style.color
             overlay: true
-            popup: Component {
-                TaskList {
-                    status: Tasks.announcement.status
-                }
-            }
             onClicked: Tasks.openAnnouncement()
             onRightClicked: Tasks.announceNext()
         },
@@ -59,11 +54,6 @@ Singleton {
             icon: "󰆍"
             text: Tasks.needsYou === 1 ? "1 needs you" : `${Tasks.needsYou} need you`
             color: Theme.accent
-            popup: Component {
-                TaskList {
-                    status: "needsYou"
-                }
-            }
             onClicked: Tasks.open(Tasks.list("needsYou")[0])
         },
         Activity {
@@ -96,8 +86,6 @@ Singleton {
         property bool peekable: true
         // Opens on click
         property Component menu: null
-        // Opens on hover
-        property Component popup: null
 
         signal clicked
         signal rightClicked

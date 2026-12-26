@@ -119,6 +119,20 @@ Item {
                     }
                 }
 
+                // Has a fullscreen window
+                Rectangle {
+                    anchors {
+                        horizontalCenter: parent.horizontalCenter
+                        bottom: parent.bottom
+                        bottomMargin: 3
+                    }
+                    visible: BarState.hasFullscreen(cell.modelData)
+                    width: 12
+                    height: 2
+                    radius: 1
+                    color: label.color
+                }
+
                 TapHandler {
                     // Not by name because ours have an ID, which creates another workspace.
                     // Those without one have a negative ID that would count as relative.

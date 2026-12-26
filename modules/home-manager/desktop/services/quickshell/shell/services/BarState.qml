@@ -24,7 +24,12 @@ Singleton {
     // Whether the bar on the focused monitor isn't always visible. Maximised windows don't
     // cover it.
     readonly property bool unpinned: fullscreen || !isPinned(Panels.focusedScreen)
-    readonly property bool fullscreen: Hyprland.focusedMonitor?.activeWorkspace?.toplevels.values.some(t => t.wayland?.fullscreen) ?? false
+    readonly property bool fullscreen: hasFullscreen(Hyprland.focusedMonitor?.activeWorkspace ?? null)
+
+    // Unlike the property of the workspace, this doesn't include maximised windows
+    function hasFullscreen(workspace: HyprlandWorkspace): bool {
+        return workspace?.toplevels.values.some(t => t.wayland?.fullscreen) ?? false;
+    }
 
     function isPinned(monitor: string): bool {
         return pinned[monitor] ?? false;

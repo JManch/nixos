@@ -107,7 +107,8 @@ let
     };
   };
 
-  # Supports both holding a key to record and toggling with a separate key
+  # Holding the key records until it's released. Tapping it keeps recording until it's
+  # pressed again.
   record = getExe (
     pkgs.writeShellApplication {
       name = "voxtype-record";
@@ -119,9 +120,12 @@ let
         wireplumber
       ];
       text = ''
-        toggled="$XDG_RUNTIME_DIR/voxtype-toggled"
+        tap_ms=300
+        # Contains when the key was pressed whilst it's held to record
+        held="$XDG_RUNTIME_DIR/voxtype-held"
+        now=$(date +%s%3N)
 
-        # Ensures that a quick tap does not stop before it has started
+        # Ensures that a quick tap is not released before it has started
         exec 9>"$XDG_RUNTIME_DIR/voxtype-record.lock"
         flock 9
 
@@ -135,33 +139,24 @@ let
           wpctl inspect @DEFAULT_AUDIO_SOURCE@ | grep 'media\.class' | grep -q '"Audio/Source' || exit 1
           wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0
           ${voxtype} record start || exit 1
-          if [[ $1 == "toggle" ]]; then touch "$toggled"; fi
-        }
-
-        stop() {
-          ${voxtype} record stop || true
-          rm -f "$toggled"
+          echo "$now" > "$held"
         }
 
         case "$1" in
-          start)
-            if recording; then
-              # Also stops toggled recordings
-              if [[ -e $toggled ]]; then stop; fi
-              exit 0
-            fi
-            rm -f "$toggled"
-            start hold
+          press)
+            rm -f "$held"
+            if recording; then ${voxtype} record stop; else start; fi
             ;;
           release)
-            # Releasing shift before the key in the toggle bind can trigger the
-            # release bind so it must not stop toggled recordings
-            [[ -e $toggled ]] || stop
+            # Missing if the press stopped a recording or it was cancelled
+            [[ -e $held ]] || exit 0
+            pressed=$(< "$held")
+            rm "$held"
+            if (( now - pressed >= tap_ms )); then ${voxtype} record stop; fi
             ;;
-          toggle) if recording; then stop; else start toggle; fi ;;
           cancel)
-            ${voxtype} record cancel || true
-            rm -f "$toggled"
+            rm -f "$held"
+            ${voxtype} record cancel
             ;;
         esac
       '';
@@ -201,10 +196,9 @@ in
 
   ns.desktop = {
     hyprland.binds = [
-      (mkHyprBind "mod" "V" ''hl.dsp.exec_cmd("${record} start")'')
+      (mkHyprBind "mod" "V" ''hl.dsp.exec_cmd("${record} press")'')
       (mkHyprBind "mod" "V" ''hl.dsp.exec_cmd("${record} release"), { release = true }'')
-      (mkHyprBind "mod_shift" "V" ''hl.dsp.exec_cmd("${record} toggle")'')
-      (mkHyprBind "mod_shift_ctrl" "V" ''hl.dsp.exec_cmd("${copyLast}")'')
+      (mkHyprBind "mod_shift" "V" ''hl.dsp.exec_cmd("${copyLast}")'')
     ];
 
     services.quickshell = {

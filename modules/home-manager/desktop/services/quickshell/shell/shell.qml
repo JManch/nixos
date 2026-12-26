@@ -33,6 +33,28 @@ ShellRoot {
         onReleased: BarState.held = false
     }
 
+    GlobalShortcut {
+        appid: "shell"
+        name: "announcement-or-previous-workspace"
+        description: "Go to the task that is being announced or the previous workspace"
+        onPressed: {
+            if (Tasks.announcing)
+                Tasks.openAnnouncement();
+            else
+                Hyprland.dispatch(`hl.dsp.focus({ workspace = "previous_per_monitor" })`);
+        }
+    }
+
+    GlobalShortcut {
+        appid: "shell"
+        name: "dismiss-announcement"
+        description: "Dismiss the task that is being announced"
+        onPressed: {
+            if (Tasks.announcing)
+                Tasks.announceNext();
+        }
+    }
+
     // qs -c shell ipc call <target> <function> [args]
 
     IpcHandler {

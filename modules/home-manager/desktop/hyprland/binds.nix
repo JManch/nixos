@@ -249,7 +249,13 @@ in
       end)
 
       -- Workspaces
-      hl.bind(mod .. " + N", hl.dsp.focus({ workspace = "previous_per_monitor" }))
+      ${
+        # The shell does the same unless something needs attention
+        if config.${ns}.desktop.services.quickshell.enable then
+          ''hl.bind(mod .. " + N", hl.dsp.global("shell:announcement-or-previous-workspace"))''
+        else
+          ''hl.bind(mod .. " + N", hl.dsp.focus({ workspace = "previous_per_monitor" }))''
+      }
       hl.bind(mod .. " + M", hl.dsp.focus({ workspace = "emptym" }))
       hl.bind(mod_shift .. " + M", move_to_next_empty)
       hl.bind(mod_shift_ctrl .. " + M", hl.dsp.window.move({ workspace = "emptym", follow = false }))

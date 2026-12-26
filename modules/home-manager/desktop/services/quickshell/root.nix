@@ -24,6 +24,7 @@ let
   inherit (lib.${ns})
     addPatches
     isHyprland
+    mkHyprBind
     mkHyprExec
     ;
   inherit (config.${ns}) desktop;
@@ -336,6 +337,7 @@ in
     hyprland = {
       binds = [
         (mkHyprExec "mod" "B" "${cfg.ipc} bar toggle")
+        (mkHyprBind "mod_shift" "N" ''hl.dsp.global("shell:dismiss-announcement")'')
         (mkHyprExec "mod_shift_ctrl" "B" "systemctl restart --user quickshell")
       ];
 

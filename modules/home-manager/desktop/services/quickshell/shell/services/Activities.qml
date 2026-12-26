@@ -50,10 +50,7 @@ Singleton {
                     status: Tasks.announcement.status
                 }
             }
-            onClicked: {
-                Tasks.open(task);
-                Tasks.announceNext();
-            }
+            onClicked: Tasks.openAnnouncement()
             onRightClicked: Tasks.announceNext()
         },
         Activity {

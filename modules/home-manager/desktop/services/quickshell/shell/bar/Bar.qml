@@ -13,6 +13,7 @@ PanelWindow {
 
     required property ShellScreen modelData
     readonly property string monitor: modelData.name
+    readonly property bool pinned: BarState.isPinned(monitor)
     readonly property bool hidden: !BarState.isVisible(monitor)
     // Slides over windows instead of taking up space
     readonly property bool peeking: hoverIntent.active || (BarState.held && Panels.focusedScreen === monitor) || controlOpen
@@ -37,7 +38,24 @@ PanelWindow {
     implicitHeight: extent + overhang
     // The surface always stays mapped. Changing the zone in a single step means
     // tiled windows only get resized once.
-    exclusiveZone: BarState.isPinned(monitor) ? extent : 0
+    exclusiveZone: pinned ? extent : 0
+
+    function updateGaps(): void {
+        if (Config.commands.setSingleWindowGaps)
+            Quickshell.execDetached([Config.commands.setSingleWindowGaps, monitor, String(pinned)]);
+    }
+
+    onPinnedChanged: updateGaps()
+    Component.onCompleted: updateGaps()
+
+    Connections {
+        target: Hyprland
+
+        function onRawEvent(event: HyprlandEvent): void {
+            if (event.name === "configreloaded")
+                root.updateGaps();
+        }
+    }
 
     onPeekingChanged: BarState.setPeeking(monitor, peeking)
 
@@ -60,7 +78,7 @@ PanelWindow {
 
     // Keeps its shape until it's out of sight
     Binding {
-        root.floating: !BarState.isPinned(root.monitor)
+        root.floating: !root.pinned
         when: !root.hidden || !background.visible
         restoreMode: Binding.RestoreNone
     }

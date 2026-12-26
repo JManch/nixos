@@ -20,6 +20,7 @@
       };
 
       hyprland = {
+        noGapsWhenOnly = true;
         hyprcursor.package = null;
         vrr = true;
         tearing = true;

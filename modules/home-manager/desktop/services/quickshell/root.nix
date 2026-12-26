@@ -123,6 +123,19 @@ let
       iw = getExe pkgs.iw;
       ip = getExe' pkgs.iproute2 "ip";
       iwctl = getExe' pkgs.iwd "iwctl";
+      # Takes the monitor and whether windows that are alone should have gaps
+      setSingleWindowGaps =
+        if desktop.hyprland.noGapsWhenOnly then
+          pkgs.writeShellScript "set-single-window-gaps" ''
+            [[ $2 == true ]] && gaps=${toString desktop.style.gapSize} rounding=${toString desktop.hyprland.options.decoration.rounding} || gaps=0 rounding=0
+            workspace="w[t1]s[false]m[$1]"
+            ${getExe' pkgs.hyprland "hyprctl"} eval "
+              hl.workspace_rule({ workspace = '$workspace', gaps_out = $gaps })
+              hl.window_rule({ name = 'single-window-rounding-$1', match = { float = false, workspace = '$workspace' }, rounding = $rounding })
+            "
+          ''
+        else
+          null;
       notifySend = getExe pkgs.libnotify;
       notifyFile = lib.${ns}.notifyFile pkgs;
       pomodoroSound = "${getExe' pkgs.pipewire "pw-play"} --volume 0.4 ${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/complete.oga";

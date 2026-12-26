@@ -25,6 +25,7 @@ in
       programs.wl-kbptr.enable = true;
 
       hyprland = {
+        noGapsWhenOnly = true;
         tearing = true;
         directScanout = false;
         logging = false;

@@ -53,7 +53,7 @@ in
         buildCommand =
           let
             systemctl = getExe' pkgs.systemd "systemctl";
-            notifySend = getExe pkgs.libnotify;
+            osd = lib.${ns}.osdCommand pkgs desktop.services.quickshell;
           in
           # Setting MESA_SHADER_CACHE_DIR here fixes the following log spam:
           # Failed to create /home/joshua/.cache for shader cache (Permission denied)---disabling.
@@ -66,7 +66,7 @@ in
               --set MESA_SHADER_CACHE_DIR "${homeDirectory}/.mozilla/.cache" \
               ${optionalString cfg.runInRam ''
                 --run "${systemctl} is-active --quiet --user firefox-persist-init \
-                              || { ${notifySend} -e -u critical -t 3000 'Firefox' 'Initial sync has not yet finished'; exit 0; }"''}
+                              || { ${osd} status 󰈹 'Firefox' 'Still syncing' off; exit 0; }"''}
           '';
       });
 

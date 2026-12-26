@@ -35,6 +35,7 @@ let
   inherit (config.${ns}.core) home-manager;
   inherit (config.${ns}.system) desktop;
   homeFirewall = config.${ns}.hmNs.firewall;
+  osd = lib.${ns}.osdCommand pkgs config.${ns}.hmNs.desktop.services.quickshell;
   rfkill = getExe' pkgs.util-linux "rfkill";
   ip = getExe' pkgs.iproute2 "ip";
   vlanIds = attrNames cfg.vlans;
@@ -387,7 +388,7 @@ in
             --add-flags "-i ${cfg.wireless.interface} -q" \
             --run '
               if ${getExe' pkgs.procps "pidof"} wpa_gui > /dev/null; then
-                ${getExe pkgs.libnotify} --urgency=critical -t 5000 "WPA GUI" "Application already running"
+                ${osd} status 󰖩 "WPA GUI" "Already running" off
                 exit 1
               fi
             '

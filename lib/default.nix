@@ -232,7 +232,17 @@ in
       '';
 
     # Command that briefly displays the result of an action. Uses the quickshell
-    # OSD if it is enabled, otherwise sends a notification. Usage:
+    # OSD if it is enabled, otherwise sends a notification.
+    #
+    # When to use the OSD rather than a notification:
+    # - OSD: immediate feedback for something the user just did that can be read at
+    #   a glance and doesn't matter seconds later. This includes simple failures
+    #   such as "No player running".
+    # - Notification: anything that happens by itself, needs attention, can be
+    #   clicked or takes time to read, such as a failed service, a saved
+    #   screenshot or an error message.
+    #
+    # Usage:
     #   status <icon> <title> <status> <on|off|alert>
     #   level <icon> <title> <status> <percent>
     #   brightness <percent>

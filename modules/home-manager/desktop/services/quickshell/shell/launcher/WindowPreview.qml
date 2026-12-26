@@ -1,10 +1,11 @@
 import QtQuick
+import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import qs.components
 import qs.services
 
-// Picture of a window as of when the overview was opened
+// Picture of a window from when the overview was opened or it last changed size
 Item {
     id: root
 
@@ -22,6 +23,27 @@ Item {
     height: (details.size?.[1] ?? 0) * cell.factor
     opacity: dragging ? 0.3 : matches ? 1 : 0.2
 
+    // Moving windows changes the size of others. Capturing them fails until their animation has
+    // finished, which also stops live captures, so try again until it succeeds.
+    readonly property string size: `${details.size}`
+    property int attempts: 0
+    property int latest: 0
+    // Last one that has finished
+    property int captured: 0
+    property bool hasPicture: false
+
+    onSizeChanged: attempts = 15
+
+    Timer {
+        interval: 200
+        running: root.attempts > 0
+        repeat: true
+        onTriggered: {
+            root.attempts--;
+            root.latest++;
+        }
+    }
+
     Behavior on opacity {
         NumberAnimation {
             duration: Theme.fast
@@ -32,6 +54,7 @@ Item {
         id: picture
 
         anchors.fill: parent
+        clip: true
 
         Rectangle {
             anchors.fill: parent
@@ -39,23 +62,43 @@ Item {
             color: Theme.background
         }
 
-        ScreencopyView {
-            id: view
+        Repeater {
+            // Keep the previous one until it can be replaced
+            model: ScriptModel {
+                values: root.captured === root.latest ? [root.latest] : [root.captured, root.latest]
+            }
 
-            anchors.fill: parent
-            captureSource: root.window?.wayland ?? null
-            // Text is unreadable without because it gets a lot smaller
-            layer.enabled: true
-            layer.mipmap: true
-            layer.smooth: true
-            layer.textureSize: Qt.size(3 * width, 3 * height)
+            delegate: ScreencopyView {
+                required property int modelData
+                // Not stretched to the size of the window because the picture could be from
+                // before it changed
+                readonly property real factor: root.cell.factor / (root.cell.monitor?.scale ?? 1)
+
+                width: sourceSize.width * factor
+                height: sourceSize.height * factor
+                captureSource: root.window?.wayland ?? null
+                onHasContentChanged: {
+                    if (!hasContent)
+                        return;
+                    root.hasPicture = true;
+                    root.captured = modelData;
+                    // Applications may still need a moment to adapt
+                    if (Math.abs(height - root.height) < 2 && Math.abs(width - root.width) < 2)
+                        root.attempts = Math.min(root.attempts, 2);
+                }
+                // Text is unreadable without because it gets a lot smaller
+                layer.enabled: true
+                layer.mipmap: true
+                layer.smooth: true
+                layer.textureSize: Qt.size(3 * width, 3 * height)
+            }
         }
 
         AppIcon {
             anchors.centerIn: parent
             // The picture takes a moment
             implicitSize: Math.min(40, parent.width * 0.4, parent.height * 0.4)
-            opacity: view.hasContent ? 0 : 1
+            visible: !root.hasPicture
             icon: Apps.windowIcon(root.window)
         }
     }

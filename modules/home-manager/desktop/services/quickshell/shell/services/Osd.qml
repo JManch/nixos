@@ -20,8 +20,8 @@ Singleton {
     property string tone
 
     function show(icon: string, label: string, status: string, level: real, tone: string): void {
-        // Locking mutes devices and these panels already show the state of everything
-        if (Notifs.paused || Panels.controlOpen || Panels.audioOpen)
+        // Locking mutes devices
+        if (Notifs.paused)
             return;
         root.icon = icon;
         root.label = label;
@@ -48,12 +48,15 @@ Singleton {
         showLevel(["󰃞", "󰃟", "󰃠"][Math.min(2, Math.floor(percent * 3 / 100))], "Brightness", `${percent}%`, percent / 100);
     }
 
+    // The audio panel already shows the volume
     function showSink(): void {
-        show(Audio.sinkIcon, Audio.describe(Audio.sink), Audio.muted ? "Muted" : `${Math.round(Audio.volume * 100)}%`, Audio.volume, Audio.muted ? "off" : "on");
+        if (!Panels.audioOpen)
+            show(Audio.sinkIcon, Audio.describe(Audio.sink), Audio.muted ? "Muted" : `${Math.round(Audio.volume * 100)}%`, Audio.volume, Audio.muted ? "off" : "on");
     }
 
     function showSource(): void {
-        show(Audio.sourceIcon, Audio.describe(Audio.source), Audio.sourceMuted ? "Muted" : `${Math.round(Audio.sourceVolume * 100)}%`, Audio.sourceVolume, Audio.sourceMuted ? "off" : "on");
+        if (!Panels.audioOpen)
+            show(Audio.sourceIcon, Audio.describe(Audio.source), Audio.sourceMuted ? "Muted" : `${Math.round(Audio.sourceVolume * 100)}%`, Audio.sourceVolume, Audio.sourceMuted ? "off" : "on");
     }
 
     Timer {
@@ -108,7 +111,8 @@ Singleton {
 
         function onEnabledChanged(): void {
             const on = Bluetooth.defaultAdapter.enabled;
-            if (!settle.running)
+            // The control center already shows it
+            if (!settle.running && !Panels.controlOpen)
                 root.showSwitch(on ? "󰂯" : "󰂲", "Bluetooth", on);
         }
     }

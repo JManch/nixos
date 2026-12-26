@@ -10,21 +10,19 @@ WindowShape {
     id: root
 
     required property NotifEntry entry
-    // Shorter and without buttons
+    // Shorter, with the time and without buttons
     property bool compact: false
 
-    readonly property int padding: 14
+    readonly property int padding: 10
     readonly property int spacing: 8
     readonly property int iconSize: 48
-    readonly property int pictureSize: 64
+    readonly property int pictureSize: compact ? 64 : 128
     readonly property int titleSize: 16
     readonly property int bodySize: 14
     readonly property int detailSize: 12
 
     readonly property bool critical: entry?.urgency === NotificationUrgency.Critical
     readonly property color accent: critical ? Theme.red : entry?.urgency === NotificationUrgency.Low ? Theme.muted : Theme.accent
-    // notify-send is what our own scripts use so the name is just noise
-    readonly property string appName: entry?.appName === "notify-send" ? "" : (entry?.appName ?? "")
     // Actions other than the default, which is triggered by clicking the card
     readonly property var buttons: compact ? [] : (entry?.actions ?? []).filter(a => a.identifier !== "default" && a.text)
 
@@ -54,7 +52,7 @@ WindowShape {
             Notifs.dismiss(entry);
     }
 
-    implicitHeight: Math.max(tile.height, column.implicitHeight) + 2 * padding
+    implicitHeight: Math.max(tile.height, column.implicitHeight) + 2 * padding + (buttonGrid.visible ? buttonGrid.implicitHeight + padding : 0)
     radius: compact ? Theme.radiusSmall : Theme.radius
     color: compact ? Theme.surface : Theme.background
     border: compact ? 0 : Theme.border
@@ -76,18 +74,17 @@ WindowShape {
         }
     }
 
-    HoverHandler {
-        id: hover
-    }
-
     Rectangle {
         id: tile
 
         x: root.padding
         y: root.padding
-        height: root.picture ? root.pictureSize : root.iconSize
         // Pictures can be wide but not tall
-        width: root.picture ? height * Math.max(1, Math.min(16 / 9, picture.aspectRatio)) : height
+        readonly property real aspectRatio: root.picture ? Math.max(1, Math.min(16 / 9, picture.aspectRatio)) : 1
+
+        // Wide pictures in popups are shorter instead, otherwise there's no space for the text
+        height: !root.picture ? root.iconSize : root.compact ? root.pictureSize : root.pictureSize / aspectRatio
+        width: height * aspectRatio
         radius: Theme.radiusSmall
         color: Qt.alpha(root.accent, 0.16)
 
@@ -106,7 +103,7 @@ WindowShape {
                 asynchronous: true
                 fillMode: Image.PreserveAspectCrop
                 // Twice the size for scaled displays. The width follows the aspect ratio.
-                sourceSize.height: tile.height * 2
+                sourceSize.height: root.pictureSize * 2
                 source: root.picture
             }
         }
@@ -149,6 +146,8 @@ WindowShape {
 
                 Layout.fillWidth: true
                 elide: Text.ElideRight
+                maximumLineCount: root.compact ? 1 : 2
+                wrapMode: Text.Wrap
                 font.pixelSize: root.titleSize
                 font.weight: Font.Bold
                 text: root.entry?.summary ?? ""
@@ -172,50 +171,12 @@ WindowShape {
                 }
             }
 
-            // Source and time, swapped for a close button when hovered
-            Item {
-                implicitWidth: Math.max(source.implicitWidth, implicitHeight)
-                implicitHeight: 18
-
-                TextMetrics {
-                    id: fullSource
-
-                    font: source.font
-                    text: `${root.appName} · ${source.time}`
-                }
-
-                StyledText {
-                    id: source
-
-                    readonly property string time: Qt.formatDateTime(root.entry?.time, "hh:mm")
-                    // The title is more important if there isn't space for both
-                    readonly property bool showName: root.appName !== "" && summary.implicitWidth + fullSource.width + 40 < column.width
-
-                    anchors.right: parent.right
-                    height: parent.height
-                    visible: !hover.hovered
-                    color: Theme.muted
-                    font.pixelSize: root.detailSize
-                    text: showName ? fullSource.text : time
-                }
-
-                StyledText {
-                    anchors.right: parent.right
-                    height: parent.height
-                    visible: hover.hovered
-                    color: closeMouse.containsMouse ? Theme.red : Theme.muted
-                    font.pixelSize: root.titleSize
-                    text: "󰅖"
-
-                    MouseArea {
-                        id: closeMouse
-
-                        anchors.fill: parent
-                        anchors.margins: -6
-                        hoverEnabled: true
-                        onClicked: root.dismiss()
-                    }
-                }
+            // Popups have only just arrived
+            StyledText {
+                visible: root.compact
+                color: Theme.muted
+                font.pixelSize: root.detailSize
+                text: Qt.formatDateTime(root.entry?.time, "hh:mm")
             }
         }
 
@@ -256,25 +217,36 @@ WindowShape {
                 }
             }
         }
+    }
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.topMargin: root.spacing / 2
-            visible: root.buttons.length > 0
-            spacing: root.spacing
-            uniformCellSizes: true
+    GridLayout {
+        id: buttonGrid
 
-            Repeater {
-                model: root.buttons
+        readonly property real widest: Math.max(...children.map(child => child.implicitWidth))
 
-                delegate: Button {
-                    required property NotificationAction modelData
+        anchors {
+            bottom: parent.bottom
+            left: parent.left
+            right: parent.right
+            margins: root.padding
+        }
+        visible: root.buttons.length > 0
+        // Next to each other if there's enough space for the labels
+        columns: (widest + columnSpacing) * root.buttons.length - columnSpacing <= width ? root.buttons.length : 1
+        columnSpacing: root.spacing
+        rowSpacing: root.spacing
+        uniformCellWidths: true
 
-                    Layout.fillWidth: true
-                    implicitHeight: 32
-                    label: modelData.text
-                    onClicked: Notifs.invoke(root.entry, modelData)
-                }
+        Repeater {
+            model: root.buttons
+
+            delegate: Button {
+                required property NotificationAction modelData
+
+                Layout.fillWidth: true
+                implicitHeight: 32
+                label: modelData.text
+                onClicked: Notifs.invoke(root.entry, modelData)
             }
         }
     }

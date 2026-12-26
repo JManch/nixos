@@ -24,15 +24,6 @@ ShellRoot {
     BatteryWarnings {}
     OsdWindow {}
 
-    // Bound to holding a key, which is released once the key is
-    GlobalShortcut {
-        appid: "shell"
-        name: "show-bar"
-        description: "Show the bar whilst held"
-        onPressed: BarState.held = true
-        onReleased: BarState.held = false
-    }
-
     GlobalShortcut {
         appid: "shell"
         name: "announcement-or-previous-workspace"
@@ -61,7 +52,7 @@ ShellRoot {
         target: "bar"
 
         function toggle(): void {
-            BarState.setPinned(Panels.focusedScreen, !BarState.isPinned(Panels.focusedScreen));
+            BarState.setHidden(Panels.focusedScreen, !BarState.isHidden(Panels.focusedScreen));
         }
     }
 

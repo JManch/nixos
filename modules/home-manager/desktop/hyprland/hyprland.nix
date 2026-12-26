@@ -286,13 +286,14 @@ in
           no_focus = true;
         };
 
-        "single-window-no-rounding" = mkIf cfg.noGapsWhenOnly {
+        "no-gaps-when-only" = mkIf cfg.noGapsWhenOnly {
+          match.workspace = "w[tv1]s[false]";
           match.float = false;
-          match.workspace = "w[t1]s[false]";
+          border_size = 0;
           rounding = 0;
         };
 
-        "single-window-hide-border" = {
+        "single-window-hide-border" = mkIf (!cfg.noGapsWhenOnly) {
           match.float = false;
           match.workspace = "w[t1]s[false]";
           border_size = 0;
@@ -337,8 +338,14 @@ in
 
         ++ optionals cfg.noGapsWhenOnly [
           {
-            workspace = "w[t1]s[false]";
+            workspace = "w[tv1]s[false]";
             gaps_out = 0;
+            gaps_in = 0;
+          }
+          {
+            workspace = "f[1]s[false]";
+            gaps_out = 0;
+            gaps_in = 0;
           }
         ];
     }

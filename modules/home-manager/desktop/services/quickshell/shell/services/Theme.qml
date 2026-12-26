@@ -41,8 +41,6 @@ Singleton {
     }
 
     readonly property int gap: Config.style.gapSize
-    // How far shadows extend
-    readonly property int shadow: 32
     readonly property string font: Config.style.font
 
     readonly property int fast: 120

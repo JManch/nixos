@@ -9,11 +9,10 @@ Item {
     id: root
 
     required property string monitor
-    required property bool floating
     // Where the left side has to end
     readonly property real centerStart: center.start - left.spacing
     readonly property bool hostnameHovered: hostnameMouse.containsMouse
-    readonly property int edge: floating ? 5 : Theme.gap
+    readonly property int edge: Config.bar.float ? 5 : Theme.gap
 
     signal hostnameClicked
 
@@ -58,6 +57,7 @@ Item {
         }
 
         SystemStats {
+            visible: Config.bar.systemStats
             height: parent.height
             spacing: right.spacing
         }

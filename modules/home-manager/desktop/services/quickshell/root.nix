@@ -32,7 +32,6 @@ let
   inherit (osConfig.${ns}.core) device;
   inherit (osConfig.${ns}.system) audio networking;
   inherit (osConfig.${ns}.hardware) bluetooth;
-  inherit (desktop.style) cornerRadius;
   inherit (desktop.services) darkman;
 
   laptop = device.type == "laptop";
@@ -70,11 +69,14 @@ let
 
     bar = {
       inherit (cfg)
+        bottom
+        float
         autoHideWorkspaces
         workspaceIcons
         ;
-      # Redrawing every second isn't free
+      # Redrawing frequently isn't free. The stats are in the control center instead.
       clockSeconds = !laptop;
+      systemStats = !laptop;
       height = 42; # ideally should be divisible by scaling factor to avoid an ugly line of pixels
     };
 
@@ -126,19 +128,6 @@ let
       iw = getExe pkgs.iw;
       ip = getExe' pkgs.iproute2 "ip";
       iwctl = getExe' pkgs.iwd "iwctl";
-      # Takes the monitor and whether windows that are alone should have gaps
-      setSingleWindowGaps =
-        if desktop.hyprland.noGapsWhenOnly then
-          pkgs.writeShellScript "set-single-window-gaps" ''
-            [[ $2 == true ]] && gaps=${toString desktop.style.gapSize} rounding=${toString desktop.hyprland.options.decoration.rounding} || gaps=0 rounding=0
-            workspace="w[t1]s[false]m[$1]"
-            ${getExe' pkgs.hyprland "hyprctl"} eval "
-              hl.workspace_rule({ workspace = '$workspace', gaps_out = $gaps })
-              hl.window_rule({ name = 'single-window-rounding-$1', match = { float = false, workspace = '$workspace' }, rounding = $rounding })
-            "
-          ''
-        else
-          null;
       notifySend = getExe pkgs.libnotify;
       notifyFile = lib.${ns}.notifyFile pkgs;
       pomodoroSound = "${getExe' pkgs.pipewire "pw-play"} --volume 0.4 ${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/complete.oga";
@@ -190,12 +179,20 @@ in
   ];
 
   opts = {
+    bottom = mkEnableOption "positioning the bar at the bottom";
+
+    float = mkOption {
+      type = types.bool;
+      default = !laptop;
+      description = "Whether to add gaps and curved borders around the bar";
+    };
+
     autoHideWorkspaces = mkOption {
       type = types.listOf types.str;
       default = [ ];
       description = ''
-        List of workspace names where the bar is hidden even if it's toggled to
-        be always visible.
+        List of workspace names that, when activated, cause the bar on that
+        monitor to automatically hide.
       '';
     };
 

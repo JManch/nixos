@@ -25,7 +25,7 @@ Singleton {
     readonly property list<var> trayItems: providers.map(provider => provider.trayItem).filter(item => item !== null)
 
     // The last task that finished, failed or needs attention. Announced for a moment, or
-    // until it's dismissed if the bar isn't always there to show it afterwards.
+    // until it's dismissed if the bar isn't there to show it afterwards.
     property var announcement: null
     property bool announcing: false
     property list<var> queue: []
@@ -55,7 +55,7 @@ Singleton {
         enqueue(changed);
         if (!announcing) {
             announceNext();
-        } else if (BarState.unpinned && importance(queue[0]) > importance(announcement)) {
+        } else if (BarState.covered && importance(queue[0]) > importance(announcement)) {
             // It could take a long time until the current one gets dismissed
             enqueue([announcement]);
             announceNext();
@@ -114,7 +114,7 @@ Singleton {
         id: announceTimer
 
         interval: ({ failed: 8000, needsYou: 12000 })[root.announcement?.status] ?? 5000
-        running: root.announcing && !BarState.unpinned
+        running: root.announcing && !BarState.covered
         repeat: true
         onTriggered: root.announceNext()
     }

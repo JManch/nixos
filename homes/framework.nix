@@ -20,7 +20,6 @@
       };
 
       hyprland = {
-        noGapsWhenOnly = true;
         hyprcursor.package = null;
         vrr = true;
         tearing = true;
@@ -48,7 +47,10 @@
           defaultPositions."ncase-m1" = "top";
         };
 
-        quickshell.enable = true;
+        quickshell = {
+          enable = true;
+          bottom = true;
+        };
 
         wallpaper = {
           randomise.enable = true;

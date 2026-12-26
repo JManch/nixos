@@ -30,14 +30,6 @@ Scope {
     // Emitted by the content once there's no reason to keep it open
     signal finished
 
-    readonly property bool isMenu: open && !passive
-
-    onIsMenuChanged: BarState.openMenus += isMenu ? 1 : -1
-    Component.onDestruction: {
-        if (isMenu)
-            BarState.openMenus--;
-    }
-
     // Horizontal center of the target
     property real center: 0
 
@@ -65,28 +57,29 @@ Scope {
 
             readonly property bool hovered: hover.hovered
             // Stay on the screen if the target is close to the edge
-            readonly property int shadow: root.bar.floating ? Theme.shadow : 0
             readonly property real left: Math.max(root.bar.margin, Math.min(root.bar.width - root.bar.margin - root.drawerWidth, root.center - root.drawerWidth / 2))
 
             screen: root.bar.screen
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
-            implicitWidth: root.drawerWidth + 2 * shadow
-            implicitHeight: root.maxHeight + shadow
+            implicitWidth: root.drawerWidth
+            implicitHeight: root.maxHeight
 
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "shell-drawer"
 
             anchors {
-                bottom: true
+                top: !Config.bar.bottom
+                bottom: Config.bar.bottom
                 left: root.target !== null
                 right: root.alignRight
             }
 
             margins {
+                top: root.bar.extent
                 bottom: root.bar.extent
-                left: window.left - shadow
-                right: root.bar.margin - shadow
+                left: window.left
+                right: root.bar.margin
             }
 
             mask: Region {
@@ -99,25 +92,21 @@ Scope {
                 onCleared: root.dismissed()
             }
 
-            WindowShadow {
-                visible: window.shadow > 0
-                anchors.fill: panel
-                opacity: panel.progress
-            }
-
             WindowShape {
                 id: panel
 
                 property real progress: 0
 
-                x: window.shadow + (root.target ? Math.max(0, Math.min(root.drawerWidth - width, root.center - window.left - width / 2)) : (root.drawerWidth - width) / 2)
+                x: root.target ? Math.max(0, Math.min(parent.width - width, root.center - window.left - width / 2)) : (parent.width - width) / 2
                 width: contentLoader.width
                 height: Math.min(contentLoader.implicitHeight, root.maxHeight)
-                y: parent.height - height * progress
+                y: Config.bar.bottom ? parent.height - height * progress : height * (progress - 1)
                 clip: true
 
-                topLeftRadius: Theme.radius
-                topRightRadius: Theme.radius
+                topLeftRadius: Config.bar.bottom ? Theme.radius : 0
+                topRightRadius: topLeftRadius
+                bottomLeftRadius: Config.bar.bottom ? 0 : Theme.radius
+                bottomRightRadius: bottomLeftRadius
 
                 Component.onCompleted: progress = Qt.binding(() => root.open && contentLoader.implicitHeight > 0 ? 1 : 0)
 
@@ -155,7 +144,7 @@ Scope {
 
                     // Stay attached to the bar whilst the panel changes size
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
+                    y: Config.bar.bottom ? parent.height - height : 0
                     width: implicitWidth || root.drawerWidth
                     sourceComponent: root.content
 

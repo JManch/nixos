@@ -88,7 +88,7 @@ Column {
     Loader {
         width: parent.width
         visible: active
-        active: root.expanded
+        active: root.expanded && Config.bar.bottom
         sourceComponent: Devices {}
     }
 
@@ -105,5 +105,12 @@ Column {
         }
         onClicked: root.expanded = !root.expanded
         onRightClicked: root.adapter.enabled = !root.on
+    }
+
+    Loader {
+        width: parent.width
+        visible: active
+        active: root.expanded && !Config.bar.bottom
+        sourceComponent: Devices {}
     }
 }

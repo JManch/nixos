@@ -25,10 +25,7 @@ in
   opts = {
     logging = mkEnableOption "logging";
     tearing = mkEnableOption "enable tearing";
-    noGapsWhenOnly = mkEnableOption ''
-      removing the gaps around a window if it's the only one in its workspace and
-      the bar is hidden
-    '';
+    noGapsWhenOnly = mkEnableOption "no gaps when only";
     vrr = mkEnableOption "vrr";
 
     directScanout = mkOption {

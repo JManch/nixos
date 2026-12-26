@@ -28,6 +28,13 @@ Item {
         width: parent.width - 2 * root.padding
         spacing: 12
 
+        // Otherwise they are in the bar
+        Stats {
+            Layout.fillWidth: true
+            visible: !Config.bar.systemStats
+            onClicked: root.closeAndRun(() => Config.run(Config.commands.systemMonitor))
+        }
+
         PowerProfile {
             Layout.fillWidth: true
             visible: Config.devices.powerProfiles

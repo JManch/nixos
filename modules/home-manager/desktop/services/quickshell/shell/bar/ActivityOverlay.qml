@@ -27,10 +27,7 @@ LazyLoader {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "shell-activity"
 
-        anchors {
-            top: !Config.bar.bottom
-            bottom: Config.bar.bottom
-        }
+        anchors.bottom: true
 
         // Click through apart from the pill
         mask: Region {
@@ -43,7 +40,7 @@ LazyLoader {
             activity: Activities.current
 
             anchors.horizontalCenter: parent.horizontalCenter
-            y: (Config.bar.bottom ? 0 : root.bar.margin) + (Config.bar.height - height) / 2
+            y: (Config.bar.height - height) / 2
         }
     }
 }

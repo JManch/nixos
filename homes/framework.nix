@@ -47,10 +47,7 @@
           defaultPositions."ncase-m1" = "top";
         };
 
-        quickshell = {
-          enable = true;
-          bottom = true;
-        };
+        quickshell.enable = true;
 
         wallpaper = {
           randomise.enable = true;

@@ -16,7 +16,11 @@ Item {
     readonly property int rowHeight: 40
     readonly property int padding: 8
     readonly property bool windows: Panels.launcherMode === "windows"
-    readonly property int listHeight: (windows ? 12 : 5) * rowHeight + 2 * padding
+    readonly property int listHeight: heightOf(windows ? 12 : 5)
+
+    function heightOf(rows: int): int {
+        return rows * rowHeight + 2 * padding;
+    }
 
     function move(step: int): void {
         if (results.length)

@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import qs.components
 import qs.services
 
-// Displays the current state of Osd
+// Displays the current state of Osd in the middle of the bottom third of the screen
 Scope {
     id: root
 
@@ -18,9 +18,6 @@ Scope {
         active: linger.active
 
         PanelWindow {
-            // Closer to the edge of the screen without the bar, unless an activity is there
-            readonly property int distance: BarState.covered && !(Activities.current?.overlay ?? false) ? Theme.gap : 80
-
             screen: Quickshell.screens.find(s => s.name === Panels.focusedScreen) ?? null
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
@@ -31,15 +28,8 @@ Scope {
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "shell-osd"
 
-            anchors {
-                top: !Config.bar.bottom
-                bottom: Config.bar.bottom
-            }
-
-            margins {
-                top: distance
-                bottom: distance
-            }
+            anchors.bottom: true
+            margins.bottom: (screen?.height ?? 0) / 6 - implicitHeight / 2
 
             // Click through
             mask: Region {}

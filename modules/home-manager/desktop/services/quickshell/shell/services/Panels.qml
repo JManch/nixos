@@ -22,7 +22,7 @@ Singleton {
     readonly property string focusedScreen: Hyprland.focusedMonitor?.name ?? Quickshell.screens[0]?.name ?? ""
 
     function toggleLauncher(mode: string): void {
-        // Uses the same space
+        // Both need the keyboard
         if (Auth.active)
             return;
         if (launcher !== "" && launcherMode === mode) {

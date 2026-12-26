@@ -4,12 +4,13 @@ import Quickshell.Services.SystemTray
 import qs.components
 import qs.services
 
-// Everything shown in the bar when it isn't being used as a search field
+// Everything shown in the bar apart from the password prompt
 Item {
     id: root
 
     required property string monitor
-    // The launcher and password prompt cover the center whilst they're open
+    required property bool floating
+    // The password prompt covers the center whilst it's open
     property real promptWidth: 0
     // How wide something in the center can be without covering the right side
     readonly property real centerSpace: 2 * (right.x - width / 2 - right.spacing)
@@ -17,7 +18,7 @@ Item {
     // Where the left side has to end
     readonly property real centerStart: Math.min(center.start, (width - promptWidth) / 2) - left.spacing
     readonly property bool hostnameHovered: hostnameMouse.containsMouse
-    readonly property int edge: Config.bar.float ? 5 : Theme.gap
+    readonly property int edge: floating ? 5 : Theme.gap
 
     signal hostnameClicked
 
@@ -57,23 +58,8 @@ Item {
         spacing: 17
 
         // They come and go so nothing else moves if they are first
-        BarItem {
-            icon: Privacy.screen.active ? "󱒃" : ""
-            iconColor: Theme.red
-            tooltip: Privacy.screen.description
-        }
-
-        BarItem {
-            icon: Privacy.camera.active ? "󰕧" : ""
-            iconColor: Theme.red
-            tooltip: Privacy.camera.description
-        }
-
-        BarItem {
-            icon: Privacy.microphone.active ? Audio.micIcon(Privacy.microphone.muted) : ""
-            iconColor: Privacy.microphone.muted ? Theme.muted : Theme.red
-            tooltip: Privacy.microphone.description
-            onClicked: Audio.toggleMute(Privacy.microphone.device)
+        PrivacyIcons {
+            spacing: right.spacing
         }
 
         SystemStats {

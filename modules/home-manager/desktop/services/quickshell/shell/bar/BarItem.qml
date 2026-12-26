@@ -9,6 +9,7 @@ Item {
     property string icon
     property string text
     property color iconColor: Theme.muted
+    property int iconSize: 16
     property color textColor: Theme.text
     // For things that are off but can be turned back on from the bar
     property bool dimmed: false
@@ -48,7 +49,7 @@ Item {
             visible: root.icon !== ""
             height: parent.height
             color: root.iconColor
-            font.pixelSize: 16
+            font.pixelSize: root.iconSize
             text: root.icon
         }
 

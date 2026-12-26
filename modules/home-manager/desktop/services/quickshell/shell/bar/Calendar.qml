@@ -42,7 +42,7 @@ Item {
         id: header
 
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Config.bar.bottom ? parent.height - height - root.padding : root.padding
+        y: parent.height - height - root.padding
         width: monthGrid.width
         height: 30
 
@@ -98,7 +98,7 @@ Item {
 
     Item {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Config.bar.bottom ? root.padding : header.y + header.height + root.spacing
+        y: root.padding
         width: root.view.width
         height: root.view.height
 
@@ -107,7 +107,7 @@ Item {
 
             anchors.horizontalCenter: parent.horizontalCenter
             // Stay next to the header whilst fading
-            y: Config.bar.bottom ? parent.height - height : 0
+            anchors.bottom: parent.bottom
             opacity: root.overview ? 0 : 1
             visible: opacity > 0
             month: root.month
@@ -122,7 +122,7 @@ Item {
             id: yearLoader
 
             anchors.horizontalCenter: parent.horizontalCenter
-            y: Config.bar.bottom ? parent.height - height : 0
+            anchors.bottom: parent.bottom
             // Only created when needed because there are a lot of days in a year
             active: root.overview || opacity > 0
             opacity: root.overview ? 1 : 0

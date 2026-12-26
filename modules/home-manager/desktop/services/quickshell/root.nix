@@ -63,22 +63,16 @@ let
 
     style = {
       inherit (desktop.style) cornerRadius borderWidth gapSize;
+      roundingPower = desktop.hyprland.options.decoration.rounding_power;
       font = desktop.style.font.family;
     };
 
     bar = {
       inherit (cfg)
-        bottom
-        float
         autoHideWorkspaces
         workspaceIcons
         ;
       height = 42; # ideally should be divisible by scaling factor to avoid an ugly line of pixels
-      radius = if cfg.float then cornerRadius else 0;
-      # Radius of the curves between the bar and the screen edges. Follows the
-      # corners of windows with an even gap.
-      curve = if cfg.float then 0 else cornerRadius + desktop.style.gapSize;
-      curvePower = desktop.hyprland.options.decoration.rounding_power;
     };
 
     # Follow the focused monitor on laptops for external monitor usage
@@ -180,20 +174,12 @@ in
   ];
 
   opts = {
-    bottom = mkEnableOption "positioning the bar at the bottom";
-
-    float = mkOption {
-      type = types.bool;
-      default = !laptop;
-      description = "Whether to add gaps and curved borders around the bar";
-    };
-
     autoHideWorkspaces = mkOption {
       type = types.listOf types.str;
       default = [ ];
       description = ''
-        List of workspace names that, when activated, cause the bar on that
-        monitor to automatically hide.
+        List of workspace names where the bar is hidden even if it's toggled to
+        be always visible.
       '';
     };
 

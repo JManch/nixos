@@ -29,8 +29,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     anchors {
-        top: !Config.bar.bottom
-        bottom: Config.bar.bottom
+        bottom: true
         left: true
         right: true
     }
@@ -52,43 +51,52 @@ PanelWindow {
         }
     }
 
-    Rectangle {
-        id: background
+    // Not on top of the bar
+    Item {
+        anchors {
+            fill: parent
+            bottomMargin: root.bar.hidden ? 0 : root.bar.extent
+        }
+        visible: root.bar.floating
+        clip: true
 
-        readonly property int restingY: Config.bar.bottom ? parent.height - height - root.bar.margin : root.bar.margin
+        WindowShadow {
+            x: background.x
+            y: root.maxPanelHeight - expansion.height
+            width: root.fieldWidth
+            height: expansion.height + (root.bar.hidden ? Config.bar.height : 0)
+            opacity: root.progress
+        }
+    }
+
+    WindowShape {
+        id: background
 
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.fieldWidth
         height: Config.bar.height
-        color: Theme.background
         // The other corners are attached to the panel
-        bottomLeftRadius: Config.bar.bottom ? Config.bar.radius : 0
-        bottomRightRadius: bottomLeftRadius
-        topLeftRadius: Config.bar.bottom ? 0 : Config.bar.radius
-        topRightRadius: topLeftRadius
+        bottomLeftRadius: root.bar.radius
+        bottomRightRadius: root.bar.radius
         // Fade over the clock if it's there, otherwise slide in from the edge
-        y: restingY + (root.bar.hidden ? (1 - root.progress) * root.bar.extent * (Config.bar.bottom ? 1 : -1) : 0)
+        y: root.maxPanelHeight + (root.bar.hidden ? (1 - root.progress) * root.bar.extent : 0)
         opacity: root.bar.hidden ? 1 : root.progress
     }
 
     Item {
         anchors.horizontalCenter: parent.horizontalCenter
-        y: Config.bar.bottom ? 0 : root.bar.extent
         width: root.fieldWidth
         height: root.maxPanelHeight
         clip: true
 
-        Rectangle {
+        WindowShape {
             id: expansion
 
             width: parent.width
             height: root.panelHeight
-            y: Config.bar.bottom ? parent.height - height * root.progress : height * (root.progress - 1)
-            color: Theme.background
-            topLeftRadius: Config.bar.bottom ? Theme.radius : 0
-            topRightRadius: topLeftRadius
-            bottomLeftRadius: Config.bar.bottom ? 0 : Theme.radius
-            bottomRightRadius: bottomLeftRadius
+            y: parent.height - height * root.progress
+            topLeftRadius: Theme.radius
+            topRightRadius: Theme.radius
 
             Behavior on height {
                 enabled: root.progress === 1

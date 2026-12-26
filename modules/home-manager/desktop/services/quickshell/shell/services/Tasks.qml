@@ -55,7 +55,7 @@ Singleton {
         enqueue(changed);
         if (!announcing) {
             announceNext();
-        } else if (BarState.covered && importance(queue[0]) > importance(announcement)) {
+        } else if (BarState.fullscreen && importance(queue[0]) > importance(announcement)) {
             // It could take a long time until the current one gets dismissed
             enqueue([announcement]);
             announceNext();
@@ -108,7 +108,7 @@ Singleton {
         id: announceTimer
 
         interval: ({ failed: 8000, needsYou: 12000 })[root.announcement?.status] ?? 5000
-        running: root.announcing && !BarState.covered
+        running: root.announcing && !BarState.fullscreen
         repeat: true
         onTriggered: root.announceNext()
     }

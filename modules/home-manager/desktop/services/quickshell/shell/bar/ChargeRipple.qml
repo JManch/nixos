@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Services.UPower
 import Quickshell.Widgets
+import qs.components
 import qs.services
 
 // Ripple across the bar from the battery when a charger is plugged in. Nothing
@@ -11,7 +12,7 @@ Loader {
     // Horizontal position the ripple starts from
     required property real origin
     // Background to match the corners of
-    required property Rectangle surface
+    required property WindowShape surface
 
     active: false
 

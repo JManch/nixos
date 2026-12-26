@@ -30,6 +30,8 @@ Singleton {
         description: applications.join("\n") || "Unknown application"
     }
 
+    readonly property bool active: microphone.active || camera.active || screen.active
+
     readonly property list<PwNode> videoSources: Pipewire.nodes.values.filter(n => n.type === PwNodeType.VideoSource)
 
     component Access: Scope {

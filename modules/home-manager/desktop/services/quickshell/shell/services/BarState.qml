@@ -4,46 +4,56 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 
-// Tracks which monitors have their bar hidden
+// The bar is hidden and slides over windows when it's needed, unless it's pinned. Then it
+// stays visible and takes up space.
 Singleton {
     id: root
 
-    property var hidden: ({})
+    // Both by monitor
+    property var pinned: ({})
+    property var peeking: ({})
+    // Shows the bar on the focused monitor for as long as the key is held
+    property bool held: false
+    // Menus attached to the bar, which shouldn't disappear from underneath them
+    property int openMenus: 0
 
     // Used to pause polling when nobody can see the result. The locker pauses
     // notifications so that doubles as our "is locked" state.
-    readonly property bool anyVisible: !Notifs.paused && Quickshell.screens.some(s => !isHidden(s.name))
+    readonly property bool anyVisible: !Notifs.paused && Quickshell.screens.some(s => isVisible(s.name))
 
     // Whether the bar on the focused monitor can't be seen. Maximised windows don't cover it.
-    readonly property bool covered: isHidden(Panels.focusedScreen) || (Hyprland.focusedMonitor?.activeWorkspace?.toplevels.values.some(t => t.wayland?.fullscreen) ?? false)
+    readonly property bool fullscreen: Hyprland.focusedMonitor?.activeWorkspace?.toplevels.values.some(t => t.wayland?.fullscreen) ?? false
 
-    function isHidden(monitor: string): bool {
-        return hidden[monitor] ?? false;
+    function isPinned(monitor: string): bool {
+        return pinned[monitor] ?? false;
     }
 
-    function setHidden(monitor: string, value: bool): void {
-        if (isHidden(monitor) !== value)
-            hidden = Object.assign({}, hidden, { [monitor]: value });
+    function isVisible(monitor: string): bool {
+        return isPinned(monitor) || (peeking[monitor] ?? false);
     }
 
-    // Auto hide/show the bar as the active workspace of each monitor changes
+    function setPeeking(monitor: string, value: bool): void {
+        peeking = Object.assign({}, peeking, { [monitor]: value });
+    }
+
+    function setPinned(monitor: string, value: bool): void {
+        pinned = Object.assign({}, pinned, { [monitor]: value });
+    }
+
+    // Unpin whilst on certain workspaces
     Instantiator {
         model: Hyprland.monitors
 
         delegate: QtObject {
             required property HyprlandMonitor modelData
             readonly property string workspace: modelData.activeWorkspace?.name ?? ""
-            property string previous
+            readonly property bool autoHide: Config.bar.autoHideWorkspaces.includes(workspace)
+            property bool wasPinned: false
 
-            onWorkspaceChanged: {
-                if (workspace === "")
-                    return;
-                const autoHide = Config.bar.autoHideWorkspaces;
-                if (autoHide.includes(workspace))
-                    root.setHidden(modelData.name, true);
-                else if (autoHide.includes(previous))
-                    root.setHidden(modelData.name, false);
-                previous = workspace;
+            onAutoHideChanged: {
+                if (autoHide)
+                    wasPinned = root.isPinned(modelData.name);
+                root.setPinned(modelData.name, !autoHide && wasPinned);
             }
         }
     }

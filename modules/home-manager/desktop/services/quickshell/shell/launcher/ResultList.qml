@@ -8,7 +8,7 @@ Item {
 
     required property SearchField search
 
-    implicitHeight: Math.min(search.listHeight, Math.max(1, search.results.length) * search.rowHeight + 2 * search.padding)
+    implicitHeight: Math.min(search.listHeight, search.heightOf(Math.max(1, search.results.length)))
 
     StyledText {
         anchors.centerIn: parent

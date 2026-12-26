@@ -17,6 +17,7 @@ Rectangle {
 
     // Positions are relative to the layout of all monitors, without scaling
     readonly property var monitor: workspace?.monitor ?? null
+    readonly property alias windows: windows
     readonly property real factor: monitor ? windows.width * monitor.scale / monitor.width : 0
 
     width: overview.cellWidth
@@ -38,8 +39,8 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         onClicked: {
-            Panels.closeLauncher();
-            Hyprland.dispatch(root.special ? `hl.dsp.workspace.toggle_special("${root.label}")` : `hl.dsp.focus({ workspace = "${root.selector}" })`);
+            const action = root.special ? `hl.dsp.workspace.toggle_special("${root.label}")` : `hl.dsp.focus({ workspace = "${root.selector}" })`;
+            root.overview.search.closeThen(() => Hyprland.dispatch(action));
         }
     }
 
@@ -49,20 +50,6 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: Theme.border
         clip: true
-
-        Repeater {
-            model: ScriptModel {
-                values: root.workspace ? Apps.windowsOf(root.workspace) : []
-            }
-
-            delegate: WindowPreview {
-                required property var modelData
-
-                overview: root.overview
-                cell: root
-                window: modelData
-            }
-        }
     }
 
     // On top of the windows

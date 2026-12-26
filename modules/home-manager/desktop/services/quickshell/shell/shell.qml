@@ -69,15 +69,15 @@ ShellRoot {
         target: "launcher"
 
         function apps(): void {
-            // The same key closes the window switcher
+            // The same key closes the overview
             if (Panels.launcher !== "")
                 Panels.closeLauncher();
             else
                 Panels.toggleLauncher("apps");
         }
 
-        function windows(): void {
-            Panels.toggleLauncher("windows");
+        function overview(): void {
+            Panels.toggleLauncher("overview");
         }
     }
 

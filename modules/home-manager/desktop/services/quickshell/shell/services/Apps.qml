@@ -5,14 +5,14 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
 
-// Search and activation for the launcher and window switcher. Results share a
+// Search and activation for the launcher and overview. Results share a
 // common shape so that the launcher doesn't care which it is displaying.
 Singleton {
     id: root
 
     function results(mode: string, query: string): list<var> {
         const needle = query.trim().toLowerCase();
-        return mode === "windows" ? windows(needle) : apps(needle);
+        return mode === "overview" ? overview(needle) : apps(needle);
     }
 
     // 0 for no match, otherwise higher is better
@@ -52,7 +52,7 @@ Singleton {
 
     // In the order that they are displayed. The most recent one that isn't already focused
     // has the lowest age.
-    function windows(needle: string): list<var> {
+    function overview(needle: string): list<var> {
         return workspaces().reduce((all, workspace) => [...all, ...windowsOf(workspace)], [])
             .filter(t => score(t.title, needle) || score(t.lastIpcObject.class ?? "", needle))
             .map(t => ({
@@ -100,7 +100,7 @@ Singleton {
     }
 
     function activate(mode: string, id: string): void {
-        if (mode === "windows") {
+        if (mode === "overview") {
             focusWindow(id);
             return;
         }

@@ -14,7 +14,7 @@ in
   ];
 
   ns.desktop.hyprland = {
-    binds = [ (lib.${ns}.mkHyprExec "mod" "Space" "${quickshell.ipc} launcher windows") ];
+    binds = [ (lib.${ns}.mkHyprExec "mod" "Space" "${quickshell.ipc} launcher overview") ];
     extraConf = # lua
       ''
         -- Tapping opens the launcher and holding shows the bar. The shell gets notified of the

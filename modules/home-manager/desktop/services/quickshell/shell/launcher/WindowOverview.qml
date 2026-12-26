@@ -24,8 +24,12 @@ Item {
     readonly property int columns: Math.max(3, Math.min(5, Math.ceil(Math.sqrt(normal.length + 1) * 1.2), normal.length + 1))
     readonly property int rows: Math.ceil((normal.length + 1) / columns) + Math.ceil(special.length / columns)
     // As big as possible
-    readonly property real cellWidth: Math.floor(Math.min(360, (maxWidth - 2 * padding + spacing) / columns - spacing, ((maxHeight - padding + spacing) / rows - spacing) * screen.width / screen.height))
-    readonly property real cellHeight: Math.floor(cellWidth * screen.height / screen.width)
+    readonly property real cellWidth: Math.floor(Math.min(360, (maxWidth - 2 * padding + spacing) / columns - spacing, ((maxHeight - padding + spacing) / rows - spacing - 2 * Theme.border) * screen.width / screen.height))
+    // The part inside of the border has the shape of the monitor. Otherwise the bottom of windows
+    // gets cut off.
+    readonly property real cellHeight: Math.ceil((cellWidth - 2 * Theme.border) * screen.height / screen.width) + 2 * Theme.border
+
+    readonly property var cells: [...grid.children, ...specialGrid.children].filter(c => c.workspace)
 
     // Window that is being dragged and the workspace underneath it
     property var dragged: null
@@ -106,6 +110,27 @@ Item {
                     overview: root
                     workspace: modelData
                 }
+            }
+        }
+    }
+
+    // Not part of the cells because their pictures would be lost when they move to another one
+    Repeater {
+        model: ScriptModel {
+            values: [...Hyprland.toplevels.values]
+        }
+
+        delegate: Item {
+            id: slot
+
+            required property HyprlandToplevel modelData
+
+            WindowPreview {
+                overview: root
+                window: slot.modelData
+                cell: root.cells.find(c => c.workspace === window?.workspace) ?? null
+                parent: cell?.windows ?? slot
+                visible: cell !== null
             }
         }
     }

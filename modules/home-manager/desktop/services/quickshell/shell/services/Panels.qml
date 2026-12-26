@@ -11,6 +11,7 @@ Singleton {
 
     // Screen name or an empty string if closed
     property string launcher
+    // Either "apps" or "overview"
     property string launcherMode: "apps"
 
     property string control

@@ -14,10 +14,11 @@ Item {
     // Whether we have received keyboard focus since opening
     property bool focused: false
     readonly property bool windowActive: Window.active
+    property var pending: null
 
     readonly property int rowHeight: 40
     readonly property int padding: 8
-    readonly property bool windows: Panels.launcherMode === "windows"
+    readonly property bool overview: Panels.launcherMode === "overview"
     readonly property int listHeight: heightOf(5)
 
     function heightOf(rows: int): int {
@@ -29,9 +30,9 @@ Item {
             index = (index + step + results.length) % results.length;
     }
 
-    // Apps are already sorted by relevance
+    // Only the overview isn't sorted by relevance
     function selectFirst(): void {
-        const ages = windows ? Apps.results("windows", input.text).map(r => r.age) : [];
+        const ages = overview ? Apps.results("overview", input.text).map(r => r.age) : [];
         index = Math.max(0, ages.indexOf(Math.min(...ages)));
     }
 
@@ -39,8 +40,17 @@ Item {
         const result = results[row];
         if (!result)
             return;
+        const mode = Panels.launcherMode;
+        closeThen(() => Apps.activate(mode, result.id));
+    }
+
+    // Hyprland restores the previous focus once we release the keyboard, so anything that
+    // changes it has to wait until then
+    function closeThen(action: var): void {
+        pending = windowActive ? action : null;
         Panels.closeLauncher();
-        Apps.activate(Panels.launcherMode, result.id);
+        if (!pending)
+            action();
     }
 
     function reset(): void {
@@ -58,8 +68,12 @@ Item {
     Component.onCompleted: reset()
 
     onWindowActiveChanged: {
-        if (windowActive)
+        if (windowActive) {
             focused = true;
+        } else if (pending) {
+            pending();
+            pending = null;
+        }
     }
 
     // Keep the last results whilst the closing animation runs
@@ -88,7 +102,7 @@ Item {
             height: parent.height
             color: Theme.muted
             font.pixelSize: 17
-            text: root.windows ? "󰖲" : "󰍉"
+            text: root.overview ? "󰖲" : "󰍉"
         }
 
         // There isn't enough space for them in the previews
@@ -104,7 +118,7 @@ Item {
             elide: Text.ElideRight
             color: Theme.muted
             font.pixelSize: 13
-            text: root.windows ? root.selected?.title ?? "No matches" : ""
+            text: root.overview ? root.selected?.title ?? "No matches" : ""
         }
 
         TextInput {
@@ -135,7 +149,7 @@ Item {
                     Panels.closeLauncher();
                 else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                     root.accept(root.index);
-                else if (root.windows && !root.searching && (event.key === Qt.Key_Left || event.key === Qt.Key_Right))
+                else if (root.overview && !root.searching && (event.key === Qt.Key_Left || event.key === Qt.Key_Right))
                     root.move(event.key === Qt.Key_Right ? 1 : -1);
                 else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || (ctrl && (event.key === Qt.Key_N || event.key === Qt.Key_J)))
                     root.move(1);
@@ -149,7 +163,7 @@ Item {
                 visible: input.text === ""
                 height: parent.height
                 color: Theme.muted
-                text: root.windows ? "Switch window" : "Search"
+                text: root.overview ? "Switch window" : "Search"
             }
         }
     }

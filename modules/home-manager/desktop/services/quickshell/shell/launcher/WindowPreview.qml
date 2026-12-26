@@ -10,17 +10,20 @@ Item {
     id: root
 
     required property var overview
+    // Null for a moment if it moved to a workspace that didn't exist
     required property var cell
+    readonly property real factor: cell?.factor ?? 0
     required property HyprlandToplevel window
     readonly property var details: window?.lastIpcObject ?? {}
     readonly property bool selected: overview.search.selected?.id === window?.address
     readonly property bool matches: !overview.search.searching || overview.search.results.some(r => r.id === window?.address)
     readonly property bool dragging: overview.dragged?.window === window
 
-    x: ((details.at?.[0] ?? 0) - (cell.monitor?.x ?? 0)) * cell.factor
-    y: ((details.at?.[1] ?? 0) - (cell.monitor?.y ?? 0)) * cell.factor
-    width: (details.size?.[0] ?? 0) * cell.factor
-    height: (details.size?.[1] ?? 0) * cell.factor
+    x: ((details.at?.[0] ?? 0) - (cell?.monitor?.x ?? 0)) * factor
+    y: ((details.at?.[1] ?? 0) - (cell?.monitor?.y ?? 0)) * factor
+    width: (details.size?.[0] ?? 0) * factor
+    height: (details.size?.[1] ?? 0) * factor
+    z: details.floating ? 1 : 0
     opacity: dragging ? 0.3 : matches ? 1 : 0.2
 
     // Moving windows changes the size of others. Capturing them fails until their animation has
@@ -30,7 +33,6 @@ Item {
     property int latest: 0
     // Last one that has finished
     property int captured: 0
-    property bool hasPicture: false
 
     onSizeChanged: attempts = 15
 
@@ -72,7 +74,7 @@ Item {
                 required property int modelData
                 // Not stretched to the size of the window because the picture could be from
                 // before it changed
-                readonly property real factor: root.cell.factor / (root.cell.monitor?.scale ?? 1)
+                readonly property real factor: root.factor / (root.cell?.monitor?.scale ?? 1)
 
                 width: sourceSize.width * factor
                 height: sourceSize.height * factor
@@ -80,7 +82,6 @@ Item {
                 onHasContentChanged: {
                     if (!hasContent)
                         return;
-                    root.hasPicture = true;
                     root.captured = modelData;
                     // Applications may still need a moment to adapt
                     if (Math.abs(height - root.height) < 2 && Math.abs(width - root.width) < 2)
@@ -96,9 +97,7 @@ Item {
 
         AppIcon {
             anchors.centerIn: parent
-            // The picture takes a moment
             implicitSize: Math.min(40, parent.width * 0.4, parent.height * 0.4)
-            visible: !root.hasPicture
             icon: Apps.windowIcon(root.window)
         }
     }
@@ -135,8 +134,8 @@ Item {
             } else if (event.button === Qt.MiddleButton) {
                 Apps.closeWindow(root.window.address);
             } else if (containsMouse) {
-                Panels.closeLauncher();
-                Apps.focusWindow(root.window.address);
+                const address = root.window.address;
+                root.overview.search.closeThen(() => Apps.focusWindow(address));
             }
         }
         onCanceled: root.overview.dragged = null

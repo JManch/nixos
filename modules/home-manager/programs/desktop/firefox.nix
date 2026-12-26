@@ -187,6 +187,15 @@ in
       sed 's/^  --uc-toolbox-rotation:.*/  --uc-toolbox-rotation: 70deg;/' -i $out
       # Without this replacement the tab bar has a black background
       substituteInPlace $out --replace-fail 'var(--lwt-accent-color,black)' 'var(--lwt-accent-color,-moz-dialog)'
+
+      # Firefox draws a separator between the toolbar and the page. With the
+      # toolbar hidden it shows as a line along the top of the window.
+      cat >> $out <<'EOF'
+
+      :root:not([mini-window]) #tabbrowser-tabpanels > :not(.split-view-panel) .browserContainer {
+        border-block-start: none !important;
+      }
+      EOF
     ''
   );
 

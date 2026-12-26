@@ -6,12 +6,17 @@ import qs.services
 Item {
     id: root
 
+    property color color: Theme.background
     property int border: 0
+    property color borderColor: Theme.outline
     property real radius: 0
     property real topLeftRadius: radius
     property real topRightRadius: radius
     property real bottomLeftRadius: radius
     property real bottomRightRadius: radius
+
+    // Otherwise the border shows through the background whilst fading
+    layer.enabled: border > 0 && opacity < 1
 
     component Outline: Shape {
         id: outline
@@ -45,13 +50,13 @@ Item {
     Outline {
         anchors.fill: parent
         visible: root.border > 0
-        color: Theme.outline
+        color: root.borderColor
     }
 
     Outline {
         anchors.fill: parent
         anchors.margins: root.border
         inset: root.border
-        color: Theme.background
+        color: root.color
     }
 }

@@ -28,13 +28,6 @@ Item {
         width: parent.width - 2 * root.padding
         spacing: 12
 
-        // In the bar on desktops
-        Stats {
-            Layout.fillWidth: true
-            visible: Config.laptop
-            onClicked: root.closeAndRun(() => Config.run(Config.commands.systemMonitor))
-        }
-
         PowerProfile {
             Layout.fillWidth: true
             visible: Config.devices.powerProfiles

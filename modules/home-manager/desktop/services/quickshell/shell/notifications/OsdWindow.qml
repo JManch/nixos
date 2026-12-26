@@ -34,7 +34,7 @@ Scope {
             // Click through
             mask: Region {}
 
-            Rectangle {
+            WindowShape {
                 id: panel
 
                 readonly property bool hasLevel: Osd.level >= 0
@@ -46,9 +46,8 @@ Scope {
                 width: Math.max(320, Math.min(parent.width, spacing + Math.ceil(Math.max(label.implicitWidth + (hasLevel ? value.implicitWidth + 24 : 0), hasLevel ? 0 : status.implicitWidth))))
                 height: parent.height
                 radius: Theme.radius
-                color: Theme.background
-                border.width: Theme.border
-                border.color: off ? Theme.muted : Osd.tone === "alert" ? Theme.red : Theme.accent
+                border: Theme.border
+                borderColor: off ? Theme.muted : Osd.tone === "alert" ? Theme.red : Theme.accent
                 opacity: 0
 
                 Component.onCompleted: opacity = Qt.binding(() => Osd.visible ? 1 : 0)

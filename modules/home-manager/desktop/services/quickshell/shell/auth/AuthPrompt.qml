@@ -9,16 +9,8 @@ import qs.services
 Scope {
     id: root
 
-    required property var bar
-    // Space available without covering other parts of the bar
-    required property real maxWidth
-    readonly property bool open: Auth.active && Auth.monitor === bar.monitor
-    property int fieldWidth
-
-    onOpenChanged: {
-        if (open)
-            fieldWidth = Math.max(360, Math.min(maxWidth, 520));
-    }
+    required property ShellScreen screen
+    readonly property bool open: Auth.active && Auth.monitor === screen.name
 
     Linger {
         id: linger
@@ -29,23 +21,37 @@ Scope {
     LazyLoader {
         active: linger.active
 
-        PromptWindow {
-            bar: root.bar
+        CenteredPanel {
+            screen: root.screen
             open: root.open
-            fieldWidth: root.fieldWidth
-            panelHeight: details.implicitHeight
-            maxPanelHeight: 400
+            panelWidth: 520
+            panelHeight: details.implicitHeight + field.height + details.padding
+            maxHeight: 400
 
             WlrLayershell.namespace: "shell-auth"
 
-            field: PasswordField {
-                anchors.fill: parent
-            }
-
-            panel: AuthDetails {
+            AuthDetails {
                 id: details
 
                 width: parent.width
+            }
+
+            Rectangle {
+                id: field
+
+                anchors {
+                    bottom: parent.bottom
+                    left: parent.left
+                    right: parent.right
+                    margins: details.padding
+                }
+                height: 44
+                radius: Theme.radiusSmall
+                color: Theme.surface
+
+                PasswordField {
+                    anchors.fill: parent
+                }
             }
         }
     }

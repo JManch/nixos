@@ -9,7 +9,7 @@ BarItem {
 
     readonly property bool menuOpen: calendar.open || pomodoro.open
 
-    text: Qt.formatDateTime(clock.date, Config.laptop ? "hh:mm" : "hh:mm:ss")
+    text: Qt.formatDateTime(clock.date, Config.bar.clockSeconds ? "hh:mm:ss" : "hh:mm")
     tooltip: menuOpen ? "" : Qt.formatDateTime(clock.date, "dddd d MMMM")
     onClicked: calendar.toggle()
     onRightClicked: pomodoro.toggle()
@@ -36,8 +36,7 @@ BarItem {
     SystemClock {
         id: clock
 
-        // Updating it every second isn't free
         enabled: BarState.anyVisible
-        precision: Config.laptop ? SystemClock.Minutes : SystemClock.Seconds
+        precision: Config.bar.clockSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 }

@@ -6,7 +6,7 @@ import qs.components
 import qs.services
 
 // Used for both popups and the control center history, where it's compact
-Rectangle {
+WindowShape {
     id: root
 
     required property NotifEntry entry
@@ -57,8 +57,8 @@ Rectangle {
     implicitHeight: Math.max(tile.height, column.implicitHeight) + 2 * padding
     radius: compact ? Theme.radiusSmall : Theme.radius
     color: compact ? Theme.surface : Theme.background
-    border.width: compact ? 0 : Theme.border
-    border.color: critical ? Theme.red : Theme.accent
+    border: compact ? 0 : Theme.border
+    borderColor: critical ? Theme.red : Theme.accent
 
     // Behind everything so that the buttons take priority
     MouseArea {

@@ -152,19 +152,12 @@ PanelWindow {
             mirrored: true
         }
 
-        ChargeRipple {
-            anchors.fill: parent
-            origin: content.batteryPosition
-            surface: background
-        }
-
         BarContent {
             id: content
 
             anchors.fill: parent
             monitor: root.monitor
             floating: root.floating
-            promptWidth: auth.open ? auth.fieldWidth : 0
             onHostnameClicked: Panels.togglePinnedControl(root.monitor)
         }
     }
@@ -174,10 +167,7 @@ PanelWindow {
     }
 
     AuthPrompt {
-        id: auth
-
-        bar: root
-        maxWidth: content.centerSpace
+        screen: root.screen
     }
 
     ActivityOverlay {

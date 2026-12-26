@@ -2,7 +2,7 @@ import QtQuick
 import qs.components
 import qs.services
 
-// System resource usage. On laptops it's in the control center instead to save power.
+// System resource usage
 Row {
     id: root
 

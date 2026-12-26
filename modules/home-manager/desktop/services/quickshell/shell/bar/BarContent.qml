@@ -4,19 +4,14 @@ import Quickshell.Services.SystemTray
 import qs.components
 import qs.services
 
-// Everything shown in the bar apart from the password prompt
+// Everything shown in the bar
 Item {
     id: root
 
     required property string monitor
     required property bool floating
-    // The password prompt covers the center whilst it's open
-    property real promptWidth: 0
-    // How wide something in the center can be without covering the right side
-    readonly property real centerSpace: 2 * (right.x - width / 2 - right.spacing)
-    readonly property real batteryPosition: right.x + battery.x + battery.width / 2
     // Where the left side has to end
-    readonly property real centerStart: Math.min(center.start, (width - promptWidth) / 2) - left.spacing
+    readonly property real centerStart: center.start - left.spacing
     readonly property bool hostnameHovered: hostnameMouse.containsMouse
     readonly property int edge: floating ? 5 : Theme.gap
 
@@ -63,7 +58,6 @@ Item {
         }
 
         SystemStats {
-            visible: !Config.laptop
             height: parent.height
             spacing: right.spacing
         }
@@ -95,9 +89,7 @@ Item {
             }
         }
 
-        Battery {
-            id: battery
-        }
+        Battery {}
 
         BarItem {
             visible: Wifi.available && (Wifi.enabled || !Config.devices.hideDisabledWifi)

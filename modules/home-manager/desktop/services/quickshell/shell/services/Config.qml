@@ -13,7 +13,6 @@ Singleton {
     readonly property string path: Quickshell.env("QS_CONFIG") ?? Quickshell.shellPath("config.json")
     readonly property var values: JSON.parse(file.text())
 
-    readonly property bool laptop: values.laptop
     readonly property string hostname: values.hostname
     readonly property var bar: values.bar
     readonly property var style: values.style

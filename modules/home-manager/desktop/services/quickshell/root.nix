@@ -48,7 +48,7 @@ let
     };
 
   shellConfig = {
-    inherit laptop hostname;
+    inherit hostname;
     inherit (cfg) dictationStateDir dictationCancelCommand indicators;
     zellij = config.${ns}.programs.shell.enable;
     shell = pkgs.runtimeShell;
@@ -73,6 +73,8 @@ let
         autoHideWorkspaces
         workspaceIcons
         ;
+      # Redrawing every second isn't free
+      clockSeconds = !laptop;
       height = 42; # ideally should be divisible by scaling factor to avoid an ugly line of pixels
     };
 

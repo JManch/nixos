@@ -6,7 +6,7 @@ import Quickshell.Io
 
 // There are no change events for these so they have to be polled. Everything is
 // read straight from procfs/sysfs on a single timer that only runs whilst they
-// are visible, which on laptops is only when the control center is open.
+// are visible.
 Singleton {
     id: root
 
@@ -139,7 +139,7 @@ Singleton {
         property int samples: 0
 
         interval: samples < 2 ? 500 : 2000
-        running: Config.laptop ? Panels.controlOpen : BarState.anyVisible
+        running: BarState.anyVisible
         repeat: true
         triggeredOnStart: true
         onRunningChanged: {

@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Services.UPower
 
 // Brief feedback for something the user just did. Anything that happens by itself and
 // may need attention should be a notification instead.
@@ -95,6 +96,16 @@ Singleton {
         function onSourceMutedChanged(): void {
             if (!settle.running)
                 root.showSource();
+        }
+    }
+
+    Connections {
+        target: Config.devices.battery ? UPower : null
+
+        function onOnBatteryChanged(): void {
+            const percentage = UPower.displayDevice.percentage;
+            if (!UPower.onBattery && !settle.running)
+                root.showLevel("󰂄", "Charging", `${Math.round(percentage * 100)}%`, percentage);
         }
     }
 

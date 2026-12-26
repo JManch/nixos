@@ -69,6 +69,8 @@ Scope {
 
                     width: list.width
                     height: card.implicitHeight
+                    // Otherwise the border shows through whilst fading
+                    layer.enabled: opacity < 1
 
                     NotificationCard {
                         id: card

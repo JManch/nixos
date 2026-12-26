@@ -18,6 +18,9 @@ Scope {
         active: linger.active
 
         PanelWindow {
+            // Closer to the edge of the screen without the bar, unless an activity is there
+            readonly property int distance: BarState.covered && !(Activities.current?.overlay ?? false) ? Theme.gap : 80
+
             screen: Quickshell.screens.find(s => s.name === Panels.focusedScreen) ?? null
             color: "transparent"
             exclusionMode: ExclusionMode.Ignore
@@ -34,8 +37,8 @@ Scope {
             }
 
             margins {
-                top: 80
-                bottom: 80
+                top: distance
+                bottom: distance
             }
 
             // Click through

@@ -14,14 +14,12 @@ Singleton {
 
         sources: Pipewire.nodes.values.filter(n => n.audio && !n.isStream && !n.isSink)
         active: used.length > 0
-        description: `${subject} using the microphone${muted ? " but it's muted" : ""}`
     }
 
     // Only knows about applications that use PipeWire rather than opening the device
     readonly property Access camera: Access {
         sources: root.videoSources.filter(n => !root.isScreen(n))
         active: used.length > 0
-        description: `${subject} using the camera`
     }
 
     // Applications have to use the desktop portal, which creates a video source for as long
@@ -29,7 +27,7 @@ Singleton {
     readonly property Access screen: Access {
         sources: root.videoSources.filter(n => root.isScreen(n))
         active: sources.length > 0
-        description: subject ? `${subject} sharing the screen` : "The screen is being shared"
+        description: applications.join("\n") || "Unknown application"
     }
 
     readonly property list<PwNode> videoSources: Pipewire.nodes.values.filter(n => n.type === PwNodeType.VideoSource)
@@ -39,12 +37,11 @@ Singleton {
 
         required property list<PwNode> sources
         required property bool active
-        required property string description
 
         readonly property list<PwLinkGroup> links: Pipewire.linkGroups.values.filter(l => sources.includes(l.source))
         readonly property list<PwLinkGroup> used: links.filter(l => l.target?.ready && root.isApplication(l.target.properties))
         readonly property list<string> applications: [...new Set(used.map(l => root.name(l.target)))]
-        readonly property string subject: applications.length > 0 ? `${applications.join(" and ")} ${applications.length > 1 ? "are" : "is"}` : ""
+        property string description: applications.join("\n")
 
         // Their properties are only available when tracked
         PwObjectTracker {

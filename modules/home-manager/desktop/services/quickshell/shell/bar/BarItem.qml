@@ -114,6 +114,7 @@ Item {
                 id: label
 
                 anchors.centerIn: parent
+                horizontalAlignment: Text.AlignHCenter
                 font.pixelSize: 13
                 text: root.tooltip
             }

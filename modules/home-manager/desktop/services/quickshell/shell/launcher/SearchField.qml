@@ -8,6 +8,8 @@ Item {
 
     required property bool open
     property int index: 0
+    readonly property var selected: results[index] ?? null
+    readonly property bool searching: input.text !== ""
     property var results: []
     // Whether we have received keyboard focus since opening
     property bool focused: false
@@ -16,7 +18,7 @@ Item {
     readonly property int rowHeight: 40
     readonly property int padding: 8
     readonly property bool windows: Panels.launcherMode === "windows"
-    readonly property int listHeight: heightOf(windows ? 12 : 5)
+    readonly property int listHeight: heightOf(5)
 
     function heightOf(rows: int): int {
         return rows * rowHeight + 2 * padding;
@@ -25,6 +27,12 @@ Item {
     function move(step: int): void {
         if (results.length)
             index = (index + step + results.length) % results.length;
+    }
+
+    // Apps are already sorted by relevance
+    function selectFirst(): void {
+        const ages = windows ? Apps.results("windows", input.text).map(r => r.age) : [];
+        index = Math.max(0, ages.indexOf(Math.min(...ages)));
     }
 
     function accept(row: int): void {
@@ -37,7 +45,7 @@ Item {
 
     function reset(): void {
         input.clear();
-        index = 0;
+        selectFirst();
         input.forceActiveFocus();
     }
 
@@ -83,12 +91,28 @@ Item {
             text: root.windows ? "󰖲" : "󰍉"
         }
 
+        // There isn't enough space for them in the previews
+        StyledText {
+            id: title
+
+            anchors {
+                right: parent.right
+                rightMargin: 16
+            }
+            width: Math.min(implicitWidth, parent.width * 0.6)
+            height: parent.height
+            elide: Text.ElideRight
+            color: Theme.muted
+            font.pixelSize: 13
+            text: root.windows ? root.selected?.title ?? "No matches" : ""
+        }
+
         TextInput {
             id: input
 
             anchors {
                 left: prompt.right
-                right: parent.right
+                right: title.left
                 leftMargin: 12
                 rightMargin: 16
             }
@@ -102,7 +126,7 @@ Item {
             font.pixelSize: 15
             font.weight: Font.DemiBold
 
-            onTextChanged: root.index = 0
+            onTextChanged: root.selectFirst()
 
             Keys.onPressed: event => {
                 const ctrl = event.modifiers & Qt.ControlModifier;
@@ -111,6 +135,8 @@ Item {
                     Panels.closeLauncher();
                 else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                     root.accept(root.index);
+                else if (root.windows && !root.searching && (event.key === Qt.Key_Left || event.key === Qt.Key_Right))
+                    root.move(event.key === Qt.Key_Right ? 1 : -1);
                 else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || (ctrl && (event.key === Qt.Key_N || event.key === Qt.Key_J)))
                     root.move(1);
                 else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (ctrl && (event.key === Qt.Key_P || event.key === Qt.Key_K)))

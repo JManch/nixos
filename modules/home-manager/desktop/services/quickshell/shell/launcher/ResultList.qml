@@ -29,7 +29,7 @@ Item {
         currentIndex: -1
 
         model: ScriptModel {
-            values: root.search.results
+            values: root.search.windows ? [] : root.search.results
             objectProp: "id"
         }
 

@@ -3,29 +3,32 @@ import Quickshell
 import Quickshell.Wayland
 import qs.services
 
-// Panel slightly above the center of the screen that takes the keyboard whilst it's open
+// Panel in the middle of the screen that takes the keyboard whilst it's open
 PanelWindow {
     id: root
 
     required property bool open
     required property int panelWidth
     required property int panelHeight
+    // Otherwise it's slightly above the center and the top stays in place regardless of the
+    // height
+    property bool centered: false
     // Fixed size so that the animations never have to resize the window
     property int maxWidth: panelWidth
     property int maxHeight: panelHeight
     default property alias content: panel.data
 
     color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
+    // Centered in the space that isn't taken by the bar
+    exclusiveZone: 0
     implicitWidth: Math.min(maxWidth, screen.width - 2 * Theme.gap)
     implicitHeight: maxHeight
 
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-    anchors.top: true
-    // The top stays in place regardless of the height
-    margins.top: Math.max(0, Math.min(screen.height / 4, screen.height - implicitHeight - Theme.gap))
+    anchors.top: !centered
+    margins.top: centered ? 0 : Math.max(0, Math.min(screen.height / 4, screen.height - implicitHeight - Theme.gap))
 
     mask: Region {
         item: root.open ? panel : null
@@ -35,6 +38,7 @@ PanelWindow {
         id: panel
 
         anchors.horizontalCenter: parent.horizontalCenter
+        y: root.centered ? (parent.height - height) / 2 : 0
         width: Math.min(parent.width, root.panelWidth)
         height: root.panelHeight
         radius: Theme.radius

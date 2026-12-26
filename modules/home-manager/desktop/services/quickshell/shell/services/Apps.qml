@@ -50,15 +50,39 @@ Singleton {
         }));
     }
 
+    // In the order that they are displayed. The most recent one that isn't already focused
+    // has the lowest age.
     function windows(needle: string): list<var> {
-        return recentWindows()
-            .filter(t => t !== Hyprland.activeToplevel && t.workspace && (score(t.title, needle) || score(t.lastIpcObject.class ?? "", needle)))
+        return workspaces().reduce((all, workspace) => [...all, ...windowsOf(workspace)], [])
+            .filter(t => score(t.title, needle) || score(t.lastIpcObject.class ?? "", needle))
             .map(t => ({
                 id: t.address,
-                icon: windowIcon(t),
                 title: t.title,
-                detail: t.workspace.name.replace("special:", ""),
+                age: t.lastIpcObject.focusHistoryID || 999,
             }));
+    }
+
+    // Special ones are last
+    function workspaces(): list<var> {
+        const special = w => w.name.startsWith("special:");
+        return [...Hyprland.workspaces.values].sort((a, b) => special(a) - special(b) || (special(a) ? a.name.localeCompare(b.name) : a.id - b.id));
+    }
+
+    // From left to right with floating windows on top
+    function windowsOf(workspace: HyprlandWorkspace): list<var> {
+        const key = t => [t.lastIpcObject.floating ? 1 : 0, ...(t.lastIpcObject.at ?? [0, 0])];
+        return [...workspace.toplevels.values].sort((a, b) => {
+            const [x, y] = [key(a), key(b)];
+            return x[0] - y[0] || x[1] - y[1] || x[2] - y[2];
+        });
+    }
+
+    function moveWindow(address: string, workspace: string): void {
+        Hyprland.dispatch(`hl.dsp.window.move({ window = "address:0x${address}", workspace = "${workspace}", follow = false })`);
+    }
+
+    function closeWindow(address: string): void {
+        Hyprland.dispatch(`hl.dsp.window.close({ window = "address:0x${address}" })`);
     }
 
     // Starts with the most recently focused

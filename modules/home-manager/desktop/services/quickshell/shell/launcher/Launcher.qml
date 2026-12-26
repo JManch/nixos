@@ -5,7 +5,7 @@ import Quickshell.Wayland
 import qs.components
 import qs.services
 
-// Search field with a list of results
+// Search field with a list of apps or an overview of all windows
 Scope {
     id: root
 
@@ -26,10 +26,11 @@ Scope {
 
             screen: root.screen
             open: root.open
-            panelWidth: searchField.windows ? maxWidth : 520
-            panelHeight: searchField.height + list.implicitHeight
-            maxWidth: 900
-            maxHeight: searchField.height + searchField.heightOf(12)
+            panelWidth: searchField.windows ? overview.implicitWidth : 520
+            panelHeight: searchField.height + (searchField.windows ? overview : list).implicitHeight
+            maxWidth: root.screen.width * 0.85
+            maxHeight: root.screen.height * (centered ? 0.85 : 0.7)
+            centered: searchField.windows
 
             WlrLayershell.namespace: "shell-launcher"
 
@@ -49,9 +50,21 @@ Scope {
                 open: root.open
             }
 
+            WindowOverview {
+                id: overview
+
+                anchors.top: searchField.bottom
+                visible: searchField.windows
+                search: searchField
+                screen: root.screen
+                maxWidth: window.maxWidth
+                maxHeight: window.maxHeight - searchField.height
+            }
+
             ResultList {
                 id: list
 
+                visible: !searchField.windows
                 anchors {
                     top: searchField.bottom
                     bottom: parent.bottom

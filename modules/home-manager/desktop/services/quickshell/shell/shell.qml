@@ -6,6 +6,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
+import qs.background
 import qs.bar
 import qs.notifications
 import qs.services
@@ -13,6 +14,12 @@ import qs.services
 ShellRoot {
     // The installed config only changes on rebuild, which restarts the service
     Component.onCompleted: Quickshell.watchFiles = Quickshell.env("QS_CONFIG") !== null
+
+    Variants {
+        model: Quickshell.screens
+
+        Background {}
+    }
 
     Variants {
         model: Quickshell.screens
@@ -101,6 +108,18 @@ ShellRoot {
 
         function set(mode: string): void {
             Theme.set(mode);
+        }
+    }
+
+    IpcHandler {
+        target: "wallpaper"
+
+        function randomise(): void {
+            Wallpaper.randomise();
+        }
+
+        function reset(): void {
+            Wallpaper.reset();
         }
     }
 

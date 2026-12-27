@@ -25,11 +25,10 @@
         wayvnc.enable = false;
         darkman.enable = true;
         wluma.enable = false;
-        hyprpaper.enable = true;
 
         wallpaper = {
+          enable = true;
           randomise.enable = true;
-          randomise.frequency = "*-*-* 05:00:00";
         };
       };
     };

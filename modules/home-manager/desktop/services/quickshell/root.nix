@@ -15,6 +15,7 @@ let
     mapAttrs
     mapAttrs'
     filterAttrs
+    genAttrs
     nameValuePair
     getExe
     getExe'
@@ -48,7 +49,12 @@ let
 
   shellConfig = {
     inherit hostname;
-    inherit (cfg) dictationStateDir dictationCancelCommand indicators;
+    inherit (cfg)
+      dictationStateDir
+      dictationCancelCommand
+      indicators
+      wallpapers
+      ;
     zellij = config.${ns}.programs.shell.enable;
     shell = pkgs.runtimeShell;
     # Has to be undone to know the actual distance
@@ -108,6 +114,7 @@ let
         "--"
       ];
       getTheme = if darkman.enable then "${darkmanExe} get" else null;
+      toggleTheme = if darkman.enable then "${darkmanExe} toggle" else null;
       suspend = "${systemctl} suspend";
       hibernate = if osConfig.boot.resumeDevice != "" then "${systemctl} hibernate" else null;
       powerOff = "${systemctl} poweroff";
@@ -204,6 +211,18 @@ in
       };
       description = "Icons to display instead of the name for named workspaces";
     };
+
+    wallpapers = genAttrs [ "dark" "light" ] (
+      theme:
+      mkOption {
+        type = types.listOf types.str;
+        default = [ ];
+        description = ''
+          Paths of wallpapers for the ${theme} theme. If there is more than one, a
+          different one is selected each day based on the date.
+        '';
+      }
+    );
 
     dictationStateDir = nullOrStr ''
       Directory containing the state files of voxtype, relative to

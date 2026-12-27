@@ -152,9 +152,6 @@ url = "github:hyprwm/hypridle"
 [inputs.packages.hyprlock]
 url = "github:hyprwm/hyprlock"
 
-[inputs.packages.hyprpaper]
-url = "github:hyprwm/hyprpaper"
-
 [inputs.packages.hyprsunset]
 url = "github:hyprwm/hyprsunset"
 

@@ -90,6 +90,43 @@ Item {
             }
         }
 
+        RowLayout {
+            Layout.fillWidth: true
+            visible: themeButton.visible || wallpaperButton.visible
+            spacing: 8
+
+            Button {
+                id: themeButton
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                visible: Config.commands.toggleTheme !== null
+                icon: Theme.dark ? "󰖔" : "󰖨"
+                label: Theme.dark ? "Dark" : "Light"
+                onClicked: Theme.toggle()
+            }
+
+            // Select another one for the rest of the day
+            Button {
+                id: wallpaperButton
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                visible: Wallpaper.canRandomise
+                icon: "󰸉"
+                label: "Wallpaper"
+                onClicked: Wallpaper.randomise()
+            }
+
+            // Back to the one that the other hosts have
+            Button {
+                implicitWidth: 40
+                visible: Wallpaper.randomised
+                icon: "󰦛"
+                onClicked: Wallpaper.reset()
+            }
+        }
+
         PowerButtons {
             Layout.fillWidth: true
             onTriggered: command => root.closeAndRun(() => Config.run(command))

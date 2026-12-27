@@ -33,7 +33,6 @@
     "hyprland": "github:hyprwm/Hyprland",
     "hyprland-plugins": "github:hyprwm/hyprland-plugins",
     "hyprlock": "github:hyprwm/hyprlock",
-    "hyprpaper": "github:hyprwm/hyprpaper",
     "hyprpy": "github:ulinja/hyprpy",
     "hyprscreenshot": "github:hyprwm/hyprscreenshot?rev=eb9d03e997cdec3547cd3c44841855a2322c6ac2",
     "hyprsunset": "github:hyprwm/hyprsunset",
@@ -523,15 +522,6 @@
     "rev": "b9567ea9b9928a1ead6d8b4f5e26d8018f583563",
     "narHash": "sha256-BBdlW0Rogd06qeUml7SKSfs0KaUmg2bAVah6vlLbFNk=",
     "lastModified": 1797388028,
-    "public": true
-  },
-  "hyprpaper": {
-    "type": "github",
-    "owner": "hyprwm",
-    "repo": "hyprpaper",
-    "rev": "a37c13c44ce0be06dcb7c0e3d5c4ac334a5f8520",
-    "narHash": "sha256-2bEhrYjQuOkhZKjtzJL4O2clk0FeeWU6euiZHHl1G2c=",
-    "lastModified": 1797388715,
     "public": true
   },
   "hyprpy": {

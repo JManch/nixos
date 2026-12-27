@@ -53,7 +53,6 @@ in
         quickshell.enable = true;
         hypridle.enable = true;
         wayvnc.enable = true;
-        awww.enable = true;
         hyprsunset.enable = true;
         voxtype.enable = true;
 
@@ -64,8 +63,8 @@ in
         };
 
         wallpaper = {
+          enable = true;
           randomise.enable = true;
-          randomise.frequency = "*-*-* 05:00:00";
         };
 
         darkman = {

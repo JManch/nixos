@@ -25,7 +25,6 @@ let
     concatMapStringsSep
     ;
   inherit (lib.${ns}) getHyprlandMonitorConfig;
-  inherit (config.${ns}.desktop.services) wallpaper;
   inherit (osConfig.${ns}.core) device;
   inherit (desktopCfg.style) gapSize borderWidth;
   toLua = generators.toLua { };
@@ -142,9 +141,6 @@ let
       hyprctl eval "$commands" >/dev/null
       sleep 1 # for some reason move commands don't work in the same eval
       hyprctl eval "$move_commands" >/dev/null
-
-      # Wallpapers tend to break if a monitor is toggled or scaling was changed
-      ${optionalString wallpaper.enable "systemctl start --user set-wallpaper || true"}
     '';
   };
 in
@@ -447,7 +443,6 @@ in
           end
           if hl.get_monitor(m.name) == nil then
             hl.monitor(m.config)
-            ${optionalString wallpaper.enable ''hl.exec_cmd("systemctl start --user set-wallpaper || true")''}
             return "Enabled monitor " .. m.name
           else
             hl.monitor({ output = m.name, disabled = true })

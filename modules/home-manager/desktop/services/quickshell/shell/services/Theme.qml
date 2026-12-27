@@ -10,6 +10,8 @@ Singleton {
     property string mode: "dark"
     readonly property bool dark: mode === "dark"
     readonly property var palette: Config.palettes[mode]
+    // Whether we know which mode is active
+    property bool ready: Config.commands.getTheme === null
 
     property color background: palette.base00
     property color surface: palette.base01
@@ -51,6 +53,11 @@ Singleton {
             root.mode = mode;
     }
 
+    // Darkman switches all other applications as well and then calls us over IPC
+    function toggle(): void {
+        Config.run(Config.commands.toggleTheme);
+    }
+
     component Fade: ColorAnimation {
         duration: root.normal
         easing.type: Easing.InOutQuad
@@ -73,7 +80,10 @@ Singleton {
         running: Config.commands.getTheme !== null
         command: [Config.values.shell, "-c", Config.commands.getTheme]
         stdout: StdioCollector {
-            onStreamFinished: root.set(text.trim())
+            onStreamFinished: {
+                root.set(text.trim());
+                root.ready = true;
+            }
         }
     }
 }

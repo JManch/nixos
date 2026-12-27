@@ -37,7 +37,6 @@
         hyprsunset.enable = true;
         wluma.enable = false;
         hypridle.enable = true;
-        hyprpaper.enable = true;
         darkman.enable = true;
         voxtype.enable = true;
 
@@ -53,8 +52,8 @@
         };
 
         wallpaper = {
+          enable = true;
           randomise.enable = true;
-          randomise.frequency = "*-*-* 05:00:00";
         };
       };
     };

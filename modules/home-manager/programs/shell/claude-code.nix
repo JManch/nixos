@@ -64,41 +64,70 @@ let
       rsync
       openssh
       jq
+      fzf
       procps
       coreutils
+      gnugrep
+      gnused
+      gawk
     ];
     text = ''
-      push=false
-      if [[ ''${1:-} == --push ]]; then
-        push=true
-        shift
-      fi
-      host=''${1:?Usage: claude-sync [--push] <ssh-host>}
+      usage="Usage: claude-sync [--select] <ssh-host>
 
-      src=$host:.config/claude
-      dst=${configDir}
-      if $push; then
-        src=${configDir}
-        dst=$host:.config/claude
-      fi
+      Sync Claude chats with a host in both directions, keeping the newest copy of
+      each
+
+        --select  pick which chats to sync"
+
+      select=false
+      case ''${1:-} in
+        --select) select=true; shift ;;
+        --help) echo "$usage"; exit ;;
+        -*) set -- ;;
+      esac
+      host=''${1:?"$usage"}
 
       if pgrep -x .claude-wrapped >/dev/null || ssh "$host" pgrep -x .claude-wrapped >/dev/null; then
         echo "Close all Claude sessions on both hosts before syncing" >&2
         exit 1
       fi
 
+      local=${configDir}
+      remote=$host:.config/claude
+
+      files=$'projects\nfile-history'
+      if $select; then
+        # Prints "<mtime> ./<project>/<session-id>.jsonl <title>" for each chat
+        # shellcheck disable=SC2016
+        list='cd ~/.config/claude/projects && for f in ./*/*.jsonl; do
+          echo "$(stat -c %Y "$f") $f $(grep -E "^.\"type\":\"(ai|custom)-title\"" "$f" | tail -n1 | cut -d\" -f8)"
+        done'
+        # Newest first, listing chats that are on both hosts once
+        # shellcheck disable=SC2029
+        files=$({ bash -c "$list" && ssh "$host" "$list"; } |
+          sort -rn | awk '!seen[$2]++' |
+          sed -E 's|^[0-9]+ \./([^ ]*)\.jsonl|\1|' |
+          fzf --multi --no-sort --header "Tab to select multiple" |
+          sed -E 's|^([^/]*)/([^ ]*).*|projects/\1/\2.jsonl\nprojects/\1/\2\nfile-history/\2|')
+      fi
+
       # Transcripts are append-only so the newest copy of a file is the most
       # complete. If the same chat was continued on both hosts, only the most
       # recently used copy is kept.
-      rsync -a --update --ignore-missing-args "$src/"{projects,file-history} "$dst/"
+      sync_files() {
+        rsync -a -r --update --ignore-missing-args --files-from=- "$1/" "$2/" <<<"$files"
+      }
+      sync_files "$remote" "$local"
+      sync_files "$local" "$remote"
 
       history=$(mktemp)
       trap 'rm -f "$history"' EXIT
-      { cat ${configDir}/history.jsonl; ssh "$host" cat .config/claude/history.jsonl; } |
+      { cat "$local/history.jsonl"; ssh "$host" cat .config/claude/history.jsonl; } |
         jq -cs 'unique | sort_by(.timestamp)[]' >"$history"
-      rsync "$history" "$dst/history.jsonl"
+      rsync "$history" "$local/history.jsonl"
+      rsync "$history" "$remote/history.jsonl"
 
-      echo "Synced $src to $dst"
+      echo "Synced with $host"
     '';
   };
 

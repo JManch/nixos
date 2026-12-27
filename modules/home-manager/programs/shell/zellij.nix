@@ -391,9 +391,7 @@ in
 
       plugins {
         about location="zellij:about"
-        compact-bar location="zellij:compact-bar" {
-          tooltip "F1"
-        }
+        compact-bar location="zellij:compact-bar"
         configuration location="zellij:configuration"
         plugin-manager location="zellij:plugin-manager"
         session-manager location="zellij:session-manager"

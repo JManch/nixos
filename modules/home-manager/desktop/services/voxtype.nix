@@ -8,46 +8,18 @@ let
     ns
     getExe
     getExe'
-    mapAttrs
     ;
   inherit (lib.${ns}) mkHyprBind;
 
   osd = lib.${ns}.osdCommand pkgs config.${ns}.desktop.services.quickshell;
 
-  package = pkgs.${ns}.voxtype-onnx;
+  package = pkgs.${ns}.voxtype;
   voxtype = getExe package;
 
-  # English-only model. The int8 weights are a quarter of the size of the full
-  # precision weights. They are renamed because voxtype only detects the model
-  # by the full precision file names.
-  model = pkgs.linkFarm "parakeet-tdt-0.6b-v2-int8" (
-    mapAttrs
-      (
-        _: file:
-        pkgs.fetchurl {
-          url = "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v2-onnx/resolve/13288b36e8b7a7e90d46f10cae60d9c5ec7b1d45/${file.name}";
-          inherit (file) hash;
-        }
-      )
-      {
-        "encoder-model.onnx" = {
-          name = "encoder-model.int8.onnx";
-          hash = "sha256-SqB4AAspfnayYg0dB77Psf1hKXGEX9Pif8yjXpEU2J0=";
-        };
-        "decoder_joint-model.onnx" = {
-          name = "decoder_joint-model.int8.onnx";
-          hash = "sha256-CX1sZWq0DSZrgDDDaaTYNpNMt/Oq6nuIJ6N3hKG27hk=";
-        };
-        "vocab.txt" = {
-          name = "vocab.txt";
-          hash = "sha256-7BgrcN1CETr/bFNyx1ysWMlSRD6yIyL1e71/U5d9SX0=";
-        };
-        "config.json" = {
-          name = "config.json";
-          hash = "sha256-6qtSAAm5cvsnii7NrbgGYQMarH0UzaiyO2qJ7v4d3Rw=";
-        };
-      }
-  );
+  model = pkgs.fetchurl {
+    url = "https://models.voxtype.io/cohere/cohere-transcribe-2.0-q8_0-gguf/cohere-transcribe-2.0-Q8_0.gguf";
+    hash = "sha256-VUHt8pbRwurHKqKZ1lOtdQ3BFhyJhuGj31YMPxUH2co=";
+  };
 
   # Keep the last transcription so that it can be recovered if it gets pasted into
   # the wrong place. The runtime directory is in memory and private to the user.
@@ -67,29 +39,34 @@ let
   '';
 
   configFile = (pkgs.formats.toml { }).generate "voxtype-config.toml" {
-    engine = "parakeet";
+    engine = "cohere";
     state_file = "auto";
     hotkey.enabled = false;
     osd.enabled = false;
     tray.enabled = false;
 
-    parakeet = {
+    cohere = {
       model = "${model}";
-      model_type = "tdt";
-      # Loads whilst we're talking. Otherwise it permanently uses ~900MB.
+      language = "en";
+      # Loads whilst we're talking. Otherwise it permanently uses a few GB of memory.
       on_demand_loading = true;
     };
 
     audio = {
       device = "default";
       sample_rate = 16000;
-      # Transcribed in 4 minute windows, which peaks at ~8GB. Shorter windows
-      # use less but make more mistakes where they get joined.
       max_duration_secs = 900;
+      # Finish the last word if the key is released too early
+      stop_tail_ms = 600;
+      keep_failed_recordings = false;
     };
 
-    # Ending a dictation with "submit" presses enter instead of typing it
-    text.smart_auto_submit = true;
+    text = {
+      # Ending a dictation with "submit" presses enter instead of typing it
+      smart_auto_submit = true;
+      # Remove stutters and phrases corrected with "scratch that" or "I mean"
+      collapse_restarts = true;
+    };
 
     output = {
       # Hyprland sends the paste shortcut straight to the focused window so it
@@ -98,6 +75,8 @@ let
       driver_order = [ "hyprland" ];
       paste_keys = "auto";
       restore_clipboard = true;
+      # Separates dictations that follow each other
+      append_text = " ";
       notification = {
         on_transcription = false;
         # Displayed in the osd instead

@@ -23,7 +23,9 @@ Rectangle {
         enabled: root.opacity === 1
 
         ColorAnimation {
-            duration: Theme.normal
+            // Transcribing can be over in an instant
+            duration: Theme.fast
+            easing.type: Easing.OutCubic
         }
     }
 

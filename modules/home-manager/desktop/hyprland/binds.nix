@@ -66,9 +66,20 @@ let
     exec ${getExe pkgs.libnotify} "$@"
   '';
 
-  hyprscreenshot = addPatches (lib.${ns}.flakePkgs args "hyprscreenshot").default [
-    "hyprscreenshot-immediate-action.patch"
-  ];
+  hyprscreenshot =
+    # Newer hyprscreenshot revs need hyprtoolkit 0.9.0
+    assert lib.assertMsg
+      (lib.versionOlder
+        (lib.${ns}.flakePkgs {
+          inherit (args) options;
+          inherit (args.inputs.hyprscreenshot) inputs;
+        } "hyprtoolkit").hyprtoolkit.version
+        "0.9.0"
+      )
+      "hyprtoolkit is now 0.9.0 or newer, unpin hyprscreenshot in .tack/pins.toml and remove this assert";
+    addPatches (lib.${ns}.flakePkgs args "hyprscreenshot").default [
+      "hyprscreenshot-immediate-action.patch"
+    ];
 
   takeScreenshot = pkgs.writeShellScript "take-screenshot" ''
     export PATH="${screenshotNotify}/bin:$PATH"

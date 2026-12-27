@@ -34,7 +34,7 @@
     "hyprland-plugins": "github:hyprwm/hyprland-plugins",
     "hyprlock": "github:hyprwm/hyprlock",
     "hyprpy": "github:ulinja/hyprpy",
-    "hyprscreenshot": "github:hyprwm/hyprscreenshot?rev=eb9d03e997cdec3547cd3c44841855a2322c6ac2",
+    "hyprscreenshot": "github:hyprwm/hyprscreenshot?rev=871e2ab5226c8c99daba98bfdaad0697f49851eb",
     "hyprsunset": "github:hyprwm/hyprsunset",
     "impermanence": "github:nix-community/impermanence",
     "ircv3-filehost-server": "git+https://codeberg.org/whitequark/ircv3-filehost-server",
@@ -543,9 +543,9 @@
     "type": "github",
     "owner": "hyprwm",
     "repo": "hyprscreenshot",
-    "rev": "eb9d03e997cdec3547cd3c44841855a2322c6ac2",
-    "narHash": "sha256-EuAXaDaZKIhgbDkSTRe5HjBANTQlgZPzIkAJ7zqvdDE=",
-    "lastModified": 1796579616,
+    "rev": "871e2ab5226c8c99daba98bfdaad0697f49851eb",
+    "narHash": "sha256-Gu9YW+2jcFSfxaVzgWU4KOJGJHaHeTE5eK5vqUIOORI=",
+    "lastModified": 1798119188,
     "public": true
   },
   "hyprsunset": {

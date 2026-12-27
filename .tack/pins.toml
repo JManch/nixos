@@ -156,10 +156,9 @@ url = "github:hyprwm/hyprlock"
 url = "github:hyprwm/hyprsunset"
 
 [inputs.packages.hyprscreenshot]
-# system-update(2026-12-23): pinned to the previous rev, upstream ca59f48 fails
-# to build (src/ui/BarButton.cpp: fatal error: Canvas.hpp: No such file or
-# directory). Unpin once upstream main builds (check with `tack look -v hyprscreenshot`).
-url = "github:hyprwm/hyprscreenshot?rev=eb9d03e997cdec3547cd3c44841855a2322c6ac2"
+# Newer revs need hyprtoolkit 0.9.0 but the shared hyprtoolkit input is on 0.8.0.
+# An assert in hyprland/binds.nix fails once this can be unpinned.
+url = "github:hyprwm/hyprscreenshot?rev=871e2ab5226c8c99daba98bfdaad0697f49851eb"
 
 [inputs.packages.lan-mouse]
 url = "github:feschber/lan-mouse"

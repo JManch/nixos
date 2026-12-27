@@ -1,7 +1,6 @@
 {
   lib,
   buildGoModule,
-  go,
   pins,
 }:
 buildGoModule {
@@ -10,13 +9,6 @@ buildGoModule {
   src = pins.ctrld;
 
   vendorHash = "sha256-3AoBS9xTe2OOTAflCjEv7fWe85cOSxnddXfEXdZnP7o=";
-
-  # system-update(2026-12-14): go.mod wants go 1.27.5, nixpkgs has 1.27.4. Remove once go updates.
-  postPatch =
-    assert lib.assertMsg (go.version == "1.27.4") "ctrld go.mod workaround can be removed";
-    ''
-      sed -i -E 's/^go 1\.27\.[0-9]+$/go 1.27.4/' go.mod
-    '';
 
   ldflags = [
     "-s"

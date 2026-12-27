@@ -331,6 +331,64 @@ in
           };
         };
 
+        # Fixes for the flit-core 4, python-dateutil 4, pycryptodome 4 and
+        # importlib-metadata 10 updates. The flask-principal, flask-dance,
+        # comicapi and platformio-core fixes are on nixpkgs master.
+        pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+          (
+            _: pyPrev:
+            let
+              relaxDep =
+                name: dep:
+                pyPrev.${name}.overridePythonAttrs (old: {
+                  pythonRelaxDeps =
+                    assert assertMsg (!(lib.elem dep (old.pythonRelaxDeps or [ ]))) "${name} overlay can be removed";
+                    (old.pythonRelaxDeps or [ ]) ++ [ dep ];
+                });
+            in
+            {
+              aioautomower = relaxDep "aioautomower" "python-dateutil";
+              comicapi = relaxDep "comicapi" "importlib-metadata";
+              python-roborock = relaxDep "python-roborock" "pycryptodome";
+
+              flask-dance = pyPrev.flask-dance.overridePythonAttrs (old: {
+                postPatch =
+                  assert assertMsg (!(old ? postPatch)) "flask-dance overlay can be removed";
+                  ''
+                    substituteInPlace pyproject.toml \
+                      --replace-fail 'flit_core >=3.2,<4' 'flit_core'
+                  '';
+              });
+
+              flask-principal = pyPrev.flask-principal.overridePythonAttrs (old: {
+                postPatch =
+                  assert assertMsg (!(old ? postPatch)) "flask-principal overlay can be removed";
+                  ''
+                    substituteInPlace pyproject.toml \
+                      --replace-fail 'author = [' 'authors = [' \
+                      --replace-fail 'flit_core<4' 'flit_core'
+                  '';
+              });
+            }
+          )
+        ];
+
+        # Upstream dropped the marshmallow 3 pin, which fails to build with
+        # flit-core 4. The pin is applied with python3.override so make that a
+        # no-op. Has to stay overridable as esphome overrides python3.
+        platformio-core =
+          assert assertMsg (
+            prev.platformio-core.python.pkgs.marshmallow.version == "3.26.1"
+          ) "platformio-core overlay can be removed";
+          lib.makeOverridable (
+            { python3 }:
+            prev.platformio-core.override {
+              python3 = python3 // {
+                override = _: python3;
+              };
+            }
+          ) { inherit (final) python3; };
+
         # Latest upstream with go-fuse v3 (fuse3) support
         go-mtpfs =
           assert assertMsg (prev.go-mtpfs.version == "1.0.1") "go-mtpfs overlay can be removed";

@@ -55,7 +55,7 @@ Singleton {
         enqueue(changed);
         if (!announcing) {
             announceNext();
-        } else if (BarState.covered && importance(queue[0]) > importance(announcement)) {
+        } else if (importance(queue[0]) > importance(announcement)) {
             // It could take a long time until the current one gets dismissed
             enqueue([announcement]);
             announceNext();
@@ -113,7 +113,7 @@ Singleton {
     Timer {
         id: announceTimer
 
-        interval: ({ failed: 8000, needsYou: 12000 })[root.announcement?.status] ?? 5000
+        interval: 30000
         running: root.announcing && !BarState.covered
         repeat: true
         onTriggered: root.announceNext()

@@ -241,22 +241,21 @@ in
           ];
           text = ''
             set +e
-            current_theme=$(darkman get)
-            switch_theme() {
-              if [ "$1" != "$(darkman get)" ]; then
-                darkman set "$1"
-                current_theme="$1"
-              fi
-            }
+            # Only switch when the sensor state changes so that manual toggles
+            # last until the next change in room brightness
+            last_state=""
 
             while true
             do
               state=$(${curlCommand { endpoint = "states/binary_sensor.${cfg.hassEntity}"; }} | jaq -r .state)
-              if [[ "$state" = "on" && ("$current_theme" = "dark" || "$current_theme" = "null") ]]; then
-                switch_theme "light"
-              elif [[ "$state" = "off" && ("$current_theme" = "light" || "$current_theme" = "null") ]]; then
-                switch_theme "dark"
-              elif [ "$current_theme" = "null" ]; then
+              if [ "$state" != "$last_state" ]; then
+                case "$state" in
+                  on) darkman set light && last_state="$state" ;;
+                  off) darkman set dark && last_state="$state" ;;
+                esac
+              fi
+
+              if [ "$(darkman get)" = "null" ]; then
                 darkman set dark
               fi
               sleep 180

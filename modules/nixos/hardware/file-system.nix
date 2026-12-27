@@ -166,7 +166,11 @@ in
       "Filesystem type must be set"
     ];
 
-    zramSwap.enable = cfg.swap.compression == "zram";
+    zramSwap = {
+      enable = cfg.swap.compression == "zram";
+      # Default is 50%. This is the uncompressed size and only uses RAM as it fills.
+      memoryPercent = 75;
+    };
 
     swapDevices = mkIf cfg.swap.file.enable (singleton {
       device = lib.${ns}.impermanencePrefix config "/swapfile";

@@ -510,6 +510,11 @@ in
     randomizedDelaySec = "2hours";
   };
 
+  # User apps run with an OOM score of 200 whilst builds inherit the daemon's
+  # default of 0, so the OOM killer picks apps and terminals over the compilers
+  # actually using the memory. Rank builds just above normal apps instead.
+  systemd.services."nix-daemon".serviceConfig.OOMScoreAdjust = 250;
+
   systemd.services."nix-gc".unitConfig.ConditionACPower = mkIf (device.type == "laptop") true;
 
   systemd.services."nix-optimise" = {

@@ -47,7 +47,7 @@ in
             # sessions need a differently named scope to outlive it
             ''
               if [[ -n $SSH_CONNECTION || -n $SSH_CLIENT || -n $SSH_TTY || -z $graphical ]]; then
-                scope=(systemd-run --user --scope --quiet --collect --unit="zellij-$$-$RANDOM" -p KillMode=mixed --)
+                scope=(systemd-run --user --scope --quiet --collect --unit="zellij-$$-$RANDOM" -p KillMode=mixed -p OOMPolicy=continue --)
               else
                 scope=(app2unit -t scope --)
               fi
@@ -137,9 +137,13 @@ in
   # persistent scope and a new scope is created whenever we attach (these
   # scopes get killed with the terminal). Might want to run zellij like this on
   # my server as well, not sure yet.
+  # OOMPolicy defaults to "stop" which makes systemd stop the whole scope, and
+  # therefore every pane, when the OOM killer kills any single process in it.
+  # With "continue" only the killed process is lost.
   ns.desktop.uwsm.appUnitOverrides."zellij-.scope" = ''
     [Scope]
     KillMode=mixed
+    OOMPolicy=continue
   '';
 
   ns.desktop.darkman.switchApps."zellij" = {

@@ -17,7 +17,6 @@ let
     types
     optional
     getExe'
-    mkVMOverride
     singleton
     attrNames
     ;
@@ -218,16 +217,6 @@ in
           ];
         };
       };
-
-      http = {
-        ip_ban_enabled = true;
-        login_attempts_threshold = 3;
-        use_x_forwarded_for = true;
-        trusted_proxies = [
-          "127.0.0.1"
-          "::1"
-        ];
-      };
     };
   };
 
@@ -305,9 +294,5 @@ in
 
   virtualisation.vmVariant = {
     networking.firewall.allowedTCPPorts = [ cfg.port ];
-
-    services.home-assistant.config.http = {
-      trusted_proxies = mkVMOverride [ "0.0.0.0/0" ];
-    };
   };
 }

@@ -12,7 +12,7 @@ let
     mkDefault
     genAttrs
     mkOption
-    singleton
+    optional
     mkEnableOption
     ;
   inherit (config.${ns}.core) home-manager device;
@@ -118,10 +118,17 @@ in
   # correctly. Seahorse is an easy way to do this. To enable automatic
   # keyring unlock on login use the same password as our user.
   services.gnome.gnome-keyring.enable = true;
-  ns.persistenceHome.directories = singleton {
-    directory = ".local/share/keyrings";
-    mode = "0700";
-  };
+  ns.persistenceHome.directories = [
+    {
+      directory = ".local/share/keyrings";
+      mode = "0700";
+    }
+  ]
+  # Persist xdg-permission-store permission decision for apps e.g. camera access.
+  # For some reason even non-flatpak apps store the decision in this path??
+  # https://github.com/flatpak/xdg-desktop-portal/issues/648#issuecomment-942373200
+  # Do not need this if flatpak is enabled since in that case we persist the parent dir.
+  ++ optional (!config.${ns}.programs.flatpak.enable) ".local/share/flatpak/db";
 
   # xdg-document-portal depends on fuse
   # https://github.com/NixOS/nixpkgs/pull/528369

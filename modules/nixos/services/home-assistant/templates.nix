@@ -199,10 +199,20 @@ in
                 false
               ]
             )
-            ++ singleton {
-              platform = "homeassistant";
-              event = "start";
-            };
+            ++ [
+              {
+                platform = "state";
+                entity_id = [ "sun.sun" ];
+                to = [
+                  "above_horizon"
+                  "below_horizon"
+                ];
+              }
+              {
+                platform = "homeassistant";
+                event = "start";
+              }
+            ];
         in
         {
           trigger = triggers;
@@ -210,7 +220,7 @@ in
             name = "Joshua Dark Mode Brightness Threshold";
             icon = "mdi:white-balance-sunny";
             device_class = "light";
-            state = "{{ (states('sensor.joshua_presence_illuminance') | float) > ${toString threshold} }}";
+            state = "{{ is_state('sun.sun', 'above_horizon') and (states('sensor.joshua_presence_illuminance') | float) > ${toString threshold} }}";
             availability = "{{ has_value('sensor.joshua_presence_illuminance') }}";
           };
         }

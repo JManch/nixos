@@ -333,7 +333,7 @@ in
 
         # Fixes for the flit-core 4, python-dateutil 4, pycryptodome 4 and
         # importlib-metadata 10 updates. The flask-principal, flask-dance,
-        # comicapi and platformio-core fixes are on nixpkgs master.
+        # hid-parser, comicapi and platformio-core fixes are on nixpkgs master.
         pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
           (
             _: pyPrev:
@@ -350,6 +350,15 @@ in
               aioautomower = relaxDep "aioautomower" "python-dateutil";
               comicapi = relaxDep "comicapi" "importlib-metadata";
               python-roborock = relaxDep "python-roborock" "pycryptodome";
+
+              hid-parser = pyPrev.hid-parser.overridePythonAttrs (old: {
+                postPatch =
+                  assert assertMsg (!(old ? postPatch)) "hid-parser overlay can be removed";
+                  ''
+                    substituteInPlace pyproject.toml \
+                      --replace-fail 'flit_core >=3.2,<4' 'flit_core'
+                  '';
+              });
 
               flask-dance = pyPrev.flask-dance.overridePythonAttrs (old: {
                 postPatch =
@@ -388,6 +397,61 @@ in
               };
             }
           ) { inherit (final) python3; };
+
+        # orjson is now a shim around meteorjson so uv needs its wheel as well.
+        # Fixed on nixpkgs master.
+        anki =
+          assert assertMsg (prev.anki.version == "26.11") "anki overlay might not be needed";
+          prev.anki.overrideAttrs (old: {
+            env = old.env // {
+              UV_FIND_LINKS = "${old.env.UV_FIND_LINKS},${final.python3.pkgs.meteorjson.dist}";
+            };
+          });
+
+        # cxxbridge-cmd is installed using its own lockfile which wants a newer
+        # clap than the one vendored from taskwarrior's lockfile
+        taskwarrior3 =
+          assert assertMsg (prev.taskwarrior3.version == "3.6.0") "taskwarrior3 overlay might not be needed";
+          prev.taskwarrior3.overrideAttrs (old: {
+            postPatch = (old.postPatch or "") + ''
+              rm "$cargoDepsCopy"/source-registry-0/cxxbridge-cmd-*/Cargo.lock
+            '';
+          });
+
+        # The yargs version used by the tests doesn't work with nodejs 26. Yarn
+        # runs scripts with its own nodejs so that needs overriding as well.
+        mqtt-explorer =
+          assert assertMsg (
+            prev.mqtt-explorer.version == "0.4.0-beta.6"
+          ) "mqtt-explorer overlay might not be needed";
+          prev.mqtt-explorer.override {
+            nodejs = final.nodejs_24;
+            yarn = final.yarn.override { nodejs = final.nodejs_24; };
+          };
+
+        # ggml-vulkan downloads shaderc sources during the build. Fixed on
+        # nixpkgs master.
+        llama-cpp-vulkan =
+          assert assertMsg (
+            prev.llama-cpp-vulkan.version == "1.2.0"
+          ) "llama-cpp-vulkan overlay might not be needed";
+          prev.llama-cpp-vulkan.overrideAttrs (
+            old:
+            let
+              shadercSources = final.runCommand "llama-cpp-shaderc-sources" { } ''
+                cp -r --no-preserve=mode ${final.shaderc.src} $out
+                ln -s ${final.glslang.src} $out/third_party/glslang
+                ln -s ${final.spirv-tools.src} $out/third_party/spirv-tools
+                ln -s ${final.spirv-headers.src} $out/third_party/spirv-headers
+              '';
+            in
+            {
+              nativeBuildInputs = old.nativeBuildInputs ++ [ final.python3 ];
+              cmakeFlags = old.cmakeFlags ++ [
+                (lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" shadercSources.outPath)
+              ];
+            }
+          );
 
         # Latest upstream with go-fuse v3 (fuse3) support
         go-mtpfs =

@@ -112,7 +112,7 @@ ShellRoot {
         }
 
         function resume(): void {
-            Notifs.paused = false;
+            Notifs.resume();
         }
 
         function dnd(): bool {

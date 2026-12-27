@@ -8,6 +8,8 @@ Singleton {
     id: root
 
     readonly property int historyLimit: 50
+    // Most held back notifications to show individually after unlocking
+    readonly property int backlogLimit: 3
 
     // Set by the locker. Notifications are held back until resumed.
     property bool paused: false
@@ -65,6 +67,35 @@ Singleton {
         // Send straight to the history
         if (dnd && !entry.ignoresDnd)
             entry.expired();
+    }
+
+    function resume(): void {
+        if (!paused)
+            return;
+        // Has to happen first so that the backlog never gets on the screen
+        collapseBacklog();
+        paused = false;
+    }
+
+    // Move a large backlog to the history and show a summary in its place
+    function collapseBacklog(): void {
+        // Could be left over if the screen was locked again straight away
+        dismissKey("backlog");
+        const backlog = popups.filter(e => !e.ignoresDnd);
+        if (backlog.length <= backlogLimit)
+            return;
+
+        const total = backlog.reduce((sum, e) => sum + e.count, 0);
+        for (const entry of backlog)
+            entry.expired();
+
+        show(entryComponent.createObject(root, {
+            syncKey: "backlog",
+            summary: `${total} notifications while locked`,
+            isTransient: true,
+            time: new Date(),
+            timeout: 10000
+        }));
     }
 
     // Take an entry off the screen and move it to the history

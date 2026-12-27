@@ -7,6 +7,7 @@
 let
   inherit (lib)
     ns
+    assertMsg
     mkBefore
     mkVMOverride
     getExe'
@@ -38,7 +39,15 @@ in
     # https://github.com/janeczku/calibre-web/issues/452
     # Also fixes unwanted gamma adjusted of cover images
     # https://github.com/janeczku/calibre-web/issues/2564
-    package = addPatches pkgs.calibre-web [ "calibre-web.patch" ];
+    package = addPatches (pkgs.calibre-web.overridePythonAttrs (old: {
+      # The wheel is named calibreweb which fails the metadata check. Fixed on
+      # nixpkgs master.
+      dontCheckPythonMetadata = true;
+      # 0.6.28 supports sqlalchemy 2.1
+      pythonRelaxDeps =
+        assert assertMsg (old.version == "0.6.27") "calibre-web override can be removed";
+        old.pythonRelaxDeps ++ [ "sqlalchemy" ];
+    })) [ "calibre-web.patch" ];
     listen.ip = "127.0.0.1";
     listen.port = cfg.port;
     options = {

@@ -3,6 +3,7 @@
   lib,
   pkgs,
   inputs,
+  config,
 }:
 {
   enableOpt = false;
@@ -53,4 +54,11 @@
           }
         );
   };
+
+  # otherwise gc deletes this file and we have to regenerate it
+  system.extraDependencies =
+    let
+      inherit (config.boot.kernelPackages) kernel;
+    in
+    lib.optional (lib.hasPrefix "linux-cachyos" kernel.pname) kernel.configfile;
 }

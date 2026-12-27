@@ -38,6 +38,15 @@ in
         payload_available = "true";
         payload_not_available = "false";
       };
+
+      button = {
+        name = "Garage Door Trigger";
+        icon = "mdi:garage";
+        command_topic = "${shellyId}/command/switch:0";
+        payload_press = "on";
+        qos = 1;
+        retain = false;
+      };
     };
 
     template = singleton {
@@ -121,13 +130,8 @@ in
       mode = "single";
       sequence = [
         {
-          action = "mqtt.publish";
-          data = {
-            qos = "1";
-            retain = false;
-            topic = "${shellyId}/command/switch:0";
-            payload = "on";
-          };
+          action = "button.press";
+          target.entity_id = "button.garage_door_trigger";
         }
         { delay.seconds = doorSeconds; }
       ];

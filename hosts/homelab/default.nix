@@ -97,6 +97,11 @@ in
         ];
       };
 
+      esphome = {
+        enable = true;
+        allowedAddresses = trustedHostIps;
+      };
+
       calibre = {
         enable = true;
         extraAllowedAddresses = [

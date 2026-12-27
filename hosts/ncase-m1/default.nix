@@ -125,7 +125,6 @@
       winbox.enable = true;
       matlab.enable = false;
       adb.enable = true;
-      esphome.enable = true;
 
       wireshark = {
         enable = true;

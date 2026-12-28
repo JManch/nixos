@@ -16,6 +16,9 @@ Singleton {
     property bool enabled: true
     property string ssid
     property string frequency
+    // Speeds of the link in Mb/s, 0 if unknown
+    property int downloadSpeed
+    property int uploadSpeed
     property int strength
     readonly property bool connected: ssid !== ""
     readonly property string icon: !connected ? "󰤮" : ["󰤯", "󰤟", "󰤢", "󰤥", "󰤨"][Math.min(4, Math.floor(strength / 20))]
@@ -91,6 +94,9 @@ Singleton {
             onStreamFinished: {
                 root.ssid = text.match(/^\s*SSID: (.*)$/m)?.[1] ?? "";
                 root.frequency = (Number(text.match(/^\s*freq: ([\d.]+)/m)?.[1] ?? 0) / 1000).toFixed(1);
+                const bitrate = direction => Math.round(Number(text.match(new RegExp(`^\\s*${direction} bitrate: ([\\d.]+)`, "m"))?.[1] ?? 0));
+                root.downloadSpeed = bitrate("rx");
+                root.uploadSpeed = bitrate("tx");
                 const signal = Number(text.match(/^\s*signal: (-?\d+)/m)?.[1] ?? -90);
                 // Same scale as NetworkManager, 30% is the noise floor
                 root.strength = Math.round(120 + Math.max(-90, Math.min(-20, signal)));

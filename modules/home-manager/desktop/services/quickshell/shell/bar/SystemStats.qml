@@ -9,7 +9,7 @@ Row {
     Repeater {
         // The width of the network usage varies so it has to be first, otherwise it would
         // move the others
-        model: [SysStats.network, SysStats.cpu, SysStats.gpu, SysStats.memory]
+        model: [SysStats.network, SysStats.cpu, SysStats.memory, SysStats.gpu, SysStats.vram]
 
         delegate: BarItem {
             id: entry

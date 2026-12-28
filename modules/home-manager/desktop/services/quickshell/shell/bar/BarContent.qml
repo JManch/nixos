@@ -92,13 +92,19 @@ Item {
         Battery {}
 
         BarItem {
+            readonly property string speeds: Wifi.downloadSpeed > 0 ? ` ↓${Wifi.downloadSpeed} ↑${Wifi.uploadSpeed}Mb/s` : ""
+
             visible: Wifi.available && (Wifi.enabled || !Config.devices.hideDisabledWifi)
             dimmed: !Wifi.enabled
             icon: Wifi.icon
             text: Wifi.connected ? `${Wifi.strength}%` : ""
-            tooltip: Wifi.connected ? `${Wifi.ssid} ${Wifi.frequency}GHz` : Wifi.enabled ? "Disconnected" : "Wi-Fi off"
+            tooltip: Wifi.connected ? `${Wifi.ssid} ${Wifi.frequency}GHz${speeds}` : Wifi.enabled ? "Disconnected" : "Wi-Fi off"
             onClicked: Config.run(Config.commands.wifiManager)
             onRightClicked: Wifi.toggle()
+            onHoveredChanged: {
+                if (hovered)
+                    Wifi.refresh();
+            }
         }
 
         Repeater {

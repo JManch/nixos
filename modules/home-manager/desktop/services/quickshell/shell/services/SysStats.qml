@@ -28,7 +28,7 @@ Singleton {
     }
     readonly property Stat memory: Stat {
         name: "Memory"
-        icon: ""
+        icon: ""
         text: root.formatMemory(root.memoryUsed)
         high: root.memoryUsed > 0.9 * root.memoryInfo.MemTotal
         // Same as `free` except the ZFS cache counts as cache instead of used
@@ -43,12 +43,20 @@ Singleton {
             ["Swap", root.memoryInfo.SwapTotal > 0 ? `${root.formatMemory(root.memoryInfo.SwapTotal - root.memoryInfo.SwapFree)} / ${root.formatMemory(root.memoryInfo.SwapTotal)}` : ""]
         ]
     }
+    readonly property Stat vram: Stat {
+        name: "VRAM"
+        icon: ""
+        text: root.formatMemory(root.vramUsed)
+        available: root.vramTotal > 0
+        high: root.vramUsed > 0.9 * root.vramTotal
+        rows: [["Total", root.formatMemory(root.vramTotal)], ["Used", root.formatMemory(root.vramUsed)], ["Free", root.formatMemory(root.vramTotal - root.vramUsed)]]
+    }
     readonly property Stat network: Stat {
         name: "Network"
         icon: "󰈀"
         text: root.formatRate(root.download + root.upload)
         available: Config.devices.networkInterfaces.length > 0
-        rows: [["Download", root.formatRate(root.download)], ["Upload", root.formatRate(root.upload)]]
+        rows: [["Download", root.formatRate(root.download)], ["Upload", root.formatRate(root.upload)], ["Link speed", root.formatLinkSpeed(root.linkSpeed)]]
     }
 
     property int cpuUsage
@@ -71,6 +79,8 @@ Singleton {
     // In degrees, 0 if unknown
     property real cpuTemperature
     property real gpuTemperature
+    // Of the wired interface in Mb/s, 0 if disconnected
+    property int linkSpeed
 
     // Number of items showing details, some of which are only read when needed
     property int observers: 0
@@ -102,6 +112,8 @@ Singleton {
             arcstats.reload();
         if (gpuBusy.path)
             gpuBusy.reload();
+        if (vramUsage.path)
+            vramUsage.reload();
         if (netDev.path)
             netDev.reload();
         if (observers > 0)
@@ -109,7 +121,7 @@ Singleton {
     }
 
     function refreshDetails(): void {
-        for (const file of [cpuSensor, gpuSensor, vram, vramSize]) {
+        for (const file of [cpuSensor, gpuSensor, wiredSpeed]) {
             if (file.path)
                 file.reload();
         }
@@ -130,6 +142,12 @@ Singleton {
 
     function formatTemperature(degrees: real): string {
         return degrees > 0 ? `${Math.round(degrees)}°C` : "";
+    }
+
+    function formatLinkSpeed(megabits: int): string {
+        if (megabits <= 0)
+            return "";
+        return megabits >= 1000 ? `${megabits / 1000}Gb/s` : `${megabits}Mb/s`;
     }
 
     function formatRate(bytes: real): string {
@@ -240,7 +258,7 @@ Singleton {
     }
 
     FileView {
-        id: vram
+        id: vramUsage
 
         path: Config.devices.gpuBusyPath?.replace("gpu_busy_percent", "mem_info_vram_used") ?? ""
         printErrors: false
@@ -282,6 +300,18 @@ Singleton {
 
         printErrors: false
         onLoaded: root.gpuTemperature = Number(text()) / 1000
+    }
+
+    FileView {
+        id: wiredSpeed
+
+        readonly property var wired: Config.devices.networkInterfaces.find(name => name !== Config.devices.wifi)
+
+        path: wired ? `/sys/class/net/${wired}/speed` : ""
+        printErrors: false
+        onLoaded: root.linkSpeed = Number(text())
+        // Can't be read whilst disconnected
+        onLoadFailed: root.linkSpeed = 0
     }
 
     FileView {

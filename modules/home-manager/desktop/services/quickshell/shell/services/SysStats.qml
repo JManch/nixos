@@ -31,14 +31,15 @@ Singleton {
         icon: ""
         text: root.formatMemory(root.memoryUsed)
         high: root.memoryUsed > 0.9 * root.memoryInfo.MemTotal
-        // Same as `free`
+        // Same as `free` except the ZFS cache counts as cache instead of used
         rows: [
             ["Total", root.formatMemory(root.memoryInfo.MemTotal)],
             ["Used", root.formatMemory(root.memoryUsed)],
             ["Free", root.formatMemory(root.memoryInfo.MemFree)],
             ["Shared", root.formatMemory(root.memoryInfo.Shmem)],
-            ["Cache", root.formatMemory(root.memoryInfo.Buffers + root.memoryInfo.Cached + root.memoryInfo.SReclaimable)],
-            ["Available", root.formatMemory(root.memoryInfo.MemAvailable)],
+            ["Cache", root.formatMemory(root.memoryInfo.Buffers + root.memoryInfo.Cached + root.memoryInfo.SReclaimable + root.arcSize)],
+            ["ZFS cache", root.arcSize > 0 ? root.formatMemory(root.arcSize) : ""],
+            ["Available", root.formatMemory(root.memoryAvailable)],
             ["Swap", root.memoryInfo.SwapTotal > 0 ? `${root.formatMemory(root.memoryInfo.SwapTotal - root.memoryInfo.SwapFree)} / ${root.formatMemory(root.memoryInfo.SwapTotal)}` : ""]
         ]
     }
@@ -56,7 +57,12 @@ Singleton {
     property int gpuUsage
     // In KiB, using the names from /proc/meminfo
     property var memoryInfo: ({ MemTotal: 0, MemFree: 0, MemAvailable: 0, Buffers: 0, Cached: 0, SReclaimable: 0, Shmem: 0, SwapTotal: 0, SwapFree: 0 })
-    readonly property real memoryUsed: memoryInfo.MemTotal - memoryInfo.MemAvailable
+    // In KiB, 0 without ZFS
+    property real arcSize
+    property real arcMinSize
+    // ZFS frees its cache on demand down to the minimum size
+    readonly property real memoryAvailable: memoryInfo.MemAvailable + Math.max(0, arcSize - arcMinSize)
+    readonly property real memoryUsed: memoryInfo.MemTotal - memoryAvailable
     property real vramUsed
     property real vramTotal
     // In bytes per second
@@ -92,6 +98,8 @@ Singleton {
     function refresh(): void {
         stat.reload();
         meminfo.reload();
+        if (arcstats.path)
+            arcstats.reload();
         if (gpuBusy.path)
             gpuBusy.reload();
         if (netDev.path)
@@ -208,6 +216,20 @@ Singleton {
                 info[key] = Number(text().match(new RegExp(`^${key}:\\s+(\\d+)`, "m"))[1]);
             root.memoryInfo = info;
         }
+    }
+
+    FileView {
+        id: arcstats
+
+        path: "/proc/spl/kstat/zfs/arcstats"
+        printErrors: false
+        onLoaded: {
+            const value = key => Number(text().match(new RegExp(`^${key}\\s+\\d+\\s+(\\d+)`, "m"))?.[1] ?? 0) / 1024;
+            root.arcSize = value("size");
+            root.arcMinSize = value("c_min");
+        }
+        // Stop polling on hosts without ZFS
+        onLoadFailed: path = ""
     }
 
     FileView {

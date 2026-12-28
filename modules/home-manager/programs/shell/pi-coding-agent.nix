@@ -3,13 +3,11 @@
   pkgs,
   config,
   inputs,
-  osConfig,
 }:
 let
   inherit (inputs.nix-resources.secrets) fqDomain;
   inherit (inputs.nix-colors.lib.conversions) hexToRGB;
   codingAgent = import ../../../../lib/coding-agent.nix { inherit lib pkgs inputs; };
-  inherit (osConfig.${lib.ns}.core.device) hassIntegration;
   configDir = "${config.xdg.configHome}/pi";
   colorScheme = config.${lib.ns}.core.color-scheme;
   darkman = config.${lib.ns}.desktop.services.darkman;
@@ -377,142 +375,6 @@ let
       echo "Synced with $host"
     '';
   };
-  haMcp = pkgs.ha-mcp.overridePythonAttrs {
-    # Tests of the Home Assistant component fail
-    doCheck =
-      assert lib.assertMsg (pkgs.ha-mcp.version == "9.1.0") "ha-mcp tests might pass now";
-      false;
-  };
-
-  haMcpServer = pkgs.writeShellScript "ha-mcp" ''
-    export HOMEASSISTANT_URL=${hassIntegration.endpoint}
-    export HA_MCP_CONFIG_DIR=${config.xdg.stateHome}/ha-mcp
-    export HA_MCP_DISABLE_SETTINGS_UI=true
-    export REDACT_SECRETS=true
-    exec ${lib.getExe' haMcp "ha-mcp"}
-  '';
-
-  # Logs in for a temporary token so that one with admin access isn't stored
-  haMcpExtension = pkgs.writeText "pi-ha-mcp.ts" ''
-    import { randomBytes } from "node:crypto";
-    import { createServer } from "node:http";
-    import type { AddressInfo } from "node:net";
-    import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-
-    const endpoint = "${hassIntegration.endpoint}";
-
-    const post = (path: string, data: Record<string, string>) =>
-      fetch(endpoint + path, {
-        method: "POST",
-        body: new URLSearchParams(data),
-        signal: AbortSignal.timeout(10_000),
-      });
-
-    async function logIn(openUrl: (url: string) => void, signal: AbortSignal) {
-      const state = randomBytes(16).toString("hex");
-      const server = createServer();
-      await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-      const clientId = "http://127.0.0.1:" + (server.address() as AddressInfo).port + "/";
-      try {
-        const code = await new Promise<string>((resolve, reject) => {
-          signal.addEventListener("abort", () => reject(new Error("Home Assistant login timed out")));
-          server.on("request", (request, response) => {
-            const params = new URL(request.url ?? "/", clientId).searchParams;
-            const code = params.get("code");
-            if (!code || params.get("state") !== state) {
-              response.writeHead(400).end();
-              return;
-            }
-            response.setHeader("Connection", "close");
-            response.end("Logged in. You can close this tab.");
-            resolve(code);
-          });
-          openUrl(
-            endpoint +
-              "/auth/authorize?" +
-              new URLSearchParams({ response_type: "code", client_id: clientId, redirect_uri: clientId, state }),
-          );
-        });
-        const response = await post("/auth/token", { grant_type: "authorization_code", client_id: clientId, code });
-        if (!response.ok) throw new Error("Home Assistant refused the login: " + response.status);
-        return (await response.json()) as { access_token: string; refresh_token: string; expires_in: number };
-      } finally {
-        server.close();
-      }
-    }
-
-    export default function (pi: ExtensionAPI) {
-      let login: AbortController | undefined;
-      let refreshToken: string | undefined;
-      let expiry: ReturnType<typeof setTimeout> | undefined;
-
-      const stop = async () => {
-        login?.abort();
-        clearTimeout(expiry);
-        if (!refreshToken) return;
-        const token = refreshToken;
-        refreshToken = undefined;
-        pi.unregisterMcpServer("homeassistant");
-        // Also invalidates the access token
-        await post("/auth/revoke", { token });
-      };
-
-      pi.registerCommand("hass", {
-        description: "Start or stop Home Assistant access in this chat",
-        handler: async (_args, ctx) => {
-          if (login || refreshToken) {
-            try {
-              await stop();
-              ctx.ui.notify("Home Assistant access stopped", "info");
-            } catch {
-              ctx.ui.notify("Couldn't revoke Home Assistant access. It expires within 30 minutes.", "warning");
-            }
-            return;
-          }
-
-          const attempt = (login = new AbortController());
-          const openUrl = (url: string) => {
-            ctx.ui.notify("Log in to Home Assistant in your browser: " + url, "info");
-            void pi.exec("xdg-open", [url]).catch(() => undefined);
-          };
-          // Not awaited so that the command can be used again to cancel
-          void logIn(openUrl, AbortSignal.any([attempt.signal, AbortSignal.timeout(300_000)]))
-            .then(async (tokens) => {
-              refreshToken = tokens.refresh_token;
-              if (attempt.signal.aborted) return stop();
-              pi.registerMcpServer("homeassistant", {
-                command: "${haMcpServer}",
-                env: { HOMEASSISTANT_TOKEN: tokens.access_token },
-                description: "Look up and change things in Home Assistant",
-              });
-              expiry = setTimeout(() => {
-                void stop().catch(() => undefined);
-                ctx.ui.notify("Home Assistant access expired. Use /hass to log in again.", "info");
-              }, tokens.expires_in * 1000);
-              ctx.ui.notify("Home Assistant access started for " + tokens.expires_in / 60 + " minutes", "info");
-            })
-            .catch((error) => {
-              if (!attempt.signal.aborted) ctx.ui.notify(String(error.message ?? error), "error");
-            })
-            .finally(() => {
-              if (login === attempt) login = undefined;
-            });
-        },
-      });
-
-      pi.on("session_shutdown", () => stop().catch(() => undefined));
-
-      // Ask before using any tool that isn't marked as read-only
-      pi.on("tool_call", async (event, ctx) => {
-        if (!event.toolName.startsWith("mcp__homeassistant__")) return;
-        const tool = pi.getAllTools().find((tool) => tool.name === event.toolName);
-        if (tool?.annotations?.readOnlyHint) return;
-        const title = "Allow " + event.toolName.replace("mcp__homeassistant__", "") + "?";
-        const allowed = ctx.hasUI && (await ctx.ui.confirm(title, JSON.stringify(event.input, null, 2)));
-        if (!allowed) return { block: true, reason: "The user didn't allow this." };
-      });
-    }
-  '';
 in
 {
   programs.pi-coding-agent = {
@@ -590,29 +452,12 @@ in
       The sections below only apply when working on `.nix` files.
 
       ${codingAgent.rules.nixComments}
-      ${codingAgent.rules.nixVerification}''
-    + lib.optionalString hassIntegration.enable ''
-
-      # Home Assistant
-
-      The `homeassistant` MCP server gives access to Home Assistant. It only runs
-      after the user enters `/hass` and logs in, so ask them to if it's needed.
-
-      - Automations, scripts and dashboards are defined with Nix in
-        `modules/nixos/services/home-assistant`. Add or change them there. Look
-        up the real entity IDs instead of guessing.
-      - The Nix config refers to entity IDs. When changing one also update every
-        use of it in the config, then tell the user to rebuild homelab.
-    '';
-
+      ${codingAgent.rules.nixVerification}'';
   };
 
   home.file = {
     "${configDir}/extensions/hooks.ts".source = hooksExtension;
     "${configDir}/extensions/footer.ts".source = footerExtension;
-  }
-  // lib.optionalAttrs hassIntegration.enable {
-    "${configDir}/extensions/ha-mcp.ts".source = haMcpExtension;
   }
   // lib.mapAttrs' (
     name: source: lib.nameValuePair "${configDir}/skills/${name}" { inherit source; }
@@ -640,9 +485,5 @@ in
 
   home.packages = [ piSync ];
 
-  ns.persistence.directories = [
-    ".config/pi"
-  ]
-  # Has backups of things ha-mcp changed
-  ++ lib.optional hassIntegration.enable ".local/state/ha-mcp";
+  ns.persistence.directories = [ ".config/pi" ];
 }

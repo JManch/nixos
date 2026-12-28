@@ -176,6 +176,29 @@ let
       inherit (pkgs.${lib.ns}.claude-code) version meta;
     };
 
+  inherit (osConfig.${lib.ns}.core.device) hassIntegration;
+
+  haMcp = pkgs.ha-mcp.overridePythonAttrs {
+    # Tests of the Home Assistant component fail
+    doCheck =
+      assert lib.assertMsg (pkgs.ha-mcp.version == "9.1.0") "ha-mcp tests might pass now";
+      false;
+  };
+
+  claudeHass = pkgs.writers.writePython3Bin "claude-hass" {
+    flakeIgnore = [
+      "E501"
+      "W503"
+    ];
+    makeWrapperArgs = [
+      "--set CLAUDE_HASS_URL ${hassIntegration.endpoint}"
+      "--set CLAUDE_HASS_MCP ${lib.getExe' haMcp "ha-mcp-web"}"
+      "--set CLAUDE_HASS_CLAUDE ${lib.getExe jailedClaudeCode}"
+      "--set HA_MCP_CONFIG_DIR ${config.xdg.stateHome}/ha-mcp"
+      "--suffix PATH : ${lib.makeBinPath [ pkgs.xdg-utils ]}"
+    ];
+  } (builtins.readFile ./claude-hass.py);
+
   inherit (inputs.nix-colors.lib.conversions) hexToRGB hexToRGBString;
   colorScheme = config.${lib.ns}.core.color-scheme;
   darkman = config.${lib.ns}.desktop.services.darkman;
@@ -603,7 +626,8 @@ in
     (pkgs.writeShellScriptBin "claude-unjailed" ''
       exec ${lib.getExe pkgs.${lib.ns}.claude-code} "$@"
     '')
-  ];
+  ]
+  ++ lib.optional hassIntegration.enable claudeHass;
 
   ns.backups.claude-code = {
     backend = "restic";
@@ -615,5 +639,9 @@ in
     ];
   };
 
-  ns.persistence.directories = [ ".config/claude" ];
+  ns.persistence.directories = [
+    ".config/claude"
+  ]
+  # Has backups of things ha-mcp changed
+  ++ lib.optional hassIntegration.enable ".local/state/ha-mcp";
 }

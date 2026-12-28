@@ -323,6 +323,8 @@ in
                 elements = map (light: {
                   entity = "light.${light.name}";
                   type = "state-icon";
+                  tap_action.action = "toggle";
+                  hold_action.action = "more-info";
                   style = {
                     background = "rgba(0, 0, 0, 0.8)";
                     border-radius = "50%";

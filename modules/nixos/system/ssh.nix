@@ -14,6 +14,7 @@ let
     ns
     mkIf
     getExe
+    getExe'
     genAttrs
     mapAttrs
     hasAttr
@@ -47,6 +48,24 @@ let
     "ZELLIJ" # to avoid nested zellij sessions
     "DARKMAN_THEME" # so ssh sessions can match local light/dark theme
   ];
+
+  # Clients that disappear without disconnecting stay connected for up to 2 hours
+  sshKick = pkgs.writeShellApplication {
+    name = "ssh-kick";
+    runtimeInputs = with pkgs; [
+      fzf
+      gawk
+      gnugrep
+      findutils
+    ];
+    text = ''
+      sudo ${getExe' pkgs.iproute2 "ss"} -Htnp state established '( sport = :22 )' |
+        awk '{ print $4, $5 }' |
+        fzf --multi --header "Tab to select multiple" |
+        grep -oP 'pid=\K[0-9]+' |
+        xargs -r sudo ${getExe' pkgs.procps "kill"}
+    '';
+  };
 in
 {
   enableOpt = false;
@@ -180,7 +199,7 @@ in
     }
   );
 
-  environment.systemPackages = [ pkgs.sshfs ];
+  environment.systemPackages = [ pkgs.sshfs ] ++ optional cfg.server.enable sshKick;
 
   programs.zsh.shellAliases.ssh-forget = "ssh -o UserKnownHostsFile=/dev/null";
 

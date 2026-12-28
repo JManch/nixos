@@ -115,6 +115,11 @@ in
           enable = true;
           id = "joshua_faikin_mqtt_hvac";
         };
+
+        underfloorHeating = {
+          enable = true;
+          id = "joshua_room_underfloor_heating";
+        };
       };
 
       dehumidifier = {

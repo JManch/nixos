@@ -59,20 +59,13 @@ in
                   type = with types; listOf str;
                   default = [ ];
                   description = ''
-                    Entity IDs of each individual light in the room. Will be
-                    added as buttons to the dashboard if floor plan is
-                    disabled.
+                    Entity IDs of individual lights in the room to add tiles for.
+                    Lights in the floor plan don't need to be included.
                   '';
                 };
 
                 floorPlan = {
                   enable = mkEnableOption "floor plan lighting card";
-
-                  camera = mkOption {
-                    type = types.str;
-                    default = "${name}_floorplan";
-                    description = "Name of the home assistant camera entity that contains the floorplan";
-                  };
 
                   mkFloorPlanLight = mkOption {
                     type = with types; functionTo (functionTo (functionTo attrs));
@@ -308,33 +301,29 @@ in
                   grid_rows = 1;
                 };
               }
-              ++ (
-                if floorPlan.enable then
-                  singleton {
-                    camera_image = "camera.${floorPlan.camera}";
-                    type = "picture-elements";
-                    elements = map (light: {
-                      entity = "light.${light.name}";
-                      type = "state-icon";
-                      style = {
-                        background = "rgba(0, 0, 0, 0.8)";
-                        border-radius = "50%";
-                        left = "${toString light.leftPos}%";
-                        top = "${toString light.topPos}%";
-                      };
-                    }) floorPlan.lights;
-                  }
-                else
-                  (map (light: {
-                    type = "tile";
-                    entity = "light.${light}";
-                    visibility = singleton {
-                      condition = "state";
-                      entity = "light.${light}";
-                      state_not = "unavailable";
-                    };
-                  }) individualLights)
-              )
+              ++ optional floorPlan.enable {
+                image = "media-source://media_source/local/${name}_floorplan.png";
+                type = "picture-elements";
+                elements = map (light: {
+                  entity = "light.${light.name}";
+                  type = "state-icon";
+                  style = {
+                    background = "rgba(0, 0, 0, 0.8)";
+                    border-radius = "50%";
+                    left = "${toString light.leftPos}%";
+                    top = "${toString light.topPos}%";
+                  };
+                }) floorPlan.lights;
+              }
+              ++ map (light: {
+                type = "tile";
+                entity = "light.${light}";
+                visibility = singleton {
+                  condition = "state";
+                  entity = "light.${light}";
+                  state_not = "unavailable";
+                };
+              }) individualLights
               ++ optionals adaptiveLighting.enable [
                 {
                   name = "Adaptive Lighting";

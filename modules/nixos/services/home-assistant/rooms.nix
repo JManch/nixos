@@ -149,14 +149,23 @@ in
           # "joshua_bulb_ceiling"
           "joshua_play_desk_1"
           "joshua_play_desk_2"
-
-          "joshua_spot_ceiling_1"
-          "joshua_spot_ceiling_2"
-          "joshua_spot_ceiling_3"
-          "joshua_spot_ceiling_4"
-          "joshua_spot_ceiling_5"
-          "joshua_spot_ceiling_6"
         ];
+
+        floorPlan = {
+          enable = true;
+          lights =
+            let
+              inherit (cfg.rooms.joshua.lighting.floorPlan) mkFloorPlanLight;
+            in
+            [
+              (mkFloorPlanLight "joshua_spot_ceiling_1" 21 70)
+              (mkFloorPlanLight "joshua_spot_ceiling_2" 52 70)
+              (mkFloorPlanLight "joshua_spot_ceiling_3" 82 70)
+              (mkFloorPlanLight "joshua_spot_ceiling_4" 21 31)
+              (mkFloorPlanLight "joshua_spot_ceiling_5" 52 31)
+              (mkFloorPlanLight "joshua_spot_ceiling_6" 82 31)
+            ];
+        };
 
         adaptiveLighting = {
           enable = true;
@@ -497,6 +506,28 @@ in
           "${person}_blind_west"
         ];
       };
+
+    kitchen = {
+      lovelace.enable = false;
+      climate = {
+        temperature = "kitchen_underfloor_heating_current_temperature";
+        underfloorHeating = {
+          enable = true;
+          id = "kitchen_underfloor_heating";
+        };
+      };
+    };
+
+    hallway = {
+      lovelace.enable = false;
+      climate = {
+        temperature = "hallway_underfloor_heating_current_temperature";
+        underfloorHeating = {
+          enable = true;
+          id = "hallway_underfloor_heating";
+        };
+      };
+    };
 
     joshua_bathroom = {
       lovelace.enable = false;

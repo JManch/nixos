@@ -2,7 +2,6 @@
   lib,
   pkgs,
   config,
-  osConfig,
 }:
 let
   inherit (lib)
@@ -39,57 +38,96 @@ let
     fi
   '';
 
-  configFile = (pkgs.formats.toml { }).generate "voxtype-config.toml" {
-    engine = "cohere";
-    state_file = "auto";
-    hotkey.enabled = false;
-    osd.enabled = false;
-    tray.enabled = false;
+  mkConfig =
+    backend:
+    (pkgs.formats.toml { }).generate "voxtype-config-${backend}.toml" {
+      engine = "cohere";
+      state_file = "auto";
+      hotkey.enabled = false;
+      osd.enabled = false;
+      tray.enabled = false;
 
-    cohere = {
-      model = "${model}";
-      language = "en";
-      # We are gonna be VRAM constrained when running an LLM so use cpu
-      gguf_backend = if osConfig.${ns}.services.llama-cpp.worker.enable then "cpu" else "auto";
-      # Loads whilst we're talking. Otherwise it permanently uses a few GB of memory.
-      on_demand_loading = true;
-    };
-
-    audio = {
-      device = "default";
-      sample_rate = 16000;
-      max_duration_secs = 900;
-      # Finish the last word if the key is released too early
-      stop_tail_ms = 600;
-      keep_failed_recordings = false;
-      # Lower the volume of anything that's playing whilst recording
-      duck_media = true;
-      duck_media_volume_percent = 20;
-    };
-
-    text = {
-      # Ending a dictation with "submit" presses enter instead of typing it
-      smart_auto_submit = true;
-      # Remove stutters and phrases corrected with "scratch that" or "I mean"
-      collapse_restarts = true;
-    };
-
-    output = {
-      # Hyprland sends the paste shortcut straight to the focused window so it
-      # can't trigger binds, even if modifiers are held
-      mode = "paste";
-      driver_order = [ "hyprland" ];
-      paste_keys = "auto";
-      restore_clipboard = true;
-      # Separates dictations that follow each other
-      append_text = " ";
-      notification = {
-        on_transcription = false;
-        # Displayed in the osd instead
-        on_no_speech = !(config.${ns}.desktop.services.quickshell.enable or false);
+      cohere = {
+        model = "${model}";
+        language = "en";
+        gguf_backend = backend;
+        # Loads whilst we're talking. Otherwise it permanently uses a few GB of memory.
+        on_demand_loading = true;
       };
-      post_process.command = "${saveLast}";
+
+      audio = {
+        device = "default";
+        sample_rate = 16000;
+        max_duration_secs = 900;
+        # Finish the last word if the key is released too early
+        stop_tail_ms = 600;
+        keep_failed_recordings = false;
+        # Lower the volume of anything that's playing whilst recording
+        duck_media = true;
+        duck_media_volume_percent = 20;
+      };
+
+      text = {
+        # Ending a dictation with "submit" presses enter instead of typing it
+        smart_auto_submit = true;
+        # Remove stutters and phrases corrected with "scratch that" or "I mean"
+        collapse_restarts = true;
+      };
+
+      output = {
+        # Hyprland sends the paste shortcut straight to the focused window so it
+        # can't trigger binds, even if modifiers are held
+        mode = "paste";
+        driver_order = [ "hyprland" ];
+        paste_keys = "auto";
+        restore_clipboard = true;
+        # Separates dictations that follow each other
+        append_text = " ";
+        notification = {
+          on_transcription = false;
+          # Displayed in the osd instead
+          on_no_speech = !(config.${ns}.desktop.services.quickshell.enable or false);
+        };
+        post_process.command = "${saveLast}";
+      };
     };
+
+  configFile = mkConfig "auto";
+  cpuConfigFile = mkConfig "cpu";
+
+  daemon = pkgs.writeShellScript "voxtype-daemon" ''
+    if [[ -e $XDG_RUNTIME_DIR/voxtype-cpu ]]; then
+      exec ${voxtype} -c ${cpuConfigFile} daemon
+    fi
+    exec ${voxtype} daemon
+  '';
+
+  # Useful when something else needs the VRAM. Lasts until logging out.
+  setBackend = pkgs.writeShellApplication {
+    name = "voxtype-backend";
+    runtimeInputs = with pkgs; [
+      coreutils
+      systemd
+    ];
+    text = ''
+      cpu="$XDG_RUNTIME_DIR/voxtype-cpu"
+      current=gpu
+      [[ -e $cpu ]] && current=cpu
+
+      case "''${1:-toggle}" in
+        cpu | gpu) backend=$1 ;;
+        toggle) [[ $current == gpu ]] && backend=cpu || backend=gpu ;;
+        status) echo "$current"; exit ;;
+        *) echo "Usage: voxtype-backend [cpu|gpu|toggle|status]" >&2; exit 1 ;;
+      esac
+
+      if [[ $backend != "$current" ]]; then
+        if [[ $backend == cpu ]]; then touch "$cpu"; else rm "$cpu"; fi
+        systemctl --user try-restart voxtype.service
+      fi
+      echo "Voxtype is using the ''${backend^^}"
+      ${osd} status 󰍬 "Voxtype" "Using the ''${backend^^}" on || true
+    '';
   };
 
   # Holding the key records until it's released. Tapping it keeps recording until it's
@@ -149,7 +187,10 @@ let
   );
 in
 {
-  home.packages = [ package ];
+  home.packages = [
+    package
+    setBackend
+  ];
 
   xdg.configFile."voxtype/config.toml".source = configFile;
 
@@ -169,7 +210,7 @@ in
     };
 
     Service = {
-      ExecStart = "${voxtype} daemon";
+      ExecStart = daemon;
       Restart = "on-failure";
       RestartSec = 5;
       # Otherwise quickshell would keep showing a recording if we get killed

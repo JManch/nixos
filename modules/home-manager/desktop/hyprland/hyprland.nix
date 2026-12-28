@@ -537,6 +537,11 @@ in
     rounding_small = ${toString (desktopCfg.style.cornerRadius / 2)}
     font_family = ${desktopCfg.style.font.family}
     font_family_monospace = ${desktopCfg.style.font.family}
+  ''
+  # Without this hyprtoolkit falls back to the "default" icon theme, which is our
+  # cursor theme and contains no icons
+  + optionalString (config.gtk.iconTheme != null) ''
+    icon_theme = ${config.gtk.iconTheme.name}
   '';
 
   ns.desktop.darkman.switchApps.hyprtoolkit.paths = [ ".config/hypr/hyprtoolkit.conf" ];

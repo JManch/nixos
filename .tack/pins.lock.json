@@ -30,6 +30,7 @@
     "heatmiser-for-home-assistant": "github:MindrustUK/heatmiser-for-home-assistant",
     "home-manager": "github:nix-community/home-manager",
     "hypridle": "github:hyprwm/hypridle",
+    "hypriv": "github:hyprwm/hypriv",
     "hyprland": "github:hyprwm/Hyprland",
     "hyprland-plugins": "github:hyprwm/hyprland-plugins",
     "hyprlock": "github:hyprwm/hyprlock",
@@ -479,6 +480,15 @@
     "rev": "4dc376027fa5d579ecf0ff4204c8fd679b5c8a02",
     "narHash": "sha256-Nz/Yqj2e/dk/JGW4wZ8XKRuwEXzhPbqXJK/p+4oZWro=",
     "lastModified": 1797387277,
+    "public": true
+  },
+  "hypriv": {
+    "type": "github",
+    "owner": "hyprwm",
+    "repo": "hypriv",
+    "rev": "0d0a524f65cb8e30bf54b690c85186b5f1629d06",
+    "narHash": "sha256-Yo43F0ZGQAyYFWYUhcrYLaq6mfGP89PXP/DE+ET08uA=",
+    "lastModified": 1797002186,
     "public": true
   },
   "hyprland": {

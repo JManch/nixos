@@ -160,6 +160,9 @@ url = "github:hyprwm/hyprsunset"
 # An assert in hyprland/binds.nix fails once this can be unpinned.
 url = "github:hyprwm/hyprscreenshot?rev=871e2ab5226c8c99daba98bfdaad0697f49851eb"
 
+[inputs.packages.hypriv]
+url = "github:hyprwm/hypriv"
+
 [inputs.packages.lan-mouse]
 url = "github:feschber/lan-mouse"
 

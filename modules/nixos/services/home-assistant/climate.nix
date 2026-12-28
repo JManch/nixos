@@ -71,9 +71,12 @@ in
                     name = if small then (if isHeating then "Underfloor Heating" else "Air Conditioning") else " ";
                     type = "thermostat";
                     entity = "climate.${if isHeating then underfloorHeating.id else airConditioning.id}";
-                    features = singleton { type = "climate-hvac-modes"; };
+                    # Heating only has a single hvac mode so the buttons are redundant
+                    features = mkIf (!isHeating) (singleton {
+                      type = "climate-hvac-modes";
+                    });
                     grid_options.columns = if small then 6 else 12;
-                    grid_options.rows = if small then 5 else 6;
+                    grid_options.rows = if small || isHeating then 5 else 6;
                   };
                 in
                 (
@@ -177,7 +180,6 @@ in
                 name = "Hallway";
                 type = "thermostat";
                 entity = "climate.hallway_central_heating";
-                features = singleton { type = "climate-hvac-modes"; };
               }
               {
                 name = "Temperature";
@@ -203,9 +205,8 @@ in
                 name = formattedRoomName;
                 type = "thermostat";
                 entity = "climate.${underfloorHeating.id}";
-                features = singleton { type = "climate-hvac-modes"; };
                 grid_options.columns = 6;
-                grid_options.rows = 5;
+                grid_options.rows = 4;
               }
             ) (attrValues cfg.rooms);
           }

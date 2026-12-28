@@ -175,6 +175,19 @@ in
 
         adaptiveLighting = {
           enable = true;
+          lights = [
+            "light.joshua_bulb_ceiling"
+            "light.joshua_lamp_bed"
+            "light.joshua_lamp_floor"
+            "light.joshua_play_desk_1"
+            "light.joshua_play_desk_2"
+            "light.joshua_spot_ceiling_1"
+            "light.joshua_spot_ceiling_2"
+            "light.joshua_spot_ceiling_3"
+            "light.joshua_spot_ceiling_4"
+            "light.joshua_spot_ceiling_5"
+            "light.joshua_spot_ceiling_6"
+          ];
           sleepMode = {
             automate = true;
             disabledLights = [

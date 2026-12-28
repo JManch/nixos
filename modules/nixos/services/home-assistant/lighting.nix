@@ -128,6 +128,8 @@ in
                       Lights that adaptive lighting controls. When null adaptive
                       lighting controls all lights in the room as a group. This is
                       preferred as it results in less zigbee network traffic.
+                      Must be set for lights that are individually turned off to
+                      stay off.
                     '';
                   };
 
@@ -136,10 +138,12 @@ in
                       allowing manual controls to override adaptive lighting. This
                       should only be enabled if really necessary as it has a
                       performance impact. It's required for sleep mode disabled
-                      lights to stay off.
+                      lights to stay off when controlling lights as a group.
                     ''
                     // {
-                      default = config.lighting.adaptiveLighting.sleepMode.disabledLights != [ ];
+                      default =
+                        config.lighting.adaptiveLighting.lights == null
+                        && config.lighting.adaptiveLighting.sleepMode.disabledLights != [ ];
                     };
 
                   minBrightness = mkOption {
@@ -527,6 +531,7 @@ in
         (mkIf cfg'.adaptiveLighting.enable {
           adaptive_lighting = singleton {
             name = "${formattedRoomName} Adaptive Lighting";
+            # expand_light_groups (on by default) does not work with Zigbee2MQTT groups
             lights =
               if cfg'.adaptiveLighting.lights == null then
                 [ "light.${room}_lights" ]

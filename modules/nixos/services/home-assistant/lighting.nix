@@ -99,12 +99,24 @@ in
                   };
                 };
 
-                wakeUpLights.enable = mkEnableOption ''
-                  automatically turning on the lights 1 hour before the
-                  alarm/wake-up time. Wake-up time will use the device's
-                  next alarm if sleepTracking.useAlarm is enabled for the
-                  room.
-                '';
+                wakeUpLights = {
+                  enable = mkEnableOption ''
+                    automatically turning on the lights 1 hour before the
+                    alarm/wake-up time. Wake-up time will use the device's
+                    next alarm if sleepTracking.useAlarm is enabled for the
+                    room.
+                  '';
+
+                  lights = mkOption {
+                    type = with types; listOf str;
+                    default = [ ];
+                    example = [ "light.joshua_spot_ceiling_3" ];
+                    description = ''
+                      Entity ids of lights to turn on for wake-up. When empty all
+                      lights in the room are turned on.
+                    '';
+                  };
+                };
 
                 adaptiveLighting = {
                   enable = mkEnableOption "adaptive lighting";
@@ -399,7 +411,8 @@ in
               };
               action = singleton {
                 action = "light.turn_on";
-                target.entity_id = "light.${room}_lights";
+                target.entity_id =
+                  if cfg'.wakeUpLights.lights == [ ] then "light.${room}_lights" else cfg'.wakeUpLights.lights;
               };
             }
             ++ optional cfg'.adaptiveLighting.enable {

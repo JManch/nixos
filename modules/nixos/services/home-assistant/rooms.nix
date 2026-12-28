@@ -140,7 +140,13 @@ in
 
       lighting = {
         enable = true;
-        wakeUpLights.enable = true;
+        wakeUpLights = {
+          enable = true;
+          lights = [
+            "light.joshua_spot_ceiling_3"
+            "light.joshua_spot_ceiling_6"
+          ];
+        };
         wallSwitch.topic = "Joshua Wall Switch";
 
         individualLights = [

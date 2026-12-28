@@ -103,56 +103,61 @@ in
             local -a zellij_cwd_cmds=(l ls ll la lll cd pwd rm)
             local -a zellij_ignore_cmds=(clear exit)
             local zellij_show_cwd=0
-            local zellij_claude=0
-            local zellij_claude_follower=0
+            local -a zellij_agents=(claude pi)
+            local zellij_agent=""
+            local zellij_agent_follower=0
             local zellij_command_running=0
 
-            # Unless forced, tabs with claude in them are left alone
+            # Unless forced, tabs with an agent in them are left alone
             function zellij_rename_tab() {
               {
                 # Zellij has a bug where it gets stuck waiting for a reply from
                 # the IPC socket with high CPU usage
                 local line=''${(M)''${(f)"$(timeout -k 1 2 zellij action list-panes -t)"}:#*"  terminal_$ZELLIJ_PANE_ID  "*}
                 [[ -n $line ]] || return
-                [[ -z $2 && $line == *"  claude"(|: *)"  "*"terminal_"* ]] && return
+                [[ -z $2 && $line == *"  "(''${(j:|:)~zellij_agents})(|: *)"  "*"terminal_"* ]] && return
                 timeout -k 1 2 zellij action rename-tab-by-id "''${line%% *}" "$1"
               } &>/dev/null &!
             }
 
-            # Claude puts the name of the session in the title of the pane. Runs in its
+            # Agents put the name of the session in the title of the pane. Runs in its
             # own process group until it gets killed.
-            function zellij_follow_claude_title() {
+            function zellij_follow_agent_title() {
               {
-                local event tab title last
+                local agent=$1 event tab title last
                 zellij events --no-initial-state -t pane_renamed pane_closed -p "terminal_$ZELLIJ_PANE_ID" | while read -r event; do
                   [[ $event == *'"event":"pane_closed"'* ]] && kill 0
                   IFS=$'\t' read -r tab title <<< "$(${lib.getExe pkgs.jq} -r '[.tab_id, .title] | @tsv' <<< "$event")"
-                  # There's a symbol that changes whilst it's busy at the start
-                  [[ $title == [^[:alnum:]]" "* ]] && title=''${title#* }
-                  [[ -z $title || $title == "$last" ]] && continue
-                  last=$title
-                  if [[ $title == "Claude Code" ]]; then
-                    title="claude"
+                  if [[ $agent == pi ]]; then
+                    # π - <session> - <directory>
+                    title=''${title#π - }
+                    [[ $title == "''${PWD:t}" ]] && title="" || title=''${title% - "''${PWD:t}"}
                   else
-                    title="claude: ''${title[1,30]}"
+                    # There's a symbol that changes whilst it's busy at the start
+                    [[ $title == [^[:alnum:]]" "* ]] && title=''${title#* }
+                    [[ -z $title ]] && continue
+                    [[ $title == "Claude Code" ]] && title=""
                   fi
+                  title="$agent''${title:+: ''${title[1,30]}}"
+                  [[ $title == "$last" ]] && continue
+                  last=$title
                   timeout -k 1 2 zellij action rename-tab-by-id "$tab" "$title"
                 done
               } &>/dev/null &!
-              zellij_claude_follower=$!
+              zellij_agent_follower=$!
             }
 
             function precmd_zellij_cwd_title() {
-              if (( zellij_claude_follower )); then
-                kill -- "-$zellij_claude_follower" 2>/dev/null
-                zellij_claude_follower=0
+              if (( zellij_agent_follower )); then
+                kill -- "-$zellij_agent_follower" 2>/dev/null
+                zellij_agent_follower=0
               fi
-              if (( zellij_show_cwd || zellij_claude )); then
+              if (( zellij_show_cwd )) || [[ -n $zellij_agent ]]; then
                 local dir="''${PWD##*/}/"
                 [[ "$PWD" == "$HOME" ]] && dir="~"
-                zellij_rename_tab "$dir" ''${zellij_claude:#0}
+                zellij_rename_tab "$dir" $zellij_agent
                 zellij_show_cwd=0
-                zellij_claude=0
+                zellij_agent=""
               fi
             }
 
@@ -165,10 +170,10 @@ in
                     return
                   elif (( ''${zellij_cwd_cmds[(Ie)$process_name]} )); then
                     zellij_show_cwd=1
-                  elif [[ $process_name == claude ]]; then
-                    zellij_claude=1
-                    zellij_rename_tab claude force
-                    zellij_follow_claude_title
+                  elif (( ''${zellij_agents[(Ie)$process_name]} )); then
+                    zellij_agent=$process_name
+                    zellij_rename_tab $process_name force
+                    zellij_follow_agent_title $process_name
                   else
                     zellij_show_cwd=0
                     zellij_rename_tab "''${process_name[1,20]}"

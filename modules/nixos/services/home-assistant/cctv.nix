@@ -77,7 +77,7 @@ let
         base_url = "https://home.${fqDomain}";
         ios_live_view = "camera.${camera}";
         title = "Cat Detected";
-        mess = "A cat {{ 'is loitering' if loitering else 'was detected' }} on the {{ camera_name }} camera";
+        message = "A cat {{ 'is loitering' if loitering else 'was detected' }} on the {{ camera_name }} camera";
         color = "#f44336";
         update_thumbnail = true;
         labels = [ "cat" ];

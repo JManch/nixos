@@ -111,12 +111,12 @@ in
             triggers = [
               {
                 trigger = "state";
-                entity_id = "light.${room}_lights";
+                entity_id = [ "light.${room}_lights" ];
                 to = "on";
               }
               {
                 trigger = "numeric_state";
-                entity_id = "sun.sun";
+                entity_id = [ "sun.sun" ];
                 attribute = "elevation";
                 below = roomCfg.blinds.automatedClose.elevationThreshold;
               }

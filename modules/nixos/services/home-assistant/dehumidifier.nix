@@ -58,7 +58,7 @@ in
           };
 
           config.lovelace.sections = optional config.dehumidifier.enable {
-            title = "Dehumifier";
+            title = "Dehumidifier";
             type = "grid";
             priority = 5;
             visibility = singleton {
@@ -249,7 +249,7 @@ in
           }
 
           {
-            alias = "${formattedRoomName} Dehumifier Full Notify";
+            alias = "${formattedRoomName} Dehumidifier Full Notify";
             mode = "single";
             triggers = singleton {
               platform = "state";

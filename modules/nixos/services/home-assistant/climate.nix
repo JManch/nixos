@@ -193,6 +193,51 @@ in
             ];
           }
           {
+            title = "Hot Water";
+            type = "grid";
+            cards = [
+              {
+                name = "Mode";
+                type = "tile";
+                entity = "select.airing_cupboard_hot_water";
+                icon = "mdi:water-boiler";
+                features = singleton {
+                  type = "select-options";
+                  # Exclude "away" because it applies to the entire NeoHub
+                  options = [
+                    "auto"
+                    "override_on"
+                    "override_off"
+                    "standby"
+                  ];
+                };
+                grid_options.columns = 12;
+              }
+              {
+                name = "Heating Water";
+                type = "tile";
+                entity = "binary_sensor.airing_cupboard_hot_water_output";
+                icon = "mdi:fire";
+              }
+              {
+                name = "Next Change";
+                type = "tile";
+                entity = "sensor.airing_cupboard_hot_water_profile_next_time";
+              }
+              {
+                name = "Override Time Remaining";
+                type = "tile";
+                entity = "sensor.airing_cupboard_hot_water_hold_time_remaining";
+                grid_options.columns = 12;
+                visibility = singleton {
+                  condition = "state";
+                  entity = "binary_sensor.airing_cupboard_hot_water_hold_active";
+                  state = "on";
+                };
+              }
+            ];
+          }
+          {
             title = "Underfloor Heating";
             type = "grid";
             cards = concatMap (

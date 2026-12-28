@@ -180,23 +180,6 @@ in
                 features = singleton { type = "climate-hvac-modes"; };
               }
               {
-                name = "Automatically Toggle";
-                type = "tile";
-                entity = "input_boolean.central_heating_toggle_enable";
-                grid_options.columns = 12;
-                grid_options.rows = 1;
-              }
-              {
-                name = "Enable Time";
-                type = "tile";
-                entity = "input_datetime.central_heating_enable_time";
-              }
-              {
-                name = "Disable Time";
-                type = "tile";
-                entity = "input_datetime.central_heating_disable_time";
-              }
-              {
                 name = "Temperature";
                 type = "sensor";
                 graph = "line";
@@ -259,66 +242,7 @@ in
     ];
 
     config = mkMerge (
-      [
-        {
-          automation = singleton {
-            alias = "Central Heating Toggle";
-            mode = "single";
-            triggers = [
-              {
-                platform = "homeassistant";
-                event = "start";
-              }
-              {
-                platform = "time";
-                at = "input_datetime.central_heating_enable_time";
-              }
-              {
-                platform = "time";
-                at = "input_datetime.central_heating_disable_time";
-              }
-            ];
-            conditions = singleton {
-              condition = "state";
-              entity_id = "input_boolean.central_heating_toggle_enable";
-              state = "on";
-            };
-            actions = singleton {
-              "if" = singleton {
-                condition = "time";
-                after = "input_datetime.central_heating_enable_time";
-                before = "input_datetime.central_heating_disable_time";
-              };
-              "then" = singleton {
-                action = "climate.turn_on";
-                target.entity_id = "climate.hallway_central_heating";
-              };
-              "else" = singleton {
-                action = "climate.turn_off";
-                target.entity_id = "climate.hallway_central_heating";
-              };
-            };
-          };
-
-          input_datetime = {
-            central_heating_enable_time = {
-              name = "Central Heating Enable Time";
-              has_time = true;
-            };
-
-            central_heating_disable_time = {
-              name = "Central Heating Disable Time";
-              has_time = true;
-            };
-          };
-
-          input_boolean.central_heating_toggle_enable = {
-            name = "Central Heating Toggle Enable";
-            icon = "mdi:heating-coil";
-          };
-        }
-      ]
-      ++ mapAttrsToList (
+      mapAttrsToList (
         room: roomCfg:
         let
           inherit (roomCfg) formattedRoomName;

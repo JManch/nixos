@@ -106,6 +106,7 @@ in
         mpv.enable = true;
         mpv.jellyfinShim.enable = true;
         images.enable = true;
+        yazi.enable = true;
         anki.enable = true;
         zathura.enable = true;
         qbittorrent.enable = true;

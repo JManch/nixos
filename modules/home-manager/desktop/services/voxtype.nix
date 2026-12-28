@@ -59,6 +59,9 @@ let
       # Finish the last word if the key is released too early
       stop_tail_ms = 600;
       keep_failed_recordings = false;
+      # Lower the volume of anything that's playing whilst recording
+      duck_media = true;
+      duck_media_volume_percent = 20;
     };
 
     text = {

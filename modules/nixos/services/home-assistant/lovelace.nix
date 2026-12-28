@@ -568,13 +568,13 @@ let
         cards = [
           {
             type = "tile";
-            entity = "sensor.grid_buy_price";
+            entity = "sensor.octopus_energy_electricity_current_rate";
             name = "Import Cost";
             icon = "mdi:cash";
           }
           {
             type = "tile";
-            entity = "sensor.grid_sell_price";
+            entity = "sensor.octopus_energy_electricity_export_current_rate";
             name = "Export Cost";
             icon = "mdi:cash";
           }

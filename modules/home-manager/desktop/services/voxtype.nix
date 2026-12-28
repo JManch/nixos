@@ -2,6 +2,7 @@
   lib,
   pkgs,
   config,
+  osConfig,
 }:
 let
   inherit (lib)
@@ -48,6 +49,8 @@ let
     cohere = {
       model = "${model}";
       language = "en";
+      # We are gonna be VRAM constrained when running an LLM so use cpu
+      gguf_backend = if osConfig.${ns}.services.llama-cpp.worker.enable then "cpu" else "auto";
       # Loads whilst we're talking. Otherwise it permanently uses a few GB of memory.
       on_demand_loading = true;
     };

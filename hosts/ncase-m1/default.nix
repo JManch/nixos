@@ -156,16 +156,15 @@
       llama-cpp.worker = {
         enable = true;
         autoStart = false;
-        model = "/persist/models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
+        model = "/persist/models/Qwen4-35B-A3B-GSQ-RCO-Q3_K-00001-of-00002.gguf";
         sslKeyFile = config.age.secrets."ncase-m1Cert".path;
         sslCertFile = "${inputs.nix-resources}/secrets/ncase-m1/cert.crt";
         extraSettings = {
-          alias = "qwen4-35b-a3b:ud-q4_k_xl";
+          alias = "qwen4-35b-a3b:gsq-rco-q3_k";
           mmproj = "/persist/models/mmproj-Qwen4-35B-A3B-F16.gguf";
           # Without a minimum, fit shrinks context to as low as 4096 before it
           # offloads any experts to RAM. 256K context uses ~3GB of VRAM.
           fit-ctx = 262144;
-          fit-target = 3072; # leave VRAM for the desktop
           reasoning-preserve = true;
           reasoning-format = "deepseek";
           # These are just defaults. Can be changed per-client in the webui

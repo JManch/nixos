@@ -49,7 +49,7 @@ in
               id = mkOption {
                 type = types.str;
                 description = "Entity ID of the climate sensor";
-                example = "joshua_underfloor_heating";
+                example = "joshua_room_underfloor_heating";
               };
             };
 
@@ -176,7 +176,7 @@ in
               {
                 name = "Hallway";
                 type = "thermostat";
-                entity = "climate.central_heating";
+                entity = "climate.hallway_central_heating";
                 features = singleton { type = "climate-hvac-modes"; };
               }
               {
@@ -200,7 +200,7 @@ in
                 name = "Temperature";
                 type = "sensor";
                 graph = "line";
-                entity = "sensor.central_heating_current_temperature";
+                entity = "sensor.hallway_central_heating_current_temperature";
                 detail = 2;
                 grid_options.columns = 12;
                 grid_options.rows = 2;
@@ -291,11 +291,11 @@ in
               };
               "then" = singleton {
                 action = "climate.turn_on";
-                target.entity_id = "climate.central_heating";
+                target.entity_id = "climate.hallway_central_heating";
               };
               "else" = singleton {
                 action = "climate.turn_off";
-                target.entity_id = "climate.central_heating";
+                target.entity_id = "climate.hallway_central_heating";
               };
             };
           };

@@ -372,7 +372,7 @@ in
         inherit person;
 
         climate = {
-          temperature = "${person}_underfloor_heating_current_temperature";
+          temperature = "${person}_room_underfloor_heating_current_temperature";
           humidity = "${person}_ac_climatecontrol_room_humidity";
 
           airConditioning = {
@@ -382,7 +382,7 @@ in
 
           underfloorHeating = {
             enable = true;
-            id = "${person}_underfloor_heating";
+            id = "${person}_room_underfloor_heating";
           };
         };
 
@@ -460,7 +460,7 @@ in
 
           underfloorHeating = {
             enable = true;
-            id = "${person}_underfloor_heating";
+            id = "${person}_room_underfloor_heating";
           };
         };
 

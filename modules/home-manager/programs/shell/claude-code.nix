@@ -11,6 +11,7 @@ let
   configDir = "${config.xdg.configHome}/claude";
   jail = inputs.jailed-agents.lib.${pkgs.stdenv.hostPlatform.system};
   inherit (jail.internals.jail) combinators;
+  codingAgent = import ../../../../lib/coding-agent.nix { inherit lib pkgs inputs; };
 
   # Bind directories passed with --add-dir read-write. Mounts are fixed at
   # startup so /add-dir can't work. To add a dir to a running session, exit and
@@ -268,30 +269,8 @@ let
       "red='${rgb "base08"}'"
       "orange='${rgb "base09"}'"
       "track='${rgb "base02"}'"
-      "icons='${deviconsTable mode}'"
+      "icons='${codingAgent.deviconsTable mode}'"
     ];
-
-  # Extension -> icon -> colour table from the same devicons pin nvf uses for
-  # Neovim
-  devicons =
-    let
-      pin = (lib.importJSON "${inputs.nvf}/npins/sources.json").pins.nvim-web-devicons;
-    in
-    pkgs.fetchzip { inherit (pin) url hash; };
-
-  deviconsTable =
-    mode:
-    pkgs.runCommand "claude-devicons-${mode}.tsv" { nativeBuildInputs = [ pkgs.lua ]; } ''
-      lua -e '
-        local t = dofile("${devicons}/lua/nvim-web-devicons/${
-          if mode == "dark" then "default" else "light"
-        }/icons_by_file_extension.lua")
-        for ext, v in pairs(t) do
-          local r, g, b = v.color:match("#(%x%x)(%x%x)(%x%x)")
-          print(string.format("%s\t%s\t%d;%d;%d", ext, v.icon, tonumber(r, 16), tonumber(g, 16), tonumber(b, 16)))
-        end
-      ' > $out
-    '';
 
   statusLine = pkgs.writeShellApplication {
     name = "claude-statusline";
@@ -582,18 +561,7 @@ in
         - "**/*.nix"
       ---
 
-      # Comments in Nix files
-
-      Keep comments to a minimum.
-
-      - Only add a comment to explain something complex that isn't obvious
-        from the code itself, e.g. a workaround or a non-obvious constraint.
-      - Keep comments short and to the point. Usually one line.
-      - Don't add comments that restate what the code does, describe an
-        option's obvious purpose, or label sections.
-      - Don't explain your change in a comment. That belongs in your reply,
-        not the file.
-    '';
+      ${codingAgent.rules.nixComments}'';
 
     rules.nix-verification = ''
       ---
@@ -601,20 +569,7 @@ in
         - "**/*.nix"
       ---
 
-      # Verifying Nix changes
-
-      Don't evaluate, build or otherwise verify simple Nix changes. The user
-      catches problems when they rebuild.
-
-      - Simple changes, such as small edits that follow an existing pattern
-        or change option values, need no verification. Make the change and
-        report it.
-      - Only run `nix eval`, `nix build`, `nix flake check` or similar when
-        the change is complex or risky, e.g. new modules, non-trivial Nix
-        logic, or refactors touching many files, or when the user asks.
-      - If you do verify, run the single narrowest check that covers the
-        change. Don't build whole system closures to check one option.
-    '';
+      ${codingAgent.rules.nixVerification}'';
 
     # Attrset form links each skill dir individually so mutable skills in
     # skills/ are kept

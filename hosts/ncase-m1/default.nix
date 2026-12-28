@@ -156,17 +156,20 @@
       llama-cpp.worker = {
         enable = true;
         autoStart = false;
-        model = "/persist/models/Qwen3.8-27B-Q4_K_M.gguf";
+        model = "/persist/models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
         sslKeyFile = config.age.secrets."ncase-m1Cert".path;
         sslCertFile = "${inputs.nix-resources}/secrets/ncase-m1/cert.crt";
         extraSettings = {
-          alias = "qwen3.8-27b:q4_k_m";
-          mmproj = "/persist/models/mmproj-Qwen3.8-27B-f16.gguf";
-          chat-template-file = "/persist/models/chat_template.jinja";
+          alias = "qwen4-35b-a3b:ud-q4_k_xl";
+          mmproj = "/persist/models/mmproj-Qwen4-35B-A3B-F16.gguf";
+          # Without a minimum, fit shrinks context to as low as 4096 before it
+          # offloads any experts to RAM. 256K context uses ~3GB of VRAM.
+          fit-ctx = 262144;
+          fit-target = 3072; # leave VRAM for the desktop
           reasoning-preserve = true;
           reasoning-format = "deepseek";
           # These are just defaults. Can be changed per-client in the webui
-          # https://unsloth.ai/docs/models/qwen3.8#qwen3.8-27b-settings
+          # https://unsloth.ai/docs/models/qwen4
           temp = "1.0";
           top-p = "0.95";
           top-k = 20;

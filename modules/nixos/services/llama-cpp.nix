@@ -11,6 +11,8 @@ let
     ns
     mkIf
     singleton
+    concatMapStringsSep
+    head
     mkForce
     optional
     optionalAttrs
@@ -57,10 +59,14 @@ in
       proxy = {
         enable = mkEnableOption "llama-server proxy";
 
-        address = mkOption {
-          type = types.str;
-          default = null;
-          description = "Address of the proxied llama-server";
+        addresses = mkOption {
+          type = types.nonEmptyListOf types.str;
+          description = ''
+            Addresses of the proxied llama-server in order of preference. Later
+            addresses are used when earlier ones are unreachable. The
+            certificate is always verified against the first address so it does
+            not need to include the others.
+          '';
         };
 
         extraAllowedAddresses = mkOption {
@@ -81,7 +87,7 @@ in
         certFile = mkOption {
           type = types.str;
           description = ''
-            Cert file of the host we are proxying to. MUST be signed with the same address we proxy to.
+            Cert file of the host we are proxying to. MUST be signed with the first address in `addresses`.
           '';
         };
       };
@@ -138,18 +144,30 @@ in
   })
 
   (mkIf cfg.proxy.enable {
-    ns.services.caddy.virtualHosts."llm" = {
-      inherit (cfg.proxy) extraAllowedAddresses;
-      extraConfig = ''
-        reverse_proxy ${cfg.proxy.address}:${toString cfg.proxy.port} {
-          transport http {
-            tls_trust_pool file ${cfg.proxy.certFile}
-            tls_server_name ${cfg.proxy.address}
-          }
+    ns.services.caddy.virtualHosts."llm" =
+      let
+        upstreams = concatMapStringsSep " " (
+          address: "${address}:${toString cfg.proxy.port}"
+        ) cfg.proxy.addresses;
+      in
+      {
+        inherit (cfg.proxy) extraAllowedAddresses;
+        extraConfig = ''
+          reverse_proxy ${upstreams} {
+            # Prefer earlier addresses and fail over if they cannot be dialled
+            lb_policy first
+            lb_try_duration 5s
+            fail_duration 30s
 
-          flush_interval -1
-        }
-      '';
-    };
+            transport http {
+              dial_timeout 2s
+              tls_trust_pool file ${cfg.proxy.certFile}
+              tls_server_name ${head cfg.proxy.addresses}
+            }
+
+            flush_interval -1
+          }
+        '';
+      };
   })
 ]

@@ -381,7 +381,10 @@ in
 
       llama-cpp.proxy = {
         enable = true;
-        address = "ncase-m1.lan";
+        addresses = [
+          "ncase-m1.lan"
+          "ncase-m1-vpn.lan"
+        ];
         extraAllowedAddresses = wireguard.friends.address;
         certFile = "${inputs.nix-resources}/secrets/ncase-m1/cert.crt";
       };

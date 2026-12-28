@@ -2,30 +2,453 @@
   lib,
   pkgs,
   config,
+  inputs,
 }:
-{
-  # Unfortunately pi stores state in settings.json so we cannot configure declaractively. Setup is pretty simple though:
-  # pi install npm:pi-llama-cpp
-  # Add `"llamaServerUrl": "https://llm.<fqDomain>"` to settings.json
+let
+  inherit (inputs.nix-resources.secrets) fqDomain;
+  inherit (inputs.nix-colors.lib.conversions) hexToRGB;
+  codingAgent = import ../../../../lib/coding-agent.nix { inherit lib pkgs inputs; };
+  configDir = "${config.xdg.configHome}/pi";
+  colorScheme = config.${lib.ns}.core.color-scheme;
+  darkman = config.${lib.ns}.desktop.services.darkman;
+  themeFile = "${configDir}/themes/base16.json";
+  modelId = "qwen4-35b-a3b";
 
-  home.packages = [
-    # https://discourse.nixos.org/t/pi-coding-agent-how-to-install-npm-extensions/77030
-    (pkgs.symlinkJoin {
-      name = "pi-coding-agent";
-      buildInputs = [ pkgs.makeWrapper ];
-      paths = [ pkgs.pi-coding-agent ];
-      postBuild = ''
-        wrapProgram $out/bin/pi \
-          --set NPM_CONFIG_PREFIX ${config.xdg.configHome}/pi/npm/ \
-          --set PI_CODING_AGENT_DIR ${config.xdg.configHome}/pi \
-          --prefix PATH : ${
-            lib.makeBinPath [
-              pkgs.nodejs_latest
-            ]
+  package = pkgs.symlinkJoin {
+    name = "pi-coding-agent";
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    paths = [ pkgs.pi-coding-agent ];
+    inherit (pkgs.pi-coding-agent) meta;
+    postBuild = ''
+      wrapProgram $out/bin/pi \
+        --set NPM_CONFIG_PREFIX ${configDir}/npm/ \
+        --set PI_CODING_AGENT_DIR ${configDir} \
+        --set-default PI_OFFLINE 1 \
+        --prefix PATH : ${
+          lib.makeBinPath [
+            pkgs.nodejs_latest
+            pkgs.wl-clipboard
+          ]
+        }
+    '';
+  };
+
+  hooksExtension = pkgs.writeText "pi-hooks.ts" ''
+    import { dirname, resolve } from "node:path";
+    import { existsSync } from "node:fs";
+    import { isToolCallEventType, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+    // Allows for options before the subcommand, e.g. git -C dir push
+    const gitPush = /\bgit(\s+-\S+(\s+[^-\s]\S*)?)*\s+push\b/;
+
+    export default function (pi: ExtensionAPI) {
+      pi.on("tool_call", (event) => {
+        if (isToolCallEventType("bash", event) && gitPush.test(event.input.command)) {
+          return { block: true, reason: "git push is not allowed. Leave pushing to the user." };
+        }
+      });
+
+      pi.on("tool_result", async (event, ctx) => {
+        if (event.isError || (event.toolName !== "edit" && event.toolName !== "write")) return;
+        const file = resolve(ctx.cwd, String(event.input.path));
+        if (!file.endsWith(".nix")) return;
+        const git = await pi.exec("git", ["-C", dirname(file), "rev-parse", "--show-toplevel"]);
+        const root = git.stdout.trim();
+        if (git.code !== 0 || !existsSync(root + "/flake.nix")) return;
+        await pi.exec("nix", ["fmt", "--", file], { cwd: root }).catch(() => undefined);
+      });
+    }
+  '';
+
+  footerExtension = pkgs.writeText "pi-footer.ts" ''
+    import { readFileSync } from "node:fs";
+    import { homedir } from "node:os";
+    import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+    import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+
+    type Icon = { glyph: string; rgb: string };
+
+    const loadIcons = (path: string) =>
+      new Map<string, Icon>(
+        readFileSync(path, "utf8")
+          .trim()
+          .split("\n")
+          .map((line) => line.split("\t"))
+          .map(([ext, glyph, rgb]) => [ext!, { glyph: glyph!, rgb: rgb! }]),
+      );
+
+    const icons = {
+      dark: loadIcons("${codingAgent.deviconsTable "dark"}"),
+      light: loadIcons("${codingAgent.deviconsTable "light"}"),
+    };
+
+    const formatTokens = (n: number) =>
+      n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.floor(n / 1e3) + "k" : String(n);
+
+    function countChanges(ctx: ExtensionContext) {
+      let added = 0;
+      let removed = 0;
+      for (const entry of ctx.sessionManager.getBranch()) {
+        if (entry.type !== "message") continue;
+        const message = entry.message as any;
+        if (message.role === "toolResult" && message.toolName === "edit" && !message.isError) {
+          for (const line of String(message.details?.diff ?? "").split("\n")) {
+            if (line.startsWith("+")) added++;
+            else if (line.startsWith("-")) removed++;
           }
-      '';
-    })
-  ];
+        } else if (message.role === "assistant") {
+          for (const part of message.content) {
+            if (part.type === "toolCall" && part.name === "write") {
+              added += String(part.arguments?.content ?? "").trimEnd().split("\n").length;
+            }
+          }
+        }
+      }
+      return { added, removed };
+    }
+
+    export default function (pi: ExtensionAPI) {
+      let changes = { added: 0, removed: 0 };
+      let projectExt: string | undefined;
+      let requestRender = () => {};
+
+      const refresh = (ctx: ExtensionContext) => {
+        changes = countChanges(ctx);
+        requestRender();
+      };
+      pi.on("turn_end", (_event, ctx) => refresh(ctx));
+      pi.on("session_tree", (_event, ctx) => refresh(ctx));
+
+      pi.on("session_start", (_event, ctx) => {
+        if (ctx.mode !== "tui") return;
+        refresh(ctx);
+
+        void pi
+          .exec("git", ["ls-files", ":/"], { cwd: ctx.cwd })
+          .then(({ stdout }) => {
+            const counts = new Map<string, number>();
+            for (const file of stdout.split("\n")) {
+              const ext = file.match(/[^/]\.([^./]+)$/)?.[1];
+              if (ext && icons.dark.has(ext)) counts.set(ext, (counts.get(ext) ?? 0) + 1);
+            }
+            projectExt = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
+            requestRender();
+          })
+          .catch(() => undefined);
+
+        ctx.ui.setFooter((tui, _theme, footerData) => {
+          requestRender = () => tui.requestRender();
+          const unsubscribe = footerData.onBranchChange(requestRender);
+
+          return {
+            dispose() {
+              unsubscribe();
+              requestRender = () => {};
+            },
+            invalidate() {},
+            render(width: number): string[] {
+              const theme = ctx.ui.theme;
+              const items: Record<string, string> = {};
+
+              const branch = footerData.getGitBranch();
+              if (branch) items.branch = theme.fg("accent", " " + branch);
+              items.diff = theme.fg("success", "+" + changes.added) + " " + theme.fg("error", "-" + changes.removed);
+
+              const icon = projectExt && icons[theme.appearance].get(projectExt);
+              const name = pi.getSessionName() ?? ctx.cwd.replace(homedir(), "~");
+              items.name = (icon ? "\x1b[38;2;" + icon.rgb + "m" + icon.glyph + "\x1b[39m " : "") + theme.fg("text", name);
+
+              const usage = ctx.getContextUsage();
+              if (usage?.percent != null && usage.tokens != null) {
+                items.ctx = theme.fg("muted", "ctx ") + theme.fg("text", Math.round(usage.percent) + "%");
+                items.tokens = theme.fg("text", formatTokens(usage.tokens));
+              }
+
+              const model = (ctx.model?.name ?? "no model") + " (" + pi.getThinkingLevel() + ")";
+              items.model = theme.inverse(theme.bold(theme.fg("accent", " " + model + " ")));
+
+              const join = (keys: string[], separator: string) =>
+                keys.flatMap((key) => items[key] ?? []).join(separator);
+              const layout = () => ({
+                left: join(["branch", "diff"], " "),
+                middle: items.name ?? "",
+                right: [join(["ctx", "tokens"], " "), items.model].filter(Boolean).join("  "),
+              });
+
+              let bar = layout();
+              const needed = () =>
+                [bar.left, bar.middle, bar.right].filter(Boolean).reduce((sum, s) => sum + visibleWidth(s) + 2, -2);
+              for (const key of ["tokens", "branch", "name", "ctx", "diff"]) {
+                if (needed() <= width) break;
+                delete items[key];
+                bar = layout();
+              }
+
+              const left = visibleWidth(bar.left);
+              const middle = visibleWidth(bar.middle);
+              const right = visibleWidth(bar.right);
+              const start = Math.max(left + 2, Math.min(Math.floor((width - middle) / 2), width - right - middle - 2));
+              const line =
+                bar.left +
+                " ".repeat(start - left) +
+                bar.middle +
+                " ".repeat(Math.max(0, width - start - middle - right)) +
+                bar.right;
+              return [truncateToWidth(line, width, "")];
+            },
+          };
+        });
+      });
+    }
+  '';
+
+  mix =
+    a: b: t:
+    "#"
+    + lib.concatMapStrings (x: lib.fixedWidthString 2 "0" (lib.toLower (lib.toHexString x))) (
+      lib.zipListsWith (x: y: builtins.floor (x * t + y * (1 - t) + 0.5)) (hexToRGB a) (hexToRGB b)
+    );
+
+  piTheme =
+    mode:
+    let
+      p = colorScheme.${mode}.palette;
+      c = name: "#${p.${name}}";
+    in
+    pkgs.writeText "pi-theme-${mode}.json" (
+      builtins.toJSON {
+        name = "base16";
+        appearance = mode;
+        colors = {
+          accent = c "base0D";
+          border = c "base03";
+          borderAccent = c "base0D";
+          borderMuted = c "base02";
+          success = c "base0B";
+          error = c "base08";
+          warning = c "base0E";
+          muted = c "base04";
+          dim = c "base04";
+          text = c "base05";
+          thinkingText = c "base04";
+          selectedBg = c "base02";
+          userMessageBg = c "base01";
+          userMessageText = c "base05";
+          customMessageBg = c "base01";
+          customMessageText = c "base05";
+          customMessageLabel = c "base0E";
+          toolPendingBg = c "base01";
+          toolSuccessBg = mix p.base0B p.base00 0.12;
+          toolErrorBg = mix p.base08 p.base00 0.12;
+          toolTitle = c "base05";
+          toolOutput = c "base04";
+          mdHeading = c "base0D";
+          mdLink = c "base0D";
+          mdLinkUrl = c "base04";
+          mdCode = c "base0E";
+          mdCodeBlock = c "base05";
+          mdCodeBlockBorder = c "base03";
+          mdQuote = c "base04";
+          mdQuoteBorder = c "base03";
+          mdHr = c "base03";
+          mdListBullet = c "base0D";
+          toolDiffAdded = c "base0B";
+          toolDiffRemoved = c "base08";
+          toolDiffContext = c "base04";
+          syntaxComment = c "base03";
+          syntaxKeyword = c "base0E";
+          syntaxFunction = c "base0D";
+          syntaxVariable = c "base08";
+          syntaxString = c "base0B";
+          syntaxNumber = c "base09";
+          syntaxType = c "base0A";
+          syntaxOperator = c "base05";
+          syntaxPunctuation = c "base05";
+          thinkingOff = c "base03";
+          thinkingMinimal = c "base03";
+          thinkingLow = c "base0C";
+          thinkingMedium = c "base0D";
+          thinkingHigh = c "base0D";
+          thinkingXhigh = c "base0E";
+          bashMode = c "base0E";
+        };
+      }
+    );
+
+  piSync = pkgs.writeShellApplication {
+    name = "pi-sync";
+    runtimeInputs = with pkgs; [
+      rsync
+      openssh
+      fzf
+      procps
+      coreutils
+      gnugrep
+      gnused
+      gawk
+    ];
+    text = ''
+      usage="Usage: pi-sync [--select] <ssh-host>
+
+      Sync Pi chats with a host in both directions, keeping the newest copy of each
+
+        --select  pick which chats to sync"
+
+      select=false
+      case ''${1:-} in
+        --select) select=true; shift ;;
+        --help) echo "$usage"; exit ;;
+        -*) set -- ;;
+      esac
+      host=''${1:?"$usage"}
+
+      # Brackets stop pgrep matching the remote shell running it
+      running='pi-monorepo/dist/[b]undle|bin/[.]pi-wrapped'
+      # shellcheck disable=SC2029
+      if pgrep -f "$running" >/dev/null || ssh "$host" "pgrep -f '$running'" >/dev/null; then
+        echo "Close all Pi sessions on both hosts before syncing" >&2
+        exit 1
+      fi
+
+      local=${configDir}/sessions
+      remote=$host:.config/pi/sessions
+
+      files=.
+      if $select; then
+        # Prints "<mtime> <file> <title>", falling back to the first message
+        # shellcheck disable=SC2016
+        list='cd ~/.config/pi/sessions && for f in ./*/*.jsonl; do
+          title=$(grep "^.\"type\":\"session_info\"" "$f" | tail -n1 | grep -o "\"name\":\"[^\"]*" | cut -c9-)
+          [ -n "$title" ] || title=$(grep -m1 "\"role\":\"user\"" "$f" | grep -o "\"text\":\"[^\"]*" | head -n1 | cut -c9-108)
+          echo "$(stat -c %Y "$f") $f $title"
+        done'
+        # shellcheck disable=SC2029
+        files=$({ bash -c "$list" && ssh "$host" "$list"; } |
+          sort -rn | awk '!seen[$2]++' |
+          sed -E 's|^[0-9]+ \./||' |
+          fzf --multi --no-sort --header "Tab to select multiple" |
+          cut -d ' ' -f 1)
+      fi
+
+      # If a chat was continued on both hosts, only the newest copy is kept
+      sync_files() {
+        rsync -a -r --update --ignore-missing-args --files-from=- "$1/" "$2/" <<<"$files"
+      }
+      sync_files "$remote" "$local"
+      sync_files "$local" "$remote"
+
+      echo "Synced with $host"
+    '';
+  };
+in
+{
+  programs.pi-coding-agent = {
+    enable = true;
+    inherit package configDir;
+
+    # Pi stores state in settings.json
+    mutableSettings = true;
+    settings = {
+      defaultProvider = "llama-cpp";
+      defaultModel = modelId;
+      defaultThinkingLevel = "high";
+      theme = "base16";
+      tuiMode = "fullscreen";
+      compaction = {
+        enabled = true;
+        reserveTokens = 65536;
+        keepRecentTokens = 40000;
+      };
+      httpIdleTimeoutMs = 30 * 60 * 1000;
+      # Only supports llama-server in router mode
+      extensions = [ "-builtin:llama.cpp" ];
+    };
+
+    models.providers.llama-cpp = {
+      name = "llama.cpp";
+      baseUrl = "https://llm.${fqDomain}/v1";
+      api = "openai-completions";
+      apiKey = "none"; # unused but Pi hides models without one
+      compat = {
+        thinkingFormat = "chat-template";
+        chatTemplateKwargs = {
+          enable_thinking."$var" = "thinking.enabled";
+          reasoning_effort."$var" = "thinking.effort";
+        };
+      };
+      models = [
+        {
+          id = modelId;
+          name = "Qwen4 35B";
+          input = [
+            "text"
+            "image"
+          ];
+          reasoning = true;
+          thinkingLevelMap = {
+            off = "off";
+            minimal = null;
+            low = "low";
+            medium = null;
+            high = "high";
+            xhigh = "xhigh";
+          };
+          contextWindow = 262144; # matches fit-ctx on ncase-m1
+          maxTokens = 65536;
+          samplingParamsByThinkingLevel.off = {
+            temperature = 0.7;
+            top_p = 0.8;
+            presence_penalty = 1.5;
+          };
+        }
+      ];
+    };
+
+    context = ''
+      # NixOS environment
+
+      This system runs NixOS.
+
+      - Get missing tools with Nix (e.g. `nix shell nixpkgs#<pkg>`). Don't
+        install anything globally.
+      - System configuration is a NixOS flake at `~/.config/nixos`. Never edit
+        `/etc` or files managed by Home Manager directly.
+
+      The sections below only apply when working on `.nix` files.
+
+      ${codingAgent.rules.nixComments}
+      ${codingAgent.rules.nixVerification}'';
+  };
+
+  home.file = {
+    "${configDir}/extensions/hooks.ts".source = hooksExtension;
+    "${configDir}/extensions/footer.ts".source = footerExtension;
+  }
+  // lib.mapAttrs' (
+    name: source: lib.nameValuePair "${configDir}/skills/${name}" { inherit source; }
+  ) inputs.nix-resources.claudeSkills;
+
+  # Pi hot-reloads the active theme file
+  ns.desktop.darkman.switchScripts.pi-coding-agent = theme: ''
+    ${lib.getExe' pkgs.coreutils "install"} -Dm644 ${piTheme theme} ${themeFile}
+  '';
+
+  # Darkman doesn't run switch scripts at startup
+  home.activation.piCodingAgentTheme = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    theme=dark
+    ${lib.optionalString darkman.enable ''
+      if [[ $(${lib.getExe config.services.darkman.package} get 2>/dev/null) == light ]]; then
+        theme=light
+      fi
+    ''}
+    if [[ $theme == light ]]; then
+      run install -Dm644 ${piTheme "light"} ${themeFile}
+    else
+      run install -Dm644 ${piTheme "dark"} ${themeFile}
+    fi
+  '';
+
+  home.packages = [ piSync ];
 
   ns.persistence.directories = [ ".config/pi" ];
 }

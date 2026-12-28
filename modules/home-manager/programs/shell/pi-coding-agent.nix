@@ -36,7 +36,7 @@ let
   hooksExtension = pkgs.writeText "pi-hooks.ts" ''
     import { dirname, resolve } from "node:path";
     import { existsSync } from "node:fs";
-    import { isToolCallEventType, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
+    import { isToolCallEventType, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 
     // Allows for options before the subcommand, e.g. git -C dir push
     const gitPush = /\bgit(\s+-\S+(\s+[^-\s]\S*)?)*\s+push\b/;
@@ -46,6 +46,41 @@ let
         if (isToolCallEventType("bash", event) && gitPush.test(event.input.command)) {
           return { block: true, reason: "git push is not allowed. Leave pushing to the user." };
         }
+      });
+
+      // Shown in the footer and the tab name
+      const generateTitle = async (prompt: string, ctx: ExtensionContext) => {
+        const response = await ctx.modelRegistry.complete(
+          ctx.model!,
+          {
+            systemPrompt:
+              "Write a title of 2 to 5 words for a chat that starts with the user's message. " +
+              "Don't answer the message. Reply with only the title in sentence case, without quotes or punctuation.",
+            messages: [{ role: "user", content: [{ type: "text", text: prompt.slice(0, 4000) }], timestamp: Date.now() }],
+          },
+          // The server only handles one request at a time so this might have to wait
+          { maxTokens: 30, signal: AbortSignal.timeout(300_000), cacheRetention: "none" },
+        );
+        return response.content.map((part) => (part.type === "text" ? part.text : "")).join("");
+      };
+
+      let named = false;
+      pi.on("session_start", () => {
+        named = false;
+      });
+      pi.on("before_agent_start", (event, ctx) => {
+        if (named || !ctx.hasUI || event.messageType !== "user" || pi.getSessionName()) return;
+        named = true;
+        const { prompt } = event;
+        // Not awaited so it doesn't delay the reply
+        void generateTitle(prompt, ctx)
+          .catch(() => "")
+          .then((title) => {
+            const name = (title.trim() || prompt.trim()).replace(/\s+/g, " ").slice(0, 50).trim();
+            if (name && !pi.getSessionName()) pi.setSessionName(name);
+          })
+          // The chat was closed before it finished
+          .catch(() => undefined);
       });
 
       pi.on("tool_result", async (event, ctx) => {

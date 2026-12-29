@@ -49,6 +49,7 @@ in
 
   xdg.configFile."ghostty/config".text = ''
     font-family=${desktop.style.font.family}
+    confirm-close-surface=false
     window-decoration=false
     window-padding-x=5
     window-padding-y=5

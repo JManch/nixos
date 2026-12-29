@@ -2,6 +2,7 @@
   lib,
   self,
   scopePkgs,
+  callPackage,
 }:
 let
   inherit (lib)
@@ -58,3 +59,6 @@ listToAttrs [
   )
 ]
 // piInstallers
+// {
+  tests = callPackage ./test.nix { inherit lib self; };
+}

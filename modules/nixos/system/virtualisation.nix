@@ -24,7 +24,6 @@ let
     memory
     primaryMonitor
     ;
-  inherit (config.${ns}.hmNs.desktop) hyprland;
   inherit (config.${ns}.core) home-manager;
   inherit (config.${ns}.system) desktop;
 
@@ -321,33 +320,13 @@ in
     };
 
     ns.hm = mkIf home-manager.enable {
-      ${ns}.desktop.hyprland =
-
-        let
-          inherit (hyprland) namedWorkspaceIDs;
-        in
-        {
-          namedWorkspaces."VM".monitor = primaryMonitor.name;
-
-          windowRules."vm-window" = {
-            match.class = "\\.qemu.*|\\.virt-manager-wrapped";
-            workspace = "${namedWorkspaceIDs.VM} silent";
-            float = true;
-            size = "monitor_w*0.8 monitor_h*0.8";
-            center = true;
-            keep_aspect_ratio = true;
-          };
-
-          binds = [
-            (lib.${ns}.mkHyprBind "mod" "O" "hl.dsp.focus({ workspace = ${namedWorkspaceIDs.VM} })")
-            (lib.${ns}.mkHyprBind "mod_shift" "O" "hl.dsp.window.move({ workspace = ${namedWorkspaceIDs.VM} })")
-          ];
-
-          extraConf = # lua
-            ''
-              hl.window_rule({ match = { class = "aquamarine" }, workspace = "${namedWorkspaceIDs.VM} silent" })
-            '';
-        };
+      ${ns}.desktop.hyprland.windowRules."vm-window" = {
+        match.class = "\\.qemu.*|\\.virt-manager-wrapped";
+        float = true;
+        size = "monitor_w*0.8 monitor_h*0.8";
+        center = true;
+        keep_aspect_ratio = true;
+      };
     };
 
     ns.adminPackages = optional desktop.enable runVMScript;

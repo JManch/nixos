@@ -540,6 +540,7 @@ in
               else
                 cfg'.adaptiveLighting.lights;
             min_brightness = cfg'.adaptiveLighting.minBrightness;
+            max_color_temp = 4500;
             sleep_brightness = 5;
             sunrise_time = "07:00:00";
             sunset_time = "22:30:00";

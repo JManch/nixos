@@ -267,6 +267,7 @@ in
         else
           ''hl.bind(mod .. " + N", hl.dsp.focus({ workspace = "previous_per_monitor" }))''
       }
+      hl.bind(mod .. " + Z", hl.dsp.focus({ urgent_or_last = true }))
       hl.bind(mod .. " + M", hl.dsp.focus({ workspace = "emptym" }))
       hl.bind(mod_shift .. " + M", move_to_next_empty)
       hl.bind(mod_shift_ctrl .. " + M", hl.dsp.window.move({ workspace = "emptym", follow = false }))

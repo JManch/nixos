@@ -25,6 +25,7 @@ let
         --set NPM_CONFIG_PREFIX ${configDir}/npm/ \
         --set PI_CODING_AGENT_DIR ${configDir} \
         --set-default PI_OFFLINE 1 \
+        --set-default LLAMA_BASE_URL https://llm.${fqDomain} \
         --prefix PATH : ${
           lib.makeBinPath [
             pkgs.nodejs_latest
@@ -417,7 +418,7 @@ in
     # Pi stores state in settings.json
     mutableSettings = true;
     settings = {
-      defaultProvider = "llama-cpp";
+      defaultProvider = "llama.cpp";
       inherit defaultModel;
       defaultThinkingLevel = "high";
       theme = "base16";
@@ -428,31 +429,29 @@ in
         keepRecentTokens = 40000;
       };
       httpIdleTimeoutMs = 30 * 60 * 1000;
-      # Only supports llama-server in router mode
-      extensions = [ "-builtin:llama.cpp" ];
+      # Set explicitly because removing it would not clear the old value that
+      # disabled builtin:llama.cpp from the mutable settings
+      extensions = [ ];
     };
 
-    models.providers.llama-cpp = {
-      name = "llama.cpp";
-      baseUrl = "https://llm.${fqDomain}/v1";
-      api = "openai-completions";
-      apiKey = "none"; # unused but Pi hides models without one
-      compat = {
-        thinkingFormat = "chat-template";
-        chatTemplateKwargs = {
-          enable_thinking."$var" = "thinking.enabled"; # only used by Qwen
-          reasoning_effort."$var" = "thinking.effort";
-        };
-      };
-      models = [
-        {
-          id = defaultModel;
-          name = "Muse Glimmer 1.5 30B";
-          input = [
-            "text"
-            "image"
-          ];
+    # Models and their context sizes come from the server. These override what
+    # Pi can't detect, or can't detect until a model has been loaded once.
+    models.providers."llama.cpp".modelOverrides =
+      let
+        common = {
           reasoning = true;
+          compat = {
+            thinkingFormat = "chat-template";
+            chatTemplateKwargs = {
+              enable_thinking."$var" = "thinking.enabled"; # only used by Qwen
+              reasoning_effort."$var" = "thinking.effort";
+            };
+          };
+        };
+      in
+      {
+        ${defaultModel} = common // {
+          name = "Muse Glimmer 1.5 30B";
           thinkingLevelMap = {
             off = null; # thinking cannot be disabled
             minimal = null;
@@ -461,17 +460,11 @@ in
             high = "high";
             xhigh = "xhigh";
           };
-          contextWindow = 131072; # matches fit-ctx on ncase-m1
           maxTokens = 32768;
-        }
-        {
-          id = "qwen4-35b-a3b";
+        };
+
+        "qwen4-35b-a3b" = common // {
           name = "Qwen4 35B";
-          input = [
-            "text"
-            "image"
-          ];
-          reasoning = true;
           thinkingLevelMap = {
             off = "off";
             minimal = null;
@@ -480,16 +473,14 @@ in
             high = "high";
             xhigh = "xhigh";
           };
-          contextWindow = 262144; # matches fit-ctx on ncase-m1
           maxTokens = 65536;
           samplingParamsByThinkingLevel.off = {
             temperature = 0.7;
             top_p = 0.8;
             presence_penalty = 1.5;
           };
-        }
-      ];
-    };
+        };
+      };
 
     context = ''
       # NixOS environment

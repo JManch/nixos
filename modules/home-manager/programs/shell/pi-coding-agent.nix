@@ -576,6 +576,19 @@ in
       - System configuration is a NixOS flake at `~/.config/nixos`. Never edit
         `/etc` or files managed by Home Manager directly.
 
+      # Finding documentation
+
+      You have internet access through `curl`, but no web search.
+
+      - Check local sources first: the code, `--help`, man pages and the Nix
+        store.
+      - Only fetch URLs you were given or found in a local source. Don't guess
+        them.
+      - If you still don't have the answer after a few attempts, stop and ask
+        the user for the documentation. Say exactly what you need to know and
+        which page would likely have it. The user is happy to search for you.
+      - Never present a guess as fact. Say what you couldn't confirm.
+
       The sections below only apply when working on `.nix` files.
 
       ${codingAgent.rules.nixComments}

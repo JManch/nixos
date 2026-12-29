@@ -429,7 +429,10 @@ in
             yarn = final.yarn.override { nodejs = final.nodejs_24; };
           };
 
-        # ggml-vulkan downloads shaderc sources during the build. Fixed on
+        # Mistral 5 (NemoChonk) and Muse Glimmer 1.5 vision need a newer build
+        # than v1.2.0.
+        #
+        # Also, ggml-vulkan downloads shaderc sources during the build. Fixed on
         # nixpkgs master.
         llama-cpp-vulkan =
           assert assertMsg (
@@ -444,11 +447,22 @@ in
                 ln -s ${final.spirv-tools.src} $out/third_party/spirv-tools
                 ln -s ${final.spirv-headers.src} $out/third_party/spirv-headers
               '';
+              buildNumber = "13797";
             in
             {
+              version = "1.2.0-b${buildNumber}";
+              # npmDepsHash is unchanged from v1.2.0
+              src = final.fetchFromGitHub {
+                owner = "ggml-org";
+                repo = "llama.cpp";
+                tag = "b${buildNumber}";
+                hash = "sha256-OogO3JlhQ8Q79b+bVYKnVa5VZjMzYl67rrzd5RMYIJI=";
+              };
               nativeBuildInputs = old.nativeBuildInputs ++ [ final.python3 ];
               cmakeFlags = old.cmakeFlags ++ [
                 (lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" shadercSources.outPath)
+                (lib.cmakeFeature "LLAMA_BUILD_NUMBER" buildNumber)
+                (lib.cmakeFeature "LLAMA_BUILD_COMMIT" "52df7c2")
               ];
             }
           );

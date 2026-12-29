@@ -241,6 +241,10 @@
     };
   };
 
+  # The iGPU can only use half of system memory by default. Raise the limit to
+  # 52GiB (in 4KiB pages) for large LLMs. This does not reserve any memory.
+  boot.kernelParams = [ "ttm.pages_limit=${toString (52 * 262144)}" ];
+
   # Disable internal mic boosting so we don't always have to set the level to 30%
   systemd.user.services.wireplumber.environment.ACP_PATHS_DIR =
     pkgs.runCommand "alsa-card-profile-paths" { }

@@ -338,15 +338,19 @@ in
       ''
         hl.window_rule({ match = { class = "firefox", title = "Extension: \\(Bitwarden Password Manager\\) - Bitwarden — Mozilla Firefox" }, no_screen_share = true })
 
+        -- New windows, such as the one of bitwarden, are maximized if the previous one was. The
+        -- title is only known after opening so this has to apply to all of them.
+        hl.window_rule({ match = { class = "firefox" }, suppress_event = "maximize" })
+
         -- float bitwarden extension window
         hl.on("window.title", function(w)
-          if w ~= nil and w.title == "Extension: (Bitwarden Password Manager) - — Mozilla Firefox" then
+          -- The name of the page is missing at first
+          if w ~= nil and (w.title == "Extension: (Bitwarden Password Manager) - — Mozilla Firefox"
+            or w.title == "Extension: (Bitwarden Password Manager) - Bitwarden — Mozilla Firefox") then
             hl.dispatch(hl.dsp.focus({ window = w }))
             hl.dispatch(hl.dsp.window.float({ action = "enable", window = w }))
             hl.dispatch(hl.dsp.window.resize(mon_px(0.2, 0.5, false, { relative = false, window = w })))
-            hl.timer(function()
-              hl.dispatch(hl.dsp.window.center({ window = w }))
-            end, { timeout = 1000, type = "oneshot" })
+            hl.dispatch(hl.dsp.window.center({ window = w }))
           end
         end)
       '';

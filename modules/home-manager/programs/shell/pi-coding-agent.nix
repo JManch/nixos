@@ -97,6 +97,41 @@ let
     }
   '';
 
+  # The context size that llama-cpp loads a model with depends on how much VRAM
+  # is free. Pi's llama.cpp provider reads the actual size but only refreshes at
+  # startup, which PI_OFFLINE disables, or when running /llama.
+  contextExtension = pkgs.writeText "pi-context.ts" ''
+    import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+
+    const provider = "llama.cpp";
+
+    export default function (pi: ExtensionAPI) {
+      const sync = async (ctx: ExtensionContext) => {
+        // Pi has no models until the first refresh and uses a placeholder
+        const missing = !ctx.model || ctx.model.provider === "unknown";
+        if (!missing && ctx.model!.provider !== provider) return;
+        const id = missing ? "${defaultModel}" : ctx.model!.id;
+        // Keeps the last known models if the server is unreachable
+        await ctx.modelRegistry
+          .refresh({ providers: [provider], allowNetwork: true, signal: AbortSignal.timeout(3000) })
+          .catch(() => undefined);
+        const model = ctx.modelRegistry.find(provider, id);
+        if (!model || model.contextWindow === ctx.model?.contextWindow) return;
+        const thinking = pi.getThinkingLevel();
+        await pi.setModel(model);
+        // Setting the model resets the level to the default
+        if (!missing) pi.setThinkingLevel(thinking);
+      };
+
+      pi.on("session_start", (_event, ctx) => sync(ctx));
+      // The first request loads the model. This is awaited so the size is
+      // correct before Pi checks if it needs to compact.
+      pi.on("message_end", async (event, ctx) => {
+        if (event.message.role === "assistant") await sync(ctx);
+      });
+    }
+  '';
+
   footerExtension = pkgs.writeText "pi-footer.ts" ''
     import { readFileSync } from "node:fs";
     import { homedir } from "node:os";
@@ -501,6 +536,7 @@ in
   home.file = {
     "${configDir}/extensions/hooks.ts".source = hooksExtension;
     "${configDir}/extensions/footer.ts".source = footerExtension;
+    "${configDir}/extensions/context.ts".source = contextExtension;
   }
   // lib.mapAttrs' (
     name: source: lib.nameValuePair "${configDir}/skills/${name}" { inherit source; }

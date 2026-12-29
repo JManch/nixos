@@ -141,38 +141,6 @@ Item {
                         Hyprland.dispatch(`hl.dsp.focus({ workspace = ${id > 0 ? id : `"name:${name}"`} })`);
                     }
                 }
-
-                HoverHandler {
-                    id: hover
-
-                    onHoveredChanged: {
-                        if (hovered)
-                            previewDelay.restart();
-                        else
-                            previewDelay.stop();
-                        preview.open = false;
-                    }
-                }
-
-                Timer {
-                    id: previewDelay
-
-                    interval: 300
-                    onTriggered: preview.open = cell.modelData.toplevels.values.length > 0
-                }
-
-                Drawer {
-                    id: preview
-
-                    open: false
-                    target: cell
-                    passive: true
-                    maxHeight: 80
-
-                    WorkspacePreview {
-                        workspace: cell.modelData
-                    }
-                }
             }
         }
     }

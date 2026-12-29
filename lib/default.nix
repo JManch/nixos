@@ -121,42 +121,6 @@ in
       };
     };
 
-    mkDroidHost = hostname: {
-      name = hostname;
-      value =
-        let
-          inherit (self.inputs) nixpkgs nix-on-droid;
-          system = "aarch64-linux";
-        in
-        nix-on-droid.lib.nixOnDroidConfiguration {
-          pkgs = import nixpkgs {
-            inherit system;
-            config = {
-              allowUnfree = true;
-              overlays = mkBefore [
-                (final: prev: {
-                  ${ns} = nsPackages final prev;
-                })
-                nix-on-droid.overlays.default
-              ];
-            };
-          };
-          modules = [
-            ../hosts/${hostname}
-            ../modules/nixos/hardware/nix-on-droid.nix
-          ];
-          extraSpecialArgs = {
-            inherit (self) inputs;
-            inherit
-              lib
-              self
-              hostname
-              pins
-              ;
-          };
-        };
-    };
-
     forEachSystem =
       f:
       genAttrs [ "x86_64-linux" "aarch64-linux" ] (

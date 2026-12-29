@@ -5,7 +5,7 @@
     { self, ... }:
     let
       inherit (lib) ns;
-      inherit (lib.${ns}) forEachSystem mkHost mkDroidHost;
+      inherit (lib.${ns}) forEachSystem mkHost;
       inputs = import ./.tack;
       # Inputs are pinned with tack so expose them where flake inputs would be
       self' = self // {
@@ -26,10 +26,6 @@
         (mkHost "homelab" "joshua" "x86_64-linux" [ ])
         (mkHost "msi" (lib.elemAt inputs.nix-resources.secrets.usernames 0) "x86_64-linux" [ ])
         # (mkHost "surface-pro" "joshua" "x86_64-linux" [ ])
-      ];
-
-      nixOnDroidConfigurations = lib.listToAttrs [
-        (mkDroidHost "pixel-9")
       ];
     };
 

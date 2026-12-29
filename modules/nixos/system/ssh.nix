@@ -17,7 +17,6 @@ let
     getExe'
     genAttrs
     mapAttrs
-    hasAttr
     optionalAttrs
     mkOption
     types
@@ -25,7 +24,6 @@ let
     optionalString
     elem
     attrNames
-    optionals
     attrValues
     singleton
     mkEnableOption
@@ -172,10 +170,10 @@ in
             "${host}.lan"
             "${host}-vpn.lan"
           ]
-          ++ optionals (hasAttr host self.nixosConfigurations) (lib.${ns}.hostIps host)
+          ++ lib.${ns}.hostIps host
           ++ optional (host == hostname) "localhost"
         );
-      }) (self.nixosConfigurations // self.nixOnDroidConfigurations))
+      }) self.nixosConfigurations)
       // {
         "router.lan".publicKey = keys.misc.router;
       }

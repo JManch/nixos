@@ -51,7 +51,6 @@
     "nix-flatpak": "github:gmodena/nix-flatpak",
     "nix-index-database": "github:nix-community/nix-index-database",
     "nix-minecraft": "github:Infinidoge/nix-minecraft",
-    "nix-on-droid": "github:nix-community/nix-on-droid",
     "nix-resources": "github:JManch/nix-resources",
     "nixos-hardware": "github:NixOS/nixos-hardware",
     "nixpkgs": "github:NixOS/nixpkgs/nixos-unstable",
@@ -733,15 +732,6 @@
     "rev": "26a7739286a8400cd13c03fa63f653687ca2fe76",
     "narHash": "sha256-FDkQURy7vi9eIhEmqKWMk6GYWkdTQb75q+ONZs3I7pc=",
     "lastModified": 1798348807,
-    "public": true
-  },
-  "nix-on-droid": {
-    "type": "github",
-    "owner": "nix-community",
-    "repo": "nix-on-droid",
-    "rev": "3264519d7df25f82e716e83607acf5e61f89b1ea",
-    "narHash": "sha256-V6bt1fv+nKIfg/lHPHC9rbV2yk2I3vOyOEibU3JgUCo=",
-    "lastModified": 1793008205,
     "public": true
   },
   "nix-resources": {

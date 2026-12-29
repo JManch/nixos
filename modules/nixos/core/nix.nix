@@ -67,68 +67,6 @@ let
     }
   ) rebuildCmds;
 
-  droidRebuildScripts =
-    map
-      (
-        cmd:
-        pkgs.writeShellApplication {
-          name = "droid-rebuild-${cmd}";
-          runtimeInputs = [
-            pkgs.nix
-            pkgs.openssh
-            (flakePkgs args "nix-on-droid").nix-on-droid
-          ];
-          text = ''
-            if [ "$#" = 0 ]; then
-              echo "Usage: droid-rebuild-${cmd} <hostname>"
-              exit 1
-            fi
-            hostname=$1
-
-            droid_hosts=(${concatStringsSep " " (attrNames self.nixOnDroidConfigurations)})
-            for host in "''${droid_hosts[@]}"; do
-              if [[ $host = "$hostname" ]]; then
-                match=1
-                break
-              fi
-            done
-
-            if [[ $match = 0 ]]; then
-              echo "Error: Droid host '$hostname' does not exist" >&2
-              exit 1
-            fi
-
-            flake="${configDir}"
-            if [ ! -d $flake ]; then
-              echo "Flake does not exist locally so using remote from github"
-              flake="github:JManch/nixos"
-            fi
-
-            remote_builds="/home/${adminUsername}/.remote-builds"
-            mkdir -p "$remote_builds"
-            trap "popd >/dev/null 2>&1 || true" EXIT
-            tmp=$(mktemp -d)
-            pushd "$tmp" >/dev/null 2>&1
-            nix-on-droid build --flake "$flake#$hostname"
-            mv "$tmp/result" "$remote_builds/result-$hostname"
-            store_path="$(readlink "$remote_builds/result-$hostname")"
-            ${
-              if (cmd == "switch") then
-                ''
-                  NIX_SSHOPTS="-o Port=8022" nix copy --to "ssh://nix-on-droid@$hostname.lan" "$store_path"
-                  ssh -p 8022 "nix-on-droid@$hostname.lan" "$store_path/activate"
-                ''
-              else
-                "echo \"$store_path\""
-            }
-          '';
-        }
-      )
-      [
-        "build"
-        "switch"
-      ];
-
   remoteRebuildScripts = map (
     cmd:
     let
@@ -258,8 +196,7 @@ in
     '')
   ]
   ++ rebuildScripts
-  ++ remoteRebuildScripts
-  ++ droidRebuildScripts;
+  ++ remoteRebuildScripts;
 
   environment.systemPackages = [
     pkgs.dix # root needs this for nh remote activation to work
@@ -576,7 +513,6 @@ in
 
       substituters = [
         "https://nix-community.cachix.org"
-        # "https://nix-on-droid.cachix.org"
       ]
       ++ (concatMap (
         host:
@@ -600,7 +536,6 @@ in
 
       trusted-public-keys = [
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-        "nix-on-droid.cachix.org-1:56snoMJTXmDRC1Ei24CmKoUqvHJ9XCp+nidK7qkMQrU="
       ]
       ++ attrValues keys.nix-store;
 

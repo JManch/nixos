@@ -11,7 +11,7 @@
 # all_follow maps input names at every depth to the top-level pin they follow
 # opt out per-input with exclude_follow, scope with flake: or tack:
 [all_follow]
-nixpkgs = ["nixpkgs-lib", "nixpkgs-docs", "nixpkgs-for-bootstrap"]
+nixpkgs = ["nixpkgs-lib"]
 home-manager = "home-manager"
 rust-overlay = "rust-overlay"
 hyprland = "hyprland"
@@ -89,9 +89,6 @@ url = "github:Maroka-chan/VPN-Confinement"
 
 [inputs.core.home-manager]
 url = "github:nix-community/home-manager"
-
-[inputs.core.nix-on-droid]
-url = "github:nix-community/nix-on-droid"
 
 [inputs.core.agenix]
 url = "github:ryantm/agenix"

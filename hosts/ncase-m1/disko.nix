@@ -1,5 +1,4 @@
 {
-  lib,
   config,
   inputs,
   installFlags,
@@ -8,7 +7,6 @@
   ...
 }:
 let
-  inherit (lib) optionalAttrs;
   inherit (installFlags) vmInstall;
   poolName = "${hostname}-zpool";
   pseudoRoot = "${hostname}-nixos";
@@ -121,7 +119,7 @@ in
 
             "${pseudoRoot}/persist" = {
               type = "zfs_fs";
-              options = optionalAttrs (!vmInstall) {
+              options = {
                 encryption = "aes-256-gcm";
                 keyformat = "passphrase";
                 keylocation = "prompt";
@@ -164,8 +162,6 @@ in
               mountpoint = "/persist";
               options = {
                 mountpoint = "legacy";
-              }
-              // optionalAttrs (!vmInstall) {
                 encryption = "aes-256-gcm";
                 keyformat = "passphrase";
                 keylocation = "prompt";

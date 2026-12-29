@@ -161,16 +161,15 @@
         models = {
           "muse-glimmer-1.5-30b" = {
             model = "/persist/models/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf";
-            # Vision needs a llama-cpp release newer than 1.2.0
-            # https://github.com/ggml-org/llama.cpp/pull/35153
-            # mmproj = "/persist/models/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf";
-            # Without a minimum, fit shrinks context to as low as 4096. This is a
-            # dense model so if layers get offloaded to RAM because the minimum
-            # doesn't fit, lower this as generation will be very slow.
+            mmproj = "/persist/models/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf";
+            # This is a dense model so generation is very slow if any layers are
+            # offloaded to RAM. Force them all into VRAM so that fit can only
+            # shrink the context, down to the fit-ctx minimum. If that doesn't
+            # fit, loading fails and fit-ctx needs to be lowered.
+            n-gpu-layers = "all";
             fit-ctx = 131072;
             spec-draft-model = "/persist/models/dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
             spec-type = "draft-dflash";
-            # Larger values are slower on Vulkan
             spec-draft-n-max = 7;
             reasoning-preserve = true;
             reasoning-format = "deepseek";

@@ -120,27 +120,47 @@
         enable = true;
         autoStart = false;
         localOnly = true;
-        models."qwen4-35b-a3b" = {
-          model = "/persist/models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
-          mmproj = "/persist/models/mmproj-F16.gguf";
-          # The iGPU shares system memory so there's no VRAM to save by keeping
-          # mmproj on the CPU
-          no-mmproj-offload = false;
-          # The iGPU can use up to half of system memory (~31GB) by default.
-          # Fix the context size otherwise fit grows it to fill all of that.
-          ctx-size = 131072;
-          cache-ram = 8192;
-          sleep-idle-seconds = 60 * 15;
-          # Generation is limited by memory bandwidth so MTP helps a lot
-          spec-type = "draft-mtp";
-          spec-draft-n-max = 2;
-          reasoning-preserve = true;
-          reasoning-format = "deepseek";
-          # https://unsloth.ai/docs/models/qwen4
-          temp = "1.0";
-          top-p = "0.95";
-          top-k = 20;
-          min-p = "0.0";
+        models = {
+          "mistral-5-nano" = {
+            # Uses ~49GiB of our 62GiB so close other programs first. No mmproj
+            # or MTP as they need over 3GiB each.
+            model = "/persist/models/NemoChonk-Nano-95B-A7B-Preview-UD-Q3_K_XL.gguf";
+            ctx-size = 131072;
+            cache-ram = 1024;
+            ctx-checkpoints = 4;
+            sleep-idle-seconds = 60 * 15;
+            reasoning-preserve = true;
+            reasoning-format = "deepseek";
+            # https://unsloth.ai/docs/models/mistral-5-nemochonk
+            reasoning-effort = "high";
+            temp = "1.0";
+            top-p = "1.0";
+            top-k = 0;
+            min-p = "0.005";
+          };
+
+          "qwen4-35b-a3b" = {
+            model = "/persist/models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
+            mmproj = "/persist/models/mmproj-F16.gguf";
+            # The iGPU shares system memory so there's no VRAM to save by keeping
+            # mmproj on the CPU
+            no-mmproj-offload = false;
+            # Fix the context size otherwise fit grows it to fill all the memory
+            # available to the iGPU
+            ctx-size = 131072;
+            cache-ram = 8192;
+            sleep-idle-seconds = 60 * 15;
+            # Generation is limited by memory bandwidth so MTP helps a lot
+            spec-type = "draft-mtp";
+            spec-draft-n-max = 2;
+            reasoning-preserve = true;
+            reasoning-format = "deepseek";
+            # https://unsloth.ai/docs/models/qwen4
+            temp = "1.0";
+            top-p = "0.95";
+            top-k = 20;
+            min-p = "0.0";
+          };
         };
       };
 

@@ -20,6 +20,12 @@
       legacyPackages = forEachSystem lib.${ns}.flakePackages;
       formatter = forEachSystem (pkgs: pkgs.nixfmt-tree);
 
+      # Each installer test uses around 9GB of memory, limit how many run at once
+      # with --max-jobs
+      checks.x86_64-linux = lib.mapAttrs' (host: lib.nameValuePair "installer-${host}") (
+        lib.filterAttrs (_: lib.isDerivation) self.legacyPackages.x86_64-linux.installers.tests
+      );
+
       nixosConfigurations = lib.listToAttrs [
         (mkHost "ncase-m1" "joshua" "x86_64-linux" [ ])
         (mkHost "framework" "joshua" "x86_64-linux" [ ])

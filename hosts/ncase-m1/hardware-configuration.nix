@@ -151,11 +151,15 @@
                 target_temperature: 80
                 zero_rpm: true
                 zero_rpm_threshold: 60
-              # Run at 257 for slightly better performance but louder fans
-              power_cap: 231.0
+              # Tuned for running LLMs
+              power_cap: 330.0
               performance_level: manual
-              max_core_clock: 2394
-              voltage_offset: -30
+              # Old gaming config. Undervolting risks silent errors in model
+              # output. Run at 257 for slightly better performance but louder
+              # fans.
+              # power_cap: 231.0
+              # max_core_clock: 2394
+              # voltage_offset: -30
               power_profile_mode_index: 0
           current_profile: null
           auto_switch_profiles: false
@@ -202,13 +206,11 @@
           start."lact" = ''
             id=$(${getId})
             ${setPowerProfile 4}
-            ${setPowerCap 257}
           '';
 
           stop."lact" = ''
             id=$(${getId})
             ${setPowerProfile 0}
-            ${setPowerCap 231}
           '';
         };
 
@@ -219,15 +221,16 @@
         "high_perf" = {
           includeDefaultProfile = true;
 
-          start."lact" = ''
-            id=$(${getId})
-            ${setPowerCap 257}
-          '';
+          # Not needed whilst the power cap is always 330
+          # start."lact" = ''
+          #   id=$(${getId})
+          #   ${setPowerCap 257}
+          # '';
 
-          stop."lact" = ''
-            id=$(${getId})
-            ${setPowerCap 231}
-          '';
+          # stop."lact" = ''
+          #   id=$(${getId})
+          #   ${setPowerCap 231}
+          # '';
         };
       };
   };

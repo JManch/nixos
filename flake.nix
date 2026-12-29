@@ -25,7 +25,6 @@
         (mkHost "framework" "joshua" "x86_64-linux" [ ])
         (mkHost "homelab" "joshua" "x86_64-linux" [ ])
         (mkHost "msi" (lib.elemAt inputs.nix-resources.secrets.usernames 0) "x86_64-linux" [ ])
-        # (mkHost "pi-3" "joshua" "aarch64-linux" [ ])
         # (mkHost "surface-pro" "joshua" "x86_64-linux" [ ])
       ];
 

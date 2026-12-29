@@ -45,7 +45,6 @@ let
     assertMsg
     stringToCharacters
     ;
-  inherit (config.${ns}.hardware) raspberry-pi;
   inherit (config.${ns}.core) device;
 in
 [
@@ -64,7 +63,6 @@ in
         type = types.enum [
           "zfs"
           "ext4"
-          "sd-image"
         ];
         default = null;
         description = "The type of filesystem on this host";
@@ -181,7 +179,7 @@ in
       zswap.enable = cfg.swap.compression == "zswap";
       tmp.useTmpfs = cfg.tmpfsTmp;
 
-      loader = mkIf (!raspberry-pi.enable) {
+      loader = {
         efi.canTouchEfiVariables = true;
         timeout = mkIf cfg.extendedLoaderTimeout 30;
         systemd-boot = {

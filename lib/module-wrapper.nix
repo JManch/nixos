@@ -206,7 +206,7 @@ let
     # Does not use paths relative to the root import dir like importCategories
     # exclude does.
     #
-    # e.g. exclude = [ "raspberry-pi.nix" "special" ];
+    # e.g. exclude = [ "nix-on-droid.nix" "special" ];
     exclude = [ ];
   };
 

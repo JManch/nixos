@@ -33,7 +33,6 @@ let
     ;
   inherit (config.${ns}.core) home-manager device;
   inherit (config.${ns}.system) desktop;
-  inherit (config.${ns}.hardware) raspberry-pi;
   wpctl = getExe' pkgs.wireplumber "wpctl";
   pactl = getExe' pkgs.pulseaudio "pactl";
   osd = lib.${ns}.osdCommand pkgs config.${ns}.hmNs.desktop.services.quickshell;
@@ -365,11 +364,4 @@ in
     ]
     ++ optional desktop.enable ".config/qpwgraph";
   }
-
-  (mkIf raspberry-pi.enable {
-    # Don't know why but rtkit doesn't seem to work on raspberry pis so need
-    # to add user to audio group for permissions
-    security.rtkit.enable = mkForce false;
-    users.users.${username}.extraGroups = [ "audio" ];
-  })
 ]

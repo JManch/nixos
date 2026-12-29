@@ -20,7 +20,6 @@ let
     singleton
     optionalAttrs
     nixosSystem
-    optionals
     hasPrefix
     hasSuffix
     mkBefore
@@ -118,11 +117,6 @@ in
           ../modules/nixos
         ]
         ++ optional (pathExists ../hosts/${hostname}) ../hosts/${hostname}
-        # Raspberry-pi-nix does not have an enable option so we have to
-        # conditionally import like this
-        ++ optionals (hasPrefix "pi" hostname) [
-          ../modules/nixos/hardware/raspberry-pi.nix
-        ]
         ++ extraModules;
       };
     };

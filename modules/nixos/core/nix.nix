@@ -31,7 +31,6 @@ let
     mkOption
     ;
   inherit (lib.${ns})
-    addPatches
     flakePkgs
     hostIps
     hostVPNIp
@@ -308,12 +307,6 @@ in
           inherit (pins._meta.xdg-terminal-exec) version;
           src = pins.xdg-terminal-exec;
         };
-
-        rnnoise-plugin = addPatches prev.rnnoise-plugin (
-          optional (
-            !final.stdenv.buildPlatform.canExecute final.stdenv.hostPlatform
-          ) "rnnoise-plugin-cross.patch"
-        );
 
         discord = prev.discord.override {
           # Causes a coredump every launch due to speechd not being available
@@ -698,8 +691,7 @@ in
 
   programs.command-not-found.enable = false;
   programs.nix-index = {
-    # Nix-index doesn't work with cross compilation
-    enable = with pkgs.stdenv; hostPlatform == buildPlatform;
+    enable = true;
     package = (flakePkgs args "nix-index-database").nix-index-with-db;
   };
 

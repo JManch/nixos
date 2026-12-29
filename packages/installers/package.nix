@@ -9,10 +9,6 @@ let
     ns
     nixosSystem
     listToAttrs
-    mapAttrs'
-    nameValuePair
-    hasPrefix
-    filterAttrs
     mkBefore
     mkForce
     ;
@@ -44,10 +40,6 @@ let
       }).config.system.build.isoImage;
   };
 
-  piInstallers = mapAttrs' (
-    name: value: nameValuePair "installer-${name}" value.config.system.build.sdImage
-  ) (filterAttrs (n: _: hasPrefix "pi" n) self.nixosConfigurations);
-
 in
 listToAttrs [
   (mkInstaller "installer-x86_64" "x86_64-linux" "cd-dvd/installation-cd-minimal.nix" { })
@@ -58,7 +50,6 @@ listToAttrs [
     }
   )
 ]
-// piInstallers
 // {
   tests = callPackage ./test.nix { inherit lib self; };
 }

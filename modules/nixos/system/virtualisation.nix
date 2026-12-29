@@ -163,7 +163,8 @@ in
     # the host in a virtual machine. This is NOT the same as a vmVariant.
     # Matches options in modules/profiles/qemu_guest.nix.
     boot = mkIf installFlags.vmInstall {
-      initrd.availableKernelModules = mkVMOverride [
+      # Not an override as that drops modules needed to mount the host's root
+      initrd.availableKernelModules = [
         "ahci"
         "xhci_pci"
         "virtio_pci"
@@ -181,7 +182,8 @@ in
         "virtio_console"
         "virtio_rng"
       ];
-      kernelParams = mkVMOverride [ ];
+      # systemd tries to discover the root partition without this
+      kernelParams = mkVMOverride [ "root=fstab" ];
     };
 
     # We configure the vmVariant regardless of whether or not the host has

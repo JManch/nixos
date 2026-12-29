@@ -116,6 +116,34 @@
       };
       mosquitto.explorer.enable = true;
 
+      llama-cpp.worker = {
+        enable = true;
+        autoStart = false;
+        localOnly = true;
+        models."qwen4-35b-a3b" = {
+          model = "/persist/models/Qwen4-35B-A3B-UD-Q4_K_XL-00001-of-00002.gguf";
+          mmproj = "/persist/models/mmproj-F16.gguf";
+          # The iGPU shares system memory so there's no VRAM to save by keeping
+          # mmproj on the CPU
+          no-mmproj-offload = false;
+          # The iGPU can use up to half of system memory (~31GB) by default.
+          # Fix the context size otherwise fit grows it to fill all of that.
+          ctx-size = 131072;
+          cache-ram = 8192;
+          sleep-idle-seconds = 60 * 15;
+          # Generation is limited by memory bandwidth so MTP helps a lot
+          spec-type = "draft-mtp";
+          spec-draft-n-max = 2;
+          reasoning-preserve = true;
+          reasoning-format = "deepseek";
+          # https://unsloth.ai/docs/models/qwen4
+          temp = "1.0";
+          top-p = "0.95";
+          top-k = 20;
+          min-p = "0.0";
+        };
+      };
+
       wireguard = {
         home = {
           enable = true;

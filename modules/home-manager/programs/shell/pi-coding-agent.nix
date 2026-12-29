@@ -12,7 +12,8 @@ let
   colorScheme = config.${lib.ns}.core.color-scheme;
   darkman = config.${lib.ns}.desktop.services.darkman;
   themeFile = "${configDir}/themes/base16.json";
-  modelId = "qwen4-35b-a3b";
+  # IDs must match the llama-cpp worker model names on ncase-m1
+  defaultModel = "muse-glimmer-1.5-30b";
 
   package = pkgs.symlinkJoin {
     name = "pi-coding-agent";
@@ -385,13 +386,13 @@ in
     mutableSettings = true;
     settings = {
       defaultProvider = "llama-cpp";
-      defaultModel = modelId;
+      inherit defaultModel;
       defaultThinkingLevel = "high";
       theme = "base16";
       tuiMode = "fullscreen";
       compaction = {
         enabled = true;
-        reserveTokens = 65536;
+        reserveTokens = 32768;
         keepRecentTokens = 40000;
       };
       httpIdleTimeoutMs = 30 * 60 * 1000;
@@ -407,13 +408,29 @@ in
       compat = {
         thinkingFormat = "chat-template";
         chatTemplateKwargs = {
-          enable_thinking."$var" = "thinking.enabled";
+          enable_thinking."$var" = "thinking.enabled"; # only used by Qwen
           reasoning_effort."$var" = "thinking.effort";
         };
       };
       models = [
         {
-          id = modelId;
+          id = defaultModel;
+          name = "Muse Glimmer 1.5 30B";
+          input = [ "text" ];
+          reasoning = true;
+          thinkingLevelMap = {
+            off = null; # thinking cannot be disabled
+            minimal = null;
+            low = "low";
+            medium = "medium";
+            high = "high";
+            xhigh = "xhigh";
+          };
+          contextWindow = 131072; # matches fit-ctx on ncase-m1
+          maxTokens = 32768;
+        }
+        {
+          id = "qwen4-35b-a3b";
           name = "Qwen4 35B";
           input = [
             "text"

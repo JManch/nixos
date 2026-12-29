@@ -4,7 +4,6 @@
   pkgs,
   config,
   inputs,
-  hostname,
 }:
 let
   inherit (lib)
@@ -27,6 +26,7 @@ in
       worker = {
         enable = mkEnableOption "llama-cpp worker";
         autoStart = mkEnableOption "auto start";
+        localOnly = mkEnableOption "only allowing access from this host";
 
         port = mkOption {
           type = types.port;
@@ -34,10 +34,15 @@ in
           description = "Port for the llama-server to listen on";
         };
 
-        model = mkOption {
-          type = types.str;
-          default = null;
-          description = "Absolute path to model";
+        models = mkOption {
+          type = types.attrsOf (types.attrsOf types.anything);
+          default = { };
+          description = ''
+            Attribute set of models where the name is the model ID clients use
+            to request it. Values are llama-server options for that model and
+            take precedence over the shared defaults. Models are loaded on
+            demand, one at a time.
+          '';
         };
 
         sslKeyFile = mkOption {
@@ -48,11 +53,6 @@ in
         sslCertFile = mkOption {
           type = types.nullOr types.str;
           default = null;
-        };
-
-        extraSettings = mkOption {
-          type = types.attrsOf types.anything;
-          default = { };
         };
       };
 
@@ -95,31 +95,34 @@ in
   }
 
   (mkIf cfg.worker.enable {
-    asserts = [
-      (hostname == "ncase-m1")
-      "llama-cpp is only configured to work on host 'ncase-m1'"
-    ];
-
     services."llama-cpp" = {
       enable = true;
       package = pkgs.llama-cpp-vulkan;
-      openFirewall = true;
+      openFirewall = !cfg.worker.localOnly;
       settings = {
-        host = "0.0.0.0";
+        host = if cfg.worker.localOnly then "127.0.0.1" else "0.0.0.0";
         port = cfg.worker.port;
-        model = cfg.worker.model;
-        fit = "on";
-        no-mmproj-offload = true; # mmproj on CPU for additional VRAM
-        fit-target = 1024; # default is 1024
-        parallel = 1; # queue requests instead of reducing context
-        # fit-ctx = 262144;
-        cache-type-k = "q8_0";
-        cache-type-v = "q8_0";
-        cache-ram = device.memory / 2;
-        cors-origins = "https://llm.${fqDomain}";
-        sleep-idle-seconds = 60 * 120;
+        cors-origins = if cfg.worker.localOnly then "localhost" else "https://llm.${fqDomain}";
+        models-max = 1; # unload the current model when switching
+        # Command-line arguments override the preset so model options must only
+        # be set here
+        models-preset = (pkgs.formats.ini { }).generate "llama-cpp-models.ini" (
+          {
+            # Defaults shared by all models
+            "*" = {
+              fit = "on";
+              no-mmproj-offload = true; # mmproj on CPU for additional VRAM
+              fit-target = 1024; # default is 1024
+              parallel = 1; # queue requests instead of reducing context
+              cache-type-k = "q8_0";
+              cache-type-v = "q8_0";
+              cache-ram = device.memory / 2;
+              sleep-idle-seconds = 60 * 120;
+            };
+          }
+          // cfg.worker.models
+        );
       }
-      // cfg.worker.extraSettings
       // optionalAttrs (cfg.worker.sslKeyFile != null) {
         ssl-key-file = "/run/credentials/llama-cpp.service/cert.key";
       }

@@ -156,23 +156,47 @@
       llama-cpp.worker = {
         enable = true;
         autoStart = false;
-        model = "/persist/models/Qwen4-35B-A3B-GSQ-RCO-Q3_K-00001-of-00002.gguf";
         sslKeyFile = config.age.secrets."ncase-m1Cert".path;
         sslCertFile = "${inputs.nix-resources}/secrets/ncase-m1/cert.crt";
-        extraSettings = {
-          alias = "qwen4-35b-a3b:gsq-rco-q3_k";
-          mmproj = "/persist/models/mmproj-Qwen4-35B-A3B-F16.gguf";
-          # Without a minimum, fit shrinks context to as low as 4096 before it
-          # offloads any experts to RAM. 256K context uses ~3GB of VRAM.
-          fit-ctx = 262144;
-          reasoning-preserve = true;
-          reasoning-format = "deepseek";
-          # These are just defaults. Can be changed per-client in the webui
-          # https://unsloth.ai/docs/models/qwen4
-          temp = "1.0";
-          top-p = "0.95";
-          top-k = 20;
-          min-p = "0.0";
+        models = {
+          "muse-glimmer-1.5-30b" = {
+            model = "/persist/models/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf";
+            # Vision needs a llama-cpp release newer than 1.2.0
+            # https://github.com/ggml-org/llama.cpp/pull/35153
+            # mmproj = "/persist/models/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf";
+            # Without a minimum, fit shrinks context to as low as 4096. This is a
+            # dense model so if layers get offloaded to RAM because the minimum
+            # doesn't fit, lower this as generation will be very slow.
+            fit-ctx = 131072;
+            spec-draft-model = "/persist/models/dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
+            spec-type = "draft-dflash";
+            # Larger values are slower on Vulkan
+            spec-draft-n-max = 7;
+            reasoning-preserve = true;
+            reasoning-format = "deepseek";
+            # These are just defaults. Can be changed per-client in the webui
+            # https://unsloth.ai/docs/models/muse-glimmer
+            temp = "1.0";
+            top-p = "0.95";
+            top-k = 64;
+            min-p = "0.0";
+          };
+
+          "qwen4-35b-a3b" = {
+            model = "/persist/models/Qwen4-35B-A3B-GSQ-RCO-Q3_K-00001-of-00002.gguf";
+            mmproj = "/persist/models/mmproj-Qwen4-35B-A3B-F16.gguf";
+            # Without a minimum, fit shrinks context to as low as 4096 before it
+            # offloads any experts to RAM. 256K context uses ~3GB of VRAM.
+            fit-ctx = 262144;
+            reasoning-preserve = true;
+            reasoning-format = "deepseek";
+            # These are just defaults. Can be changed per-client in the webui
+            # https://unsloth.ai/docs/models/qwen4
+            temp = "1.0";
+            top-p = "0.95";
+            top-k = 20;
+            min-p = "0.0";
+          };
         };
       };
 

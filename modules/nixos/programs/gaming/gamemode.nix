@@ -257,6 +257,9 @@ in
     Wants=gamemode@%N.service
 
     [Scope]
+    # Systemd 263 defaults to per-app slices, where CPUWeight would not compete
+    # with other apps
+    Slice=app.slice
     CPUWeight=200
   '');
 

@@ -78,6 +78,12 @@ let
 
       // Shown in the footer and the tab name
       const generateTitle = async (prompt: string, ctx: ExtensionContext) => {
+        // Models that cannot disable thinking (e.g. Glimmer) need the lowest
+        // effort and room for the reasoning to finish before the title itself
+        const budget =
+          ctx.model!.reasoning && ctx.model!.thinkingLevelMap?.off === null
+            ? { maxTokens: 512, reasoningEffort: "low" as const }
+            : { maxTokens: 30 };
         const response = await ctx.modelRegistry.complete(
           ctx.model!,
           {
@@ -87,7 +93,7 @@ let
             messages: [{ role: "user", content: [{ type: "text", text: prompt.slice(0, 4000) }], timestamp: Date.now() }],
           },
           // The server only handles one request at a time so this might have to wait
-          { maxTokens: 30, signal: AbortSignal.timeout(300_000), cacheRetention: "none" },
+          { ...budget, signal: AbortSignal.timeout(300_000), cacheRetention: "none" },
         );
         return response.content.map((part) => (part.type === "text" ? part.text : "")).join("");
       };

@@ -9,7 +9,6 @@ let
   inherit (lib)
     ns
     mkIf
-    hiPrio
     optional
     getExe'
     getExe
@@ -29,13 +28,6 @@ in
 
   home.packages = [
     (lib.${ns}.wrapAlacrittyOpaque args nvimPackage)
-    (hiPrio (
-      pkgs.runCommand "neovim-desktop-rename" { } ''
-        mkdir -p $out/share/applications
-        substitute ${pkgs.neovim}/share/applications/org.neovim.nvim.desktop $out/share/applications/org.neovim.nvim.desktop \
-          --replace-fail "Name=Neovim wrapper" "Name=Neovim"
-      ''
-    ))
   ]
   ++ optional cfg.neovide.enable pkgs.neovide;
 
@@ -46,7 +38,15 @@ in
 
   xdg.mimeApps = mkIf config.${ns}.desktop.enable {
     defaultApplications = {
-      "text/plain" = [ "org.neovim.nvim.desktop" ];
+      # Renamed in Neovim 0.13, which nvf does not use yet. Missing entries are skipped.
+      "text/plain" = [
+        "org.neovim.nvim.desktop"
+        (
+          assert lib.assertMsg (lib.versionOlder nvimPackage.mnwConfig.neovim.version "0.13")
+            "Remove nvim.desktop from the text/plain default now that nvf uses Neovim 0.13";
+          "nvim.desktop"
+        )
+      ];
     };
   };
 

@@ -2,6 +2,7 @@
   lib,
   pkgs,
   config,
+  osConfig,
   inputs,
 }:
 let
@@ -33,6 +34,31 @@ let
           ]
         }
     '';
+  };
+
+  inherit (osConfig.${lib.ns}.core.device) hassIntegration;
+
+  # Only loaded by pi-hass. Tools are deferred because declaring all of them
+  # uses about 65k tokens.
+  hassExtension = pkgs.writeText "pi-hass.ts" ''
+    import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+    export default function (pi: ExtensionAPI) {
+      pi.registerMcpServer("homeassistant", {
+        url: process.env.PI_HASS_MCP_URL!,
+        exposure: "deferred",
+        description: "Control and inspect Home Assistant devices, lights, automations and entities",
+      });
+    }
+  '';
+
+  piHass = codingAgent.hass {
+    name = "pi-hass";
+    agent = "pi";
+    exe = lib.getExe package;
+    inherit (hassIntegration) endpoint;
+    inherit (config.xdg) stateHome;
+    extraWrapperArgs = [ "--set HASS_PI_EXTENSION ${hassExtension}" ];
   };
 
   hooksExtension = pkgs.writeText "pi-hooks.ts" ''
@@ -585,7 +611,7 @@ in
     fi
   '';
 
-  home.packages = [ piSync ];
+  home.packages = [ piSync ] ++ lib.optional hassIntegration.enable piHass;
 
   ns.persistence.directories = [ ".config/pi" ];
 }

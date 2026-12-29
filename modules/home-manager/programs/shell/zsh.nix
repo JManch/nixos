@@ -165,7 +165,7 @@ in
               if [[ -n $ZELLIJ ]]; then
                 local -a cmd=(''${(z)1})
                 local process_name=''${cmd[1]:t}
-                [[ $process_name == claude-hass ]] && process_name=claude
+                [[ $process_name == (claude|pi)-hass ]] && process_name=''${process_name%-hass}
                 if [[ -n $process_name ]]; then
                   if (( ''${zellij_ignore_cmds[(Ie)$process_name]} )); then
                     return

@@ -178,26 +178,13 @@ let
 
   inherit (osConfig.${lib.ns}.core.device) hassIntegration;
 
-  haMcp = pkgs.ha-mcp.overridePythonAttrs {
-    # Tests of the Home Assistant component fail
-    doCheck =
-      assert lib.assertMsg (pkgs.ha-mcp.version == "9.1.0") "ha-mcp tests might pass now";
-      false;
+  claudeHass = codingAgent.hass {
+    name = "claude-hass";
+    agent = "claude";
+    exe = lib.getExe jailedClaudeCode;
+    inherit (hassIntegration) endpoint;
+    inherit (config.xdg) stateHome;
   };
-
-  claudeHass = pkgs.writers.writePython3Bin "claude-hass" {
-    flakeIgnore = [
-      "E501"
-      "W503"
-    ];
-    makeWrapperArgs = [
-      "--set CLAUDE_HASS_URL ${hassIntegration.endpoint}"
-      "--set CLAUDE_HASS_MCP ${lib.getExe' haMcp "ha-mcp-web"}"
-      "--set CLAUDE_HASS_CLAUDE ${lib.getExe jailedClaudeCode}"
-      "--set HA_MCP_CONFIG_DIR ${config.xdg.stateHome}/ha-mcp"
-      "--suffix PATH : ${lib.makeBinPath [ pkgs.xdg-utils ]}"
-    ];
-  } (builtins.readFile ./claude-hass.py);
 
   inherit (inputs.nix-colors.lib.conversions) hexToRGB hexToRGBString;
   colorScheme = config.${lib.ns}.core.color-scheme;

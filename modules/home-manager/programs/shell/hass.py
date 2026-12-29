@@ -1,8 +1,9 @@
-"""Run Claude Code with temporary access to Home Assistant.
+"""Run Claude Code or Pi with temporary access to Home Assistant.
 
 Logs in through the browser so that a token with admin access never has to be
-stored. The MCP server runs outside of Claude's sandbox, so Claude can't read
-the token, and gets killed and logged out when Claude exits.
+stored. The MCP server gets killed and logged out when the agent exits. It runs
+outside of Claude's sandbox, so Claude can't read the token. Pi isn't sandboxed
+and can use every tool without asking.
 """
 
 import json
@@ -20,7 +21,7 @@ from urllib.error import URLError
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
-HASS = os.environ["CLAUDE_HASS_URL"]
+HASS = os.environ["HASS_URL"]
 LOGIN_TIMEOUT = 300
 # Always ask before using tools that control devices or are hard to undo, even if
 # the user chose not to be asked again
@@ -104,7 +105,7 @@ class Server:
     def start(self, token):
         self.stop()
         self.process = subprocess.Popen(
-            [os.environ["CLAUDE_HASS_MCP"]],
+            [os.environ["HASS_MCP"]],
             env=os.environ
             | {
                 "HOMEASSISTANT_URL": HASS,
@@ -155,6 +156,47 @@ class Server:
         sys.exit("The Home Assistant MCP server failed to start")
 
 
+def launch_claude(server):
+    allow, ask = [], []
+    for tool in server.tools():
+        name = tool["name"]
+        read_only = (tool.get("annotations") or {}).get("readOnlyHint")
+        if read_only and name not in PERSONAL:
+            allow.append("mcp__homeassistant__" + name)
+        elif not read_only and RISKY.search(name):
+            ask.append("mcp__homeassistant__" + name)
+    mcp = {"mcpServers": {"homeassistant": {"type": "http", "url": server.url}}}
+    settings = {"permissions": {"allow": allow, "ask": ask}}
+    return subprocess.Popen(
+        [
+            os.environ["HASS_EXE"],
+            "--mcp-config",
+            json.dumps(mcp),
+            "--settings",
+            json.dumps(settings),
+            "--append-system-prompt",
+            PROMPT,
+            *sys.argv[1:],
+        ]
+    )
+
+
+def launch_pi(server):
+    # Exits if the server didn't start
+    server.tools()
+    return subprocess.Popen(
+        [
+            os.environ["HASS_EXE"],
+            "-e",
+            os.environ["HASS_PI_EXTENSION"],
+            "--append-system-prompt",
+            PROMPT,
+            *sys.argv[1:],
+        ],
+        env=os.environ | {"PI_HASS_MCP_URL": server.url},
+    )
+
+
 def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
     signal.signal(signal.SIGHUP, lambda *_: sys.exit(1))
@@ -183,33 +225,17 @@ def main():
     renewer = threading.Thread(target=renew)
     try:
         server.start(login["access_token"])
-        allow, ask = [], []
-        for tool in server.tools():
-            name = tool["name"]
-            read_only = (tool.get("annotations") or {}).get("readOnlyHint")
-            if read_only and name not in PERSONAL:
-                allow.append("mcp__homeassistant__" + name)
-            elif not read_only and RISKY.search(name):
-                ask.append("mcp__homeassistant__" + name)
         renewer.start()
-
-        mcp = {"mcpServers": {"homeassistant": {"type": "http", "url": server.url}}}
-        settings = {"permissions": {"allow": allow, "ask": ask}}
-        claude = subprocess.Popen(
-            [
-                os.environ["CLAUDE_HASS_CLAUDE"],
-                "--mcp-config",
-                json.dumps(mcp),
-                "--settings",
-                json.dumps(settings),
-                "--append-system-prompt",
-                PROMPT,
-                *sys.argv[1:],
-            ]
-        )
-        # Claude handles ctrl+c itself
+        agent = os.environ["HASS_AGENT"]
+        if agent == "claude":
+            process = launch_claude(server)
+        elif agent == "pi":
+            process = launch_pi(server)
+        else:
+            sys.exit(f"Unknown HASS_AGENT: {agent}")
+        # The agent handles ctrl+c itself
         signal.signal(signal.SIGINT, lambda *_: None)
-        sys.exit(claude.wait())
+        sys.exit(process.wait())
     finally:
         finished.set()
         if renewer.is_alive():

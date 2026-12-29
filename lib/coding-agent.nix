@@ -28,6 +28,40 @@ in
       ' > $out
     '';
 
+  # Launches an agent with temporary access to Home Assistant
+  hass =
+    {
+      name,
+      agent,
+      exe,
+      endpoint,
+      stateHome,
+      extraWrapperArgs ? [ ],
+    }:
+    let
+      haMcp = pkgs.ha-mcp.overridePythonAttrs {
+        # Tests of the Home Assistant component fail
+        doCheck =
+          assert lib.assertMsg (pkgs.ha-mcp.version == "9.1.0") "ha-mcp tests might pass now";
+          false;
+      };
+    in
+    pkgs.writers.writePython3Bin name {
+      flakeIgnore = [
+        "E501"
+        "W503"
+      ];
+      makeWrapperArgs = [
+        "--set HASS_URL ${endpoint}"
+        "--set HASS_MCP ${lib.getExe' haMcp "ha-mcp-web"}"
+        "--set HASS_AGENT ${agent}"
+        "--set HASS_EXE ${exe}"
+        "--set HA_MCP_CONFIG_DIR ${stateHome}/ha-mcp"
+        "--suffix PATH : ${lib.makeBinPath [ pkgs.xdg-utils ]}"
+      ]
+      ++ extraWrapperArgs;
+    } (builtins.readFile ../modules/home-manager/programs/shell/hass.py);
+
   rules = {
     nixComments = ''
       # Comments in Nix files

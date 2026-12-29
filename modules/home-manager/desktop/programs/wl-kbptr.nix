@@ -9,7 +9,7 @@ in
   ns.desktop.hyprland.binds = [
     (mkHyprExec "mod" "F" wl-kbptr)
     (mkHyprExec "mod_shift" "F" "${wl-kbptr} -o mode_click.button=right")
-    (mkHyprExec "mod" "G" "${wl-kbptr} -o modes=tile,bisect")
+    (mkHyprExec "mod_alt" "F" "${wl-kbptr} -o modes=tile,bisect")
   ];
 
   xdg.configFile."wl-kbptr/config".text = lib.generators.toINI { } {

@@ -198,6 +198,19 @@
               mmproj-offload = true;
             };
 
+            "muse-glimmer-1.5-abliterated-30b" = glimmer // {
+              no-mmproj-offload = true;
+              model = "/persist/models/Huihui-Muse-Glimmer-1.5-30B-abliterated-UD-Q4_K_XL.gguf";
+            };
+
+            "muse-glimmer-1.5-abliterated-30b-laptop-mmproj" = glimmer // {
+              no-mmproj-offload = true;
+              model = "/persist/models/Huihui-Muse-Glimmer-1.5-30B-abliterated-UD-Q4_K_XL.gguf";
+              rpc = "${lib.${lib.ns}.hostVPNIp "framework"}:50052";
+              mmproj-device = "RPC0";
+              mmproj-offload = true;
+            };
+
             "qwen4-35b-a3b" = {
               model = "/persist/models/Qwen4-35B-A3B-GSQ-RCO-Q3_K-00001-of-00002.gguf";
               mmproj = "/persist/models/mmproj-Qwen4-35B-A3B-F16.gguf";

@@ -538,9 +538,7 @@ in
             };
           };
         };
-      in
-      {
-        ${defaultModel} = common // {
+        glimmer = common // {
           name = "Muse Glimmer 1.5 30B";
           thinkingLevelMap = {
             off = null; # thinking cannot be disabled
@@ -551,6 +549,13 @@ in
             xhigh = "xhigh";
           };
           maxTokens = 32768;
+        };
+      in
+      {
+        ${defaultModel} = glimmer;
+
+        "muse-glimmer-1.5-abliterated-30b" = glimmer // {
+          name = "Muse Glimmer 1.5 30B Abliterated";
         };
 
         "qwen4-35b-a3b" = common // {

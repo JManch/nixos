@@ -157,6 +157,14 @@ let
     const formatTokens = (n: number) =>
       n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? Math.floor(n / 1e3) + "k" : String(n);
 
+    const formatDuration = (ms: number) => {
+      const seconds = Math.round(ms / 1000);
+      const minutes = Math.floor(seconds / 60);
+      if (minutes === 0) return seconds + "s";
+      if (minutes < 60) return minutes + "m " + (seconds % 60) + "s";
+      return Math.floor(minutes / 60) + "h " + (minutes % 60) + "m";
+    };
+
     function countChanges(ctx: ExtensionContext) {
       let added = 0;
       let removed = 0;
@@ -221,6 +229,20 @@ let
         requestRender();
       });
 
+      // How long the last prompt took, including tools, retries and compaction
+      let promptStart: number | undefined;
+      let duration: string | undefined;
+      pi.on("before_agent_start", () => {
+        promptStart ??= performance.now();
+        duration = undefined;
+      });
+      pi.on("agent_settled", () => {
+        if (promptStart === undefined) return;
+        duration = formatDuration(performance.now() - promptStart);
+        promptStart = undefined;
+        requestRender();
+      });
+
       pi.on("session_start", (_event, ctx) => {
         if (ctx.mode !== "tui") return;
         refresh(ctx);
@@ -266,6 +288,7 @@ let
                 items.tokens = theme.fg("text", formatTokens(usage.tokens));
               }
 
+              if (duration) items.duration = theme.fg("muted", "took ") + theme.fg("text", duration);
               if (speed) items.speed = theme.fg("text", speed) + theme.fg("muted", " tok/s");
 
               const model = (ctx.model?.name ?? "no model") + " (" + pi.getThinkingLevel() + ")";
@@ -276,13 +299,13 @@ let
               const layout = () => ({
                 left: join(["branch", "diff"], " "),
                 middle: items.name ?? "",
-                right: [items.speed, join(["ctx", "tokens"], " "), items.model].filter(Boolean).join("  "),
+                right: [items.duration, items.speed, join(["ctx", "tokens"], " "), items.model].filter(Boolean).join("  "),
               });
 
               let bar = layout();
               const needed = () =>
                 [bar.left, bar.middle, bar.right].filter(Boolean).reduce((sum, s) => sum + visibleWidth(s) + 2, -2);
-              for (const key of ["tokens", "branch", "name", "ctx", "diff", "speed"]) {
+              for (const key of ["tokens", "branch", "name", "ctx", "diff", "speed", "duration"]) {
                 if (needed() <= width) break;
                 delete items[key];
                 bar = layout();

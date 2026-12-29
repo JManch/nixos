@@ -17,7 +17,6 @@ let
     mkOption
     types
     mkForce
-    mkVMOverride
     hasSuffix
     ;
 in
@@ -72,8 +71,6 @@ in
     };
 
     boot.zfs.forceImportRoot = mkForce realHost.forceImportRoot;
-    # vmInstall clears kernel params, including the test driver's serial console
-    boot.kernelParams = mkVMOverride [ "console=ttyS0" ];
 
     environment.systemPackages = [ pkgs.sbctl ];
     networking.hostId = realHost.hostId;

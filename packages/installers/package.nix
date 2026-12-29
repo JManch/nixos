@@ -22,7 +22,7 @@ let
       (nixosSystem {
         specialArgs = {
           hostname = "installer";
-          inherit self base;
+          inherit self;
         };
         modules = [
           {
@@ -31,6 +31,13 @@ let
             nixpkgs.overlays = mkBefore [ (_: prev: { ${ns} = scopePkgs; }) ];
           }
           ./installer.nix
+          (
+            { modulesPath, ... }:
+            {
+              imports = [ "${modulesPath}/installer/${base}" ];
+              isoImage.compressImage = false;
+            }
+          )
           extraConfig
         ];
       }).config.system.build.isoImage;

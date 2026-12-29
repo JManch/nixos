@@ -3,8 +3,6 @@
   lib,
   pkgs,
   self,
-  base,
-  modulesPath,
   ...
 }:
 let
@@ -72,7 +70,7 @@ let
       cp "$bootstrap_kit/joshua/id_ed25519.pub" "$ssh_dir"
 
       # Hardcode ncase-m1 as we definitely have the access tokens encrypted for this host
-      if access_tokens=$(age -d -i "$bootstrap_kit/ncase-m1/ssh_host_ed25519_key" "${self.inputs.nix-resources}/secrets/nix-access-tokens.age"); then
+      if access_tokens=$(age -d -i "$bootstrap_kit/ncase-m1/ssh_host_ed25519_key" "''${NIX_ACCESS_TOKENS:-${self.inputs.nix-resources}/secrets/nix-access-tokens.age}"); then
         export NIX_CONFIG="$access_tokens"
       else
         echo "Error: Failed to decrypt nix access tokens"
@@ -81,7 +79,10 @@ let
 
       set_install_flag() {
         sed -i "s/$1 = false;/$1 = true;/" "$flake/lib/install-flags.nix"
-        grep -q "$1 = true;" "$flake/lib/install-flags.nix"
+        if ! grep -q "$1 = true;" "$flake/lib/install-flags.nix"; then
+          echo "Error: Failed to set $1 in lib/install-flags.nix" >&2
+          exit 1
+        fi
       }
 
       read -p "Are you installing this host in a virtual machine? (y/N): " -n 1 -r
@@ -138,8 +139,10 @@ let
         rm -rf "$bootstrap_kit"
 
         if [ "$secure_boot" = "true" ]; then
-          # FIX: For some reason this fails with "permission denied: must be run as root"
-          sbctl create-keys --export "$root_dir/var/lib/sbctl/keys/" --database-path "$root_dir/var/lib/sbctl/"
+          # sbctl's sandbox only allows access to the default key directory
+          sbctl create-keys --disable-landlock \
+            --export "$root_dir/var/lib/sbctl/keys/" \
+            --database-path "$root_dir/var/lib/sbctl/GUID"
         fi
       }
 
@@ -205,6 +208,7 @@ let
               --extra-experimental-features "nix-command flakes" \
               "$flake#nixosConfigurations.\"$hostname\".config.system.build.toplevel"
           )
+          rm -rf "$nix_build_tmp"
         fi
 
         echo "### Installing system ###"
@@ -214,77 +218,86 @@ let
           --no-channel-copy \
           --system "$nixos_system"
       }
+
+      # Pools that are not exported fail to import on the first boot unless the
+      # host has forceImportRoot enabled
+      export_zpools() {
+        if [ "$has_disko" = "true" ]; then
+          read -r -a zpools <<< "$(nix eval --raw "$host_config.disko.devices.zpool" --apply 'pools: toString (builtins.attrNames pools)')"
+          if [ "''${#zpools[@]}" -gt 0 ]; then
+            echo "### Exporting ZFS pools ###"
+            umount -R /mnt
+            zpool export "''${zpools[@]}"
+          fi
+        fi
+      }
+
       run_disko
       install_keys
       install_nixos
+      export_zpools
     '';
   };
 in
 {
-  imports = [ "${modulesPath}/installer/${base}" ];
+  environment.systemPackages =
+    (with pkgs; [
+      gitMinimal
+      zellij
+      btop
+      neovim
+      fd
+      smartmontools
+    ])
+    ++ [ installScript ];
 
-  config = {
-    isoImage.compressImage = false;
+  programs.bash.interactiveShellInit = ''
+    # Auto-start zellij
+    if [[ -z $ZELLIJ && $EUID -ne 0 ]]; then
+      zellij
+    fi
+  '';
 
-    environment.systemPackages =
-      (with pkgs; [
-        gitMinimal
-        zellij
-        btop
-        neovim
-        fd
-        smartmontools
-      ])
-      ++ [ installScript ];
-
-    programs.bash.interactiveShellInit = ''
-      # Auto-start zellij
-      if [[ -z $ZELLIJ && $EUID -ne 0 ]]; then
-        zellij
-      fi
+  environment.etc."zellij/config.kdl".text = # kdl
+    ''
+      simplified_ui true
+      mouse_mode false
+      copy_on_select false
+      session_serialization false
+      styled_underlines false
+      show_startup_tips false
     '';
 
-    environment.etc."zellij/config.kdl".text = # kdl
-      ''
-        simplified_ui true
-        mouse_mode false
-        copy_on_select false
-        session_serialization false
-        styled_underlines false
-        show_startup_tips false
-      '';
-
-    nix.settings = {
-      experimental-features = [
-        "nix-command"
-        "flakes"
-      ];
-      auto-optimise-store = true;
-      # Causes a lot of spam in the install script otherwise
-      warn-dirty = false;
-      trusted-public-keys = attrValues keys.nix-store;
-    };
-
-    zramSwap.enable = true;
-
-    services.openssh = {
-      enable = true;
-      settings.PasswordAuthentication = false;
-      settings.KbdInteractiveAuthentication = false;
-
-      knownHosts =
-        (lib.mapAttrs (host: _: {
-          publicKey = keys.ssh-host.${host};
-          extraHostNames = [ "${host}.lan" ];
-        }) self.nixosConfigurations)
-        // {
-          "github.com".publicKey =
-            "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
-        };
-    };
-
-    users.users.root.openssh.authorizedKeys.keys = attrValues keys.auth;
-
-    system.stateVersion = "25.11";
+  nix.settings = {
+    experimental-features = [
+      "nix-command"
+      "flakes"
+    ];
+    auto-optimise-store = true;
+    # Causes a lot of spam in the install script otherwise
+    warn-dirty = false;
+    trusted-public-keys = attrValues keys.nix-store;
   };
+
+  zramSwap.enable = true;
+
+  services.openssh = {
+    enable = true;
+    settings.PasswordAuthentication = false;
+    settings.KbdInteractiveAuthentication = false;
+
+    knownHosts =
+      (lib.mapAttrs (host: _: {
+        publicKey = keys.ssh-host.${host};
+        extraHostNames = [ "${host}.lan" ];
+      }) self.nixosConfigurations)
+      // {
+        "github.com".publicKey =
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl";
+      };
+  };
+
+  users.users.root.openssh.authorizedKeys.keys = attrValues keys.auth;
+
+  system.stateVersion = "25.11";
 }

@@ -344,6 +344,8 @@ in
     };
   };
 
+  systemd.services.restic-backups-fluxer.serviceConfig.ReadWritePaths = [ "/var/lib/fluxer" ];
+
   # TODO: Add a media backup. Ideally we do not use fluxerctl backup as that
   # makes a archive that does not take advantage of restic incremental saving
 

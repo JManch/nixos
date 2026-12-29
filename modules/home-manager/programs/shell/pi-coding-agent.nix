@@ -155,6 +155,36 @@ let
       pi.on("turn_end", (_event, ctx) => refresh(ctx));
       pi.on("session_tree", (_event, ctx) => refresh(ctx));
 
+      // Generation speed, excluding prompt processing. Token counts are only
+      // known once a message ends so until then estimate from the text length.
+      let speed: string | undefined;
+      let firstDelta: number | undefined;
+      let chars = 0;
+      let charsPerToken = 4;
+      pi.on("message_start", (event) => {
+        if (event.message.role !== "assistant") return;
+        firstDelta = undefined;
+        chars = 0;
+      });
+      pi.on("message_update", (event) => {
+        const update = event.assistantMessageEvent;
+        if (!("delta" in update)) return;
+        firstDelta ??= performance.now();
+        chars += update.delta.length;
+        const seconds = (performance.now() - firstDelta) / 1000;
+        if (seconds >= 1) speed = "~" + Math.round(chars / charsPerToken / seconds);
+      });
+      pi.on("message_end", (event) => {
+        if (event.message.role !== "assistant" || firstDelta === undefined) return;
+        const seconds = (performance.now() - firstDelta) / 1000;
+        const tokens = event.message.usage.output;
+        // Too short to measure, or aborted before usage was reported
+        if (tokens < 20 || seconds <= 0) return;
+        speed = (tokens / seconds).toFixed(1);
+        if (chars > 0) charsPerToken = chars / tokens;
+        requestRender();
+      });
+
       pi.on("session_start", (_event, ctx) => {
         if (ctx.mode !== "tui") return;
         refresh(ctx);
@@ -200,6 +230,8 @@ let
                 items.tokens = theme.fg("text", formatTokens(usage.tokens));
               }
 
+              if (speed) items.speed = theme.fg("text", speed) + theme.fg("muted", " tok/s");
+
               const model = (ctx.model?.name ?? "no model") + " (" + pi.getThinkingLevel() + ")";
               items.model = theme.inverse(theme.bold(theme.fg("accent", " " + model + " ")));
 
@@ -208,13 +240,13 @@ let
               const layout = () => ({
                 left: join(["branch", "diff"], " "),
                 middle: items.name ?? "",
-                right: [join(["ctx", "tokens"], " "), items.model].filter(Boolean).join("  "),
+                right: [items.speed, join(["ctx", "tokens"], " "), items.model].filter(Boolean).join("  "),
               });
 
               let bar = layout();
               const needed = () =>
                 [bar.left, bar.middle, bar.right].filter(Boolean).reduce((sum, s) => sum + visibleWidth(s) + 2, -2);
-              for (const key of ["tokens", "branch", "name", "ctx", "diff"]) {
+              for (const key of ["tokens", "branch", "name", "ctx", "diff", "speed"]) {
                 if (needed() <= width) break;
                 delete items[key];
                 bar = layout();
@@ -416,7 +448,10 @@ in
         {
           id = defaultModel;
           name = "Muse Glimmer 1.5 30B";
-          input = [ "text" ];
+          input = [
+            "text"
+            "image"
+          ];
           reasoning = true;
           thinkingLevelMap = {
             off = null; # thinking cannot be disabled

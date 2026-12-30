@@ -785,59 +785,7 @@ in
       extensions = [ ];
     };
 
-    # Models and their context sizes come from the server. These override what
-    # Pi can't detect, or can't detect until a model has been loaded once.
-    models.providers."llama.cpp".modelOverrides =
-      let
-        common = {
-          reasoning = true;
-          compat = {
-            thinkingFormat = "chat-template";
-            chatTemplateKwargs = {
-              enable_thinking."$var" = "thinking.enabled"; # only used by Qwen
-              reasoning_effort."$var" = "thinking.effort";
-            };
-          };
-        };
-        glimmer = common // {
-          name = "Muse Glimmer 1.5 30B";
-          thinkingLevelMap = {
-            off = null; # thinking cannot be disabled
-            minimal = null;
-            low = "low";
-            medium = "medium";
-            high = "high";
-            xhigh = "xhigh";
-          };
-          maxTokens = 65536;
-        };
-      in
-      {
-        ${defaultModel} = glimmer;
-
-        "muse-glimmer-1.5-abliterated-30b" = glimmer // {
-          name = "Muse Glimmer 1.5 30B Abliterated";
-        };
-
-        "qwen4-35b-a3b" = common // {
-          name = "Qwen4 35B";
-          thinkingLevelMap = {
-            off = "off";
-            minimal = null;
-            low = "low";
-            medium = null;
-            high = "high";
-            xhigh = "xhigh";
-          };
-          maxTokens = 65536;
-          samplingParamsByThinkingLevel.off = {
-            temperature = 0.7;
-            top_p = 0.8;
-            presence_penalty = 1.5;
-          };
-        };
-      };
-
+    # Models are discovered from the llama.cpp server at runtime.
     context = ''
       ${codingAgent.rules.nixos}
 

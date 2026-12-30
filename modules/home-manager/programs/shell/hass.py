@@ -2,8 +2,7 @@
 
 Logs in through the browser so that a token with admin access never has to be
 stored. The MCP server gets killed and logged out when the agent exits. It runs
-outside of Claude's sandbox, so Claude can't read the token. Pi isn't sandboxed
-and can use every tool without asking.
+outside of the agent's sandbox, so the agent can't read the token.
 """
 
 import json

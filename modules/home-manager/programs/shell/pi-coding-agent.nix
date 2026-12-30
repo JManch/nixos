@@ -16,24 +16,20 @@ let
   # IDs must match the llama-cpp worker model names on ncase-m1
   defaultModel = "muse-glimmer-1.5-30b";
 
-  package = pkgs.symlinkJoin {
-    name = "pi-coding-agent";
-    nativeBuildInputs = [ pkgs.makeWrapper ];
-    paths = [ pkgs.pi-coding-agent ];
-    inherit (pkgs.pi-coding-agent) meta;
-    postBuild = ''
-      wrapProgram $out/bin/pi \
-        --set NPM_CONFIG_PREFIX ${configDir}/npm/ \
-        --set PI_CODING_AGENT_DIR ${configDir} \
-        --set-default PI_OFFLINE 1 \
-        --set-default LLAMA_BASE_URL https://llm.${fqDomain} \
-        --prefix PATH : ${
-          lib.makeBinPath [
-            pkgs.nodejs_latest
-            pkgs.wl-clipboard
-          ]
-        }
-    '';
+  package = codingAgent.jail {
+    name = "pi";
+    pkg = pkgs.pi-coding-agent;
+    inherit configDir;
+    hostName = osConfig.networking.hostName;
+    env = {
+      NPM_CONFIG_PREFIX = "${configDir}/npm/";
+      PI_CODING_AGENT_DIR = configDir;
+      PI_OFFLINE = "1";
+      LLAMA_BASE_URL = "https://llm.${fqDomain}";
+    };
+    extraPkgs = [ pkgs.nodejs_latest ];
+    # Only set by pi-hass, which passes the MCP server URL to the jail
+    extraFwdEnv = [ "PI_HASS_MCP_URL" ];
   };
 
   inherit (osConfig.${lib.ns}.core.device) hassIntegration;
@@ -578,14 +574,7 @@ in
       };
 
     context = ''
-      # NixOS environment
-
-      This system runs NixOS.
-
-      - Get missing tools with Nix (e.g. `nix shell nixpkgs#<pkg>`). Don't
-        install anything globally.
-      - System configuration is a NixOS flake at `~/.config/nixos`. Never edit
-        `/etc` or files managed by Home Manager directly.
+      ${codingAgent.rules.nixos}
 
       # Finding documentation
 
@@ -635,7 +624,11 @@ in
     fi
   '';
 
-  home.packages = [ piSync ] ++ lib.optional hassIntegration.enable piHass;
+  home.packages = [
+    piSync
+    codingAgent.paste
+  ]
+  ++ lib.optional hassIntegration.enable piHass;
 
   ns.persistence.directories = [ ".config/pi" ];
 }

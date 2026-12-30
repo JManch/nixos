@@ -10,8 +10,13 @@ let
       pin = (lib.importJSON "${inputs.nvf}/npins/sources.json").pins.nvim-web-devicons;
     in
     pkgs.fetchzip { inherit (pin) url hash; };
+
+  jailLib = inputs.jailed-agents.lib.${pkgs.stdenv.hostPlatform.system};
+  jailCombinators = jailLib.internals.jail.combinators;
 in
 {
+  inherit jailCombinators;
+
   # Extension -> icon -> colour table from the same devicons pin nvf uses for
   # Neovim
   deviconsTable =
@@ -27,6 +32,90 @@ in
         end
       ' > $out
     '';
+
+  # Saves a clipboard image to agent-resources, mounted read-only into the
+  # jail, and puts its path on the clipboard for pasting into the agent
+  paste = pkgs.writeShellApplication {
+    name = "agent-paste";
+    runtimeInputs = with pkgs; [
+      wl-clipboard
+      coreutils
+    ];
+    text = ''
+      dir="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/agent-resources"
+      mkdir -p "$dir"
+      file="$dir/$(date +%Y%m%d-%H%M%S).png"
+      if ! wl-paste --type image/png > "$file" 2>/dev/null || [[ ! -s $file ]]; then
+        rm -f "$file"
+        echo "No image in clipboard" >&2
+        exit 1
+      fi
+      wl-copy "$file"
+      echo "$file"
+    '';
+  };
+
+  # Bubblewrap jail for a coding agent, as used for Claude Code. Mounts only
+  # the config dir, the working dir and the paths below read-write
+  jail =
+    {
+      name,
+      pkg,
+      configDir,
+      hostName,
+      env ? { },
+      extraPkgs ? [ ],
+      extraReadonlyDirs ? [ ],
+      extraReadwriteDirs ? [ ],
+      extraFwdEnv ? [ ],
+      extraJailOptions ? [ ],
+    }:
+    let
+      commonJailOptions = with jailCombinators; [
+        (try-readwrite (noescape "~/.cache/nix"))
+        (try-readonly "/run/current-system") # for nh diffs against the running system
+        (try-readwrite (noescape "~/.remote-builds"))
+        (try-readwrite (noescape "~/.config/nixos"))
+      ];
+      # Created on the host before the jail starts so it's always mounted,
+      # even if agent-paste hasn't been run yet
+      mountResources = jailCombinators.add-runtime ''
+        _resources="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}/agent-resources"
+        ${pkgs.coreutils}/bin/mkdir -p "$_resources"
+        RUNTIME_ARGS+=(--ro-bind "$_resources" "$_resources")
+      '';
+    in
+    (jailLib.makeJailedAgent {
+      inherit
+        name
+        pkg
+        env
+        extraPkgs
+        extraReadwriteDirs
+        ;
+      configPaths = [ configDir ];
+      fwdEnv = [
+        "ZELLIJ"
+        "ZELLIJ_SESSION_NAME"
+        "ZELLIJ_PANE_ID"
+        "COLORTERM"
+        "TERM_PROGRAM"
+        "TERM_PROGRAM_VERSION"
+        "ALACRITTY_WINDOW_ID"
+      ]
+      ++ extraFwdEnv;
+      # Hostname defaults to "jail" which breaks nh's default host. Must be set
+      # before the network combinator.
+      baseJailOptions = [ (jailCombinators.set-hostname hostName) ] ++ jailLib.commonJailOptions;
+      # Home Manager symlinks skills and settings into the store
+      enableNix = true;
+      enableGitWorktrees = true;
+      # System registry so nixpkgs# etc. resolve to our pinned flake inputs
+      extraReadonlyDirs = [ "/etc/nix/registry.json" ] ++ extraReadonlyDirs;
+      extraJailOptions = commonJailOptions ++ extraJailOptions ++ [ mountResources ];
+    })
+    // lib.optionalAttrs (pkg ? version) { inherit (pkg) version; }
+    // lib.optionalAttrs (pkg ? meta) { inherit (pkg) meta; };
 
   # Launches an agent with temporary access to Home Assistant
   hass =
@@ -63,6 +152,21 @@ in
     } (builtins.readFile ../modules/home-manager/programs/shell/hass.py);
 
   rules = {
+    nixos = ''
+      # NixOS environment
+
+      This system runs NixOS. You run in a bubblewrap sandbox with access to
+      the Nix daemon. Only a few tools are on `PATH`.
+
+      - Get missing tools with Nix (e.g. `nix shell nixpkgs#<pkg>`). Don't
+        install anything globally.
+      - System configuration is a NixOS flake at `~/.config/nixos`. Never edit
+        `/etc` or files managed by Home Manager directly.
+      - Images the user shares are saved to `/run/user/<uid>/agent-resources`
+        (read-only). If they mention a screenshot or image without a path, look
+        at the newest file there.
+    '';
+
     nixComments = ''
       # Comments in Nix files
 

@@ -9,9 +9,9 @@
 }:
 let
   configDir = "${config.xdg.configHome}/claude";
-  jail = inputs.jailed-agents.lib.${pkgs.stdenv.hostPlatform.system};
-  inherit (jail.internals.jail) combinators;
   codingAgent = import ../../../../lib/coding-agent.nix { inherit lib pkgs inputs; };
+  inherit (codingAgent) jailCombinators;
+  combinators = jailCombinators;
 
   # Bind directories passed with --add-dir read-write. Mounts are fixed at
   # startup so /add-dir can't work. To add a dir to a running session, exit and
@@ -30,34 +30,6 @@ let
       fi
     done
   '';
-
-  # Created on the host before the jail starts so it's always mounted, even if
-  # claude-paste hasn't been run yet
-  mountResources = combinators.add-runtime ''
-    _resources="''${XDG_RUNTIME_DIR:-/run/user/$(${pkgs.coreutils}/bin/id -u)}/claude-resources"
-    ${pkgs.coreutils}/bin/mkdir -p "$_resources"
-    RUNTIME_ARGS+=(--ro-bind "$_resources" "$_resources")
-  '';
-
-  claudePaste = pkgs.writeShellApplication {
-    name = "claude-paste";
-    runtimeInputs = with pkgs; [
-      wl-clipboard
-      coreutils
-    ];
-    text = ''
-      dir="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/claude-resources"
-      mkdir -p "$dir"
-      file="$dir/$(date +%Y%m%d-%H%M%S).png"
-      if ! wl-paste --type image/png > "$file" 2>/dev/null || [[ ! -s $file ]]; then
-        rm -f "$file"
-        echo "No image in clipboard" >&2
-        exit 1
-      fi
-      wl-copy "$file"
-      echo "$file"
-    '';
-  };
 
   claudeSync = pkgs.writeShellApplication {
     name = "claude-sync";
@@ -132,49 +104,14 @@ let
     '';
   };
 
-  jailedClaudeCode =
-    jail.makeJailedAgent {
-      name = "claude";
-      pkg = pkgs.${lib.ns}.claude-code;
-      configPaths = [ configDir ];
-      env.CLAUDE_CONFIG_DIR = configDir;
-      # Claude uses these to detect the terminal and multiplexer
-      fwdEnv = [
-        "ZELLIJ"
-        "ZELLIJ_SESSION_NAME"
-        "ZELLIJ_PANE_ID"
-        "COLORTERM"
-        "TERM_PROGRAM"
-        "TERM_PROGRAM_VERSION"
-        "ALACRITTY_WINDOW_ID"
-      ];
-      # Hostname defaults to "jail" which breaks nh's default host. Must be set
-      # before the network combinator.
-      baseJailOptions = [
-        (combinators.set-hostname osConfig.networking.hostName)
-      ]
-      ++ jail.commonJailOptions;
-
-      # Also required because home-manager symlinks skills and settings into
-      # the store
-      enableNix = true;
-      enableGitWorktrees = true;
-      # System registry so nixpkgs# etc. resolve to our pinned flake inputs
-      extraReadonlyDirs = [ "/etc/nix/registry.json" ];
-
-      extraJailOptions = with combinators; [
-        (try-readwrite (noescape "~/.cache/nix"))
-        (try-readonly "/run/current-system") # for nh diffs against the running system
-        (try-readwrite (noescape "~/.remote-builds"))
-        (try-readwrite (noescape "~/.config/nixos"))
-        mountAddDirs
-        mountResources
-      ];
-    }
-    # home-manager uses the version to pick a plugin loading mechanism
-    // {
-      inherit (pkgs.${lib.ns}.claude-code) version meta;
-    };
+  jailedClaudeCode = codingAgent.jail {
+    name = "claude";
+    pkg = pkgs.${lib.ns}.claude-code;
+    inherit configDir;
+    hostName = osConfig.networking.hostName;
+    env.CLAUDE_CONFIG_DIR = configDir;
+    extraJailOptions = [ mountAddDirs ];
+  };
 
   inherit (osConfig.${lib.ns}.core.device) hassIntegration;
 
@@ -550,20 +487,7 @@ in
       ];
     };
 
-    rules.nixos = ''
-      # NixOS environment
-
-      This system runs NixOS. Claude Code runs in a bubblewrap sandbox with
-      access to the Nix daemon. Only a few tools are on `PATH`.
-
-      - Get missing tools with Nix (e.g. `nix shell nixpkgs#<pkg>`). Don't
-        install anything globally.
-      - System configuration is a NixOS flake at `~/.config/nixos`. Never edit
-        `/etc` or files managed by Home Manager directly.
-      - Images the user shares are saved to `/run/user/<uid>/claude-resources`
-        (read-only). If they mention a screenshot or image without a path, look
-        at the newest file there.
-    '';
+    rules.nixos = codingAgent.rules.nixos;
 
     rules.nix-comments = ''
       ---
@@ -608,7 +532,7 @@ in
   '';
 
   home.packages = [
-    claudePaste
+    codingAgent.paste
     claudeSync
     (pkgs.writeShellScriptBin "claude-unjailed" ''
       exec ${lib.getExe pkgs.${lib.ns}.claude-code} "$@"

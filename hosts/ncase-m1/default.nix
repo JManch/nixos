@@ -163,15 +163,8 @@
               model = "/persist/models/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf";
               mmproj = "/persist/models/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf";
               device = "Vulkan0";
-              # ubatch-size must be >= image-max-tokens or the server caps it
-              image-max-tokens = 4096;
-              ubatch-size = 4096;
-              # This is a dense model so generation is very slow if any layers are
-              # offloaded to RAM. Force them all into VRAM so that fit can only
-              # shrink the context, down to the fit-ctx minimum. If that doesn't
-              # fit, loading fails and fit-ctx needs to be lowered.
               n-gpu-layers = "all";
-              fit-ctx = 131072;
+              fit-ctx = 307200;
               spec-draft-model = "/persist/models/dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
               spec-type = "draft-dflash";
               spec-draft-n-max = 7;
@@ -184,6 +177,12 @@
               top-k = 64;
               min-p = "0.0";
             };
+
+            laptopMmproj = {
+              rpc = "${lib.${lib.ns}.hostVPNIp "framework"}:50052";
+              mmproj-device = "RPC0";
+              image-max-tokens = 4096;
+            };
           in
           {
             # Default: mmproj runs on the local CPU
@@ -192,24 +191,19 @@
             };
 
             # mmproj offloaded to laptop
-            "muse-glimmer-1.5-30b-laptop-mmproj" = glimmer // {
-              rpc = "${lib.${lib.ns}.hostVPNIp "framework"}:50052";
-              mmproj-device = "RPC0";
-              mmproj-offload = true;
-            };
+            "muse-glimmer-1.5-laptop-mmproj-30b" = glimmer // laptopMmproj;
 
             "muse-glimmer-1.5-abliterated-30b" = glimmer // {
               no-mmproj-offload = true;
               model = "/persist/models/Huihui-Muse-Glimmer-1.5-30B-abliterated-UD-Q4_K_XL.gguf";
             };
 
-            "muse-glimmer-1.5-abliterated-30b-laptop-mmproj" = glimmer // {
-              no-mmproj-offload = true;
-              model = "/persist/models/Huihui-Muse-Glimmer-1.5-30B-abliterated-UD-Q4_K_XL.gguf";
-              rpc = "${lib.${lib.ns}.hostVPNIp "framework"}:50052";
-              mmproj-device = "RPC0";
-              mmproj-offload = true;
-            };
+            "muse-glimmer-1.5-abliterated-laptop-mmproj-30b" =
+              glimmer
+              // laptopMmproj
+              // {
+                model = "/persist/models/Huihui-Muse-Glimmer-1.5-30B-abliterated-UD-Q4_K_XL.gguf";
+              };
 
             "qwen4-35b-a3b" = {
               model = "/persist/models/Qwen4-35B-A3B-GSQ-RCO-Q3_K-00001-of-00002.gguf";

@@ -116,6 +116,37 @@
       };
       mosquitto.explorer.enable = true;
 
+      llama-cpp.worker = {
+        enable = true;
+        autoStart = false;
+        localOnly = true;
+        models = {
+          "mistral-5-nano" = {
+            # Uses ~49GiB of our 62GiB so close other programs first. No mmproj
+            # or MTP as they need over 3GiB each.
+            model = "/persist/models/NemoChonk-Nano-95B-A7B-Preview-UD-Q3_K_XL.gguf";
+            ctx-size = 131072;
+            cache-ram = 1024;
+            ctx-checkpoints = 4;
+            sleep-idle-seconds = 60 * 15;
+            reasoning-preserve = true;
+            reasoning-format = "deepseek";
+            # https://unsloth.ai/docs/models/mistral-5-nemochonk
+            reasoning-effort = "high";
+            temp = "1.0";
+            top-p = "1.0";
+            top-k = 0;
+            min-p = "0.005";
+          };
+        };
+      };
+
+      llama-cpp.rpc = {
+        enable = true;
+        autoStart = true;
+        interfaces = [ "wg-home" ];
+      };
+
       wireguard = {
         home = {
           enable = true;
@@ -192,6 +223,10 @@
       };
     };
   };
+
+  # The iGPU can only use half of system memory by default. Raise the limit to
+  # 52GiB (in 4KiB pages) for large LLMs. This does not reserve any memory.
+  boot.kernelParams = [ "ttm.pages_limit=${toString (52 * 262144)}" ];
 
   # Disable internal mic boosting so we don't always have to set the level to 30%
   systemd.user.services.wireplumber.environment.ACP_PATHS_DIR =

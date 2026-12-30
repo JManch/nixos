@@ -157,45 +157,63 @@
         autoStart = false;
         sslKeyFile = config.age.secrets."ncase-m1Cert".path;
         sslCertFile = "${inputs.nix-resources}/secrets/ncase-m1/cert.crt";
-        models = {
-          "muse-glimmer-1.5-30b" = {
-            model = "/persist/models/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf";
-            mmproj = "/persist/models/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf";
-            # This is a dense model so generation is very slow if any layers are
-            # offloaded to RAM. Force them all into VRAM so that fit can only
-            # shrink the context, down to the fit-ctx minimum. If that doesn't
-            # fit, loading fails and fit-ctx needs to be lowered.
-            n-gpu-layers = "all";
-            fit-ctx = 131072;
-            spec-draft-model = "/persist/models/dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
-            spec-type = "draft-dflash";
-            spec-draft-n-max = 7;
-            reasoning-preserve = true;
-            reasoning-format = "deepseek";
-            # These are just defaults. Can be changed per-client in the webui
-            # https://unsloth.ai/docs/models/muse-glimmer
-            temp = "1.0";
-            top-p = "0.95";
-            top-k = 64;
-            min-p = "0.0";
-          };
+        models =
+          let
+            glimmer = {
+              model = "/persist/models/Muse-Glimmer-1.5-30B-UD-Q4_K_XL.gguf";
+              mmproj = "/persist/models/mmproj-Muse-Glimmer-1.5-30B-Q8_0.gguf";
+              device = "Vulkan0";
+              # ubatch-size must be >= image-max-tokens or the server caps it
+              image-max-tokens = 4096;
+              ubatch-size = 4096;
+              # This is a dense model so generation is very slow if any layers are
+              # offloaded to RAM. Force them all into VRAM so that fit can only
+              # shrink the context, down to the fit-ctx minimum. If that doesn't
+              # fit, loading fails and fit-ctx needs to be lowered.
+              n-gpu-layers = "all";
+              fit-ctx = 131072;
+              spec-draft-model = "/persist/models/dflash-Muse-Glimmer-1.5-30B-Q4_K_M.gguf";
+              spec-type = "draft-dflash";
+              spec-draft-n-max = 7;
+              reasoning-preserve = true;
+              reasoning-format = "deepseek";
+              # These are just defaults. Can be changed per-client in the webui
+              # https://unsloth.ai/docs/models/muse-glimmer
+              temp = "1.0";
+              top-p = "0.95";
+              top-k = 64;
+              min-p = "0.0";
+            };
+          in
+          {
+            # Default: mmproj runs on the local CPU
+            "muse-glimmer-1.5-30b" = glimmer // {
+              no-mmproj-offload = true;
+            };
 
-          "qwen4-35b-a3b" = {
-            model = "/persist/models/Qwen4-35B-A3B-GSQ-RCO-Q3_K-00001-of-00002.gguf";
-            mmproj = "/persist/models/mmproj-Qwen4-35B-A3B-F16.gguf";
-            # Without a minimum, fit shrinks context to as low as 4096 before it
-            # offloads any experts to RAM. 256K context uses ~3GB of VRAM.
-            fit-ctx = 262144;
-            reasoning-preserve = true;
-            reasoning-format = "deepseek";
-            # These are just defaults. Can be changed per-client in the webui
-            # https://unsloth.ai/docs/models/qwen4
-            temp = "1.0";
-            top-p = "0.95";
-            top-k = 20;
-            min-p = "0.0";
+            # mmproj offloaded to laptop
+            "muse-glimmer-1.5-30b-laptop-mmproj" = glimmer // {
+              rpc = "${lib.${lib.ns}.hostVPNIp "framework"}:50052";
+              mmproj-device = "RPC0";
+              mmproj-offload = true;
+            };
+
+            "qwen4-35b-a3b" = {
+              model = "/persist/models/Qwen4-35B-A3B-GSQ-RCO-Q3_K-00001-of-00002.gguf";
+              mmproj = "/persist/models/mmproj-Qwen4-35B-A3B-F16.gguf";
+              # Without a minimum, fit shrinks context to as low as 4096 before it
+              # offloads any experts to RAM. 256K context uses ~3GB of VRAM.
+              fit-ctx = 262144;
+              reasoning-preserve = true;
+              reasoning-format = "deepseek";
+              # These are just defaults. Can be changed per-client in the webui
+              # https://unsloth.ai/docs/models/qwen4
+              temp = "1.0";
+              top-p = "0.95";
+              top-k = 20;
+              min-p = "0.0";
+            };
           };
-        };
       };
 
       ollama = {

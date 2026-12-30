@@ -393,6 +393,7 @@ in
                 (lib.cmakeFeature "GGML_VULKAN_SHADERC_SOURCE_DIR" shadercSources.outPath)
                 (lib.cmakeFeature "LLAMA_BUILD_NUMBER" buildNumber)
                 (lib.cmakeFeature "LLAMA_BUILD_COMMIT" "52df7c2")
+                (lib.cmakeBool "GGML_RPC" true)
               ];
             }
           );

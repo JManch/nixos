@@ -10,6 +10,7 @@ let
     ns
     mkIf
     singleton
+    genAttrs
     concatMapStringsSep
     head
     mkForce
@@ -91,6 +92,29 @@ in
           '';
         };
       };
+
+      rpc = {
+        enable = mkEnableOption "llama.cpp RPC server";
+        autoStart = mkEnableOption "auto start";
+
+        host = mkOption {
+          type = types.str;
+          default = "0.0.0.0";
+          description = "Address for the RPC server to bind to";
+        };
+
+        port = mkOption {
+          type = types.port;
+          default = 50052;
+          description = "Port for the RPC server to listen on";
+        };
+
+        interfaces = mkOption {
+          type = types.nonEmptyListOf types.str;
+          description = "Interfaces to expose the RPC server on.";
+        };
+
+      };
     };
   }
 
@@ -144,6 +168,66 @@ in
       group = "nogroup";
       mode = "0700";
     };
+  })
+
+  (mkIf cfg.rpc.enable {
+    systemd.services."llama-cpp-ggml-rpc-server" = {
+      description = "llama.cpp RPC server";
+      wants = [ "network.target" ];
+      after = [ "network.target" ];
+      wantedBy = mkForce (optional cfg.rpc.autoStart "multi-user.target");
+
+      serviceConfig = {
+        ExecStart = "${lib.getExe' pkgs.llama-cpp-vulkan "ggml-rpc-server"} -H ${cfg.rpc.host} -p ${toString cfg.rpc.port}";
+        Restart = "on-failure";
+        RestartSec = 300;
+
+        DynamicUser = true;
+        StateDirectory = "llama-cpp";
+        CacheDirectory = "llama-cpp";
+        WorkingDirectory = "/var/lib/llama-cpp";
+        Environment = [ "LLAMA_CACHE=/var/cache/llama-cpp" ];
+
+        AmbientCapabilities = [ "" ];
+        CapabilityBoundingSet = [ "" ];
+        LockPersonality = true;
+        MemoryDenyWriteExecute = true;
+        NoNewPrivileges = true;
+        PrivateDevices = false; # Required for GPU support.
+        PrivateMounts = true;
+        PrivateTmp = true;
+        PrivateUsers = true;
+        ProcSubset = "pid";
+        ProtectClock = true;
+        ProtectControlGroups = true;
+        ProtectHome = true;
+        ProtectHostname = true;
+        ProtectKernelLogs = true;
+        ProtectKernelModules = true;
+        ProtectKernelTunables = true;
+        ProtectProc = "invisible";
+        ProtectSystem = "strict";
+        RemoveIPC = true;
+        RestrictAddressFamilies = [
+          "AF_INET"
+          "AF_INET6"
+          "AF_UNIX"
+        ];
+        RestrictNamespaces = true;
+        RestrictRealtime = true;
+        RestrictSUIDSGID = true;
+        SystemCallArchitectures = "native";
+        SystemCallErrorNumber = "EPERM";
+        SystemCallFilter = [
+          "@system-service"
+          "~@privileged"
+        ];
+      };
+    };
+
+    networking.firewall.interfaces = genAttrs cfg.rpc.interfaces (_: {
+      allowedTCPPorts = [ cfg.rpc.port ];
+    });
   })
 
   (mkIf cfg.proxy.enable {

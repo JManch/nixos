@@ -143,7 +143,7 @@
 
       llama-cpp.rpc = {
         enable = true;
-        autoStart = true;
+        autoStart = false;
         interfaces = [ "wg-home" ];
       };
 

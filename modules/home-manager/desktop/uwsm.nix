@@ -49,7 +49,10 @@ in
   # ];
 
   programs.zsh = {
-    shellAliases."xdg-open" = "app2unit-open-service";
+    shellAliases = {
+      "xdg-open" = "app2unit-open-service";
+      o = "xdg-open";
+    };
 
     initContent = # bash
       ''

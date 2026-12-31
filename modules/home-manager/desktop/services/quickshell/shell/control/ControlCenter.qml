@@ -148,7 +148,6 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            visible: themeButton.visible || wallpaperButton.visible
             spacing: 8
 
             Button {
@@ -180,6 +179,15 @@ Item {
                 visible: Wallpaper.randomised
                 icon: "󰦛"
                 onClicked: Wallpaper.reset()
+            }
+
+            // Audio visualiser in the bar
+            Button {
+                Layout.fillWidth: !themeButton.visible && !wallpaperButton.visible
+                implicitWidth: 40
+                active: Visualiser.enabled
+                icon: "󱑽"
+                onClicked: Visualiser.toggle()
             }
         }
 

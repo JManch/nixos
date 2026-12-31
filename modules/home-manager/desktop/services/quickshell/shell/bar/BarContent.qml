@@ -16,6 +16,10 @@ Item {
 
     signal hostnameClicked
 
+    AudioWave {
+        anchors.fill: parent
+    }
+
     Row {
         id: left
 

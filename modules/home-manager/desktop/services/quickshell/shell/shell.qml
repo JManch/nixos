@@ -112,6 +112,14 @@ ShellRoot {
     }
 
     IpcHandler {
+        target: "visualiser"
+
+        function toggle(): void {
+            Visualiser.toggle();
+        }
+    }
+
+    IpcHandler {
         target: "wallpaper"
 
         function randomise(): void {

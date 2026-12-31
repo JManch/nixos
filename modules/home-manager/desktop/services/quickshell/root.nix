@@ -147,6 +147,27 @@ let
       ip = getExe' pkgs.iproute2 "ip";
       iwctl = getExe' pkgs.iwd "iwctl";
       notifySend = getExe pkgs.libnotify;
+      visualiser = [
+        (getExe pkgs.cava)
+        "-p"
+        (pkgs.writeText "cava-config" ''
+          [general]
+          bars = 72
+          framerate = 60
+          # Stop after a few seconds of silence
+          sleep_timer = 3
+
+          [input]
+          method = pipewire
+          source = auto
+
+          [output]
+          method = raw
+          channels = mono
+          data_format = ascii
+          ascii_max_range = 1000
+        '')
+      ];
       notifyFile = lib.${ns}.notifyFile pkgs;
       pomodoroSound = "${getExe' pkgs.pipewire "pw-play"} --volume 0.4 ${pkgs.sound-theme-freedesktop}/share/sounds/freedesktop/stereo/complete.oga";
     }

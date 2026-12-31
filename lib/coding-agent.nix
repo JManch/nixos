@@ -65,8 +65,6 @@ in
       hostName,
       env ? { },
       extraPkgs ? [ ],
-      extraReadonlyDirs ? [ ],
-      extraReadwriteDirs ? [ ],
       extraFwdEnv ? [ ],
       extraJailOptions ? [ ],
     }:
@@ -91,7 +89,6 @@ in
         pkg
         env
         extraPkgs
-        extraReadwriteDirs
         ;
       configPaths = [ configDir ];
       fwdEnv = [
@@ -111,7 +108,7 @@ in
       enableNix = true;
       enableGitWorktrees = true;
       # System registry so nixpkgs# etc. resolve to our pinned flake inputs
-      extraReadonlyDirs = [ "/etc/nix/registry.json" ] ++ extraReadonlyDirs;
+      extraReadonlyDirs = [ "/etc/nix/registry.json" ];
       extraJailOptions = commonJailOptions ++ extraJailOptions ++ [ mountResources ];
     })
     // lib.optionalAttrs (pkg ? version) { inherit (pkg) version; }

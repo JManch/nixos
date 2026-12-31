@@ -10,13 +10,11 @@
 let
   configDir = "${config.xdg.configHome}/claude";
   codingAgent = import ../../../../lib/coding-agent.nix { inherit lib pkgs inputs; };
-  inherit (codingAgent) jailCombinators;
-  combinators = jailCombinators;
 
   # Bind directories passed with --add-dir read-write. Mounts are fixed at
   # startup so /add-dir can't work. To add a dir to a running session, exit and
   # resume with `claude --continue --add-dir <dir>`.
-  mountAddDirs = combinators.add-runtime ''
+  mountAddDirs = codingAgent.jailCombinators.add-runtime ''
     _add_dir=0
     for _arg in "$@"; do
       case $_arg in

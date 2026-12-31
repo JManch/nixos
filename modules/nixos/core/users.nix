@@ -89,9 +89,9 @@ in
   };
 
   virtualisation.vmVariant = {
-    users.users.${username} = {
+    users.users = lib.genAttrs [ username adminUsername ] (_: {
       password = "test";
       hashedPasswordFile = lib.mkVMOverride null;
-    };
+    });
   };
 }

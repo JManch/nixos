@@ -29,26 +29,12 @@ let
 
   runVMScript = pkgs.writeShellApplication {
     name = "run-vm";
-    runtimeInputs =
-      (with pkgs; [
-        gnugrep
-        gnused
-        gnutar
-        age
-        openssh
-        xdg-terminal-exec
-      ])
-      ++ [ pkgs.${ns}.bootstrap-kit ];
+    runtimeInputs = with pkgs; [
+      gnugrep
+      gnused
+      xdg-terminal-exec
+    ];
     text = ''
-      no_secrets=false
-      while getopts 'n' flag; do
-        case "$flag" in
-          n) no_secrets=true ;;
-          *) ;;
-        esac
-      done
-      shift $(( OPTIND - 1 ))
-
       if [ "$#" -ne 1 ]; then
         echo "Usage: run-vm <hostname>"
         exit 1
@@ -69,30 +55,8 @@ let
       add_exit_trap "popd >/dev/null 2>&1 || true"
       nixos-rebuild build-vm --flake "$flake#$hostname"
 
-      # Check if the VM uses impermanence
-      impermanence=$(nix eval "$flake#nixosConfigurations.$hostname.config.virtualisation.vmVariant.${ns}.system.impermanence.enable")
-
       # Print ports mapped to the VM
       printf '\nMapped Ports:\n%s\n' "$(grep -o 'hostfwd=[^,]*' "$runscript" | sed 's/hostfwd=//g')"
-
-      if [[ "$no_secrets" = false && ! -e "/home/${adminUsername}/$hostname.qcow2" ]]; then
-        bootstrap_kit=$(mktemp -d)
-        # shellcheck disable=SC2016
-        add_exit_trap 'sudo rm -rf $bootstrap_kit'
-
-        sudo bootstrap-kit decrypt "$bootstrap_kit"
-
-        # Copy keys to VM
-        printf "Copying SSH keys to VM...\nNOTE: Secret decryption will not work on the first VM launch"
-        rootDir=""
-        if [ "$impermanence" = "true" ]; then
-          rootDir="persist"
-        fi
-        (sudo scp -P 50022 -i /home/${username}/.ssh/id_ed25519 -o StrictHostKeyChecking=no \
-          -o UserKnownHostsFile=/dev/null -o LogLevel=QUIET -o ConnectionAttempts=30 \
-          "$bootstrap_kit/$hostname/ssh_host_ed25519_key" "$bootstrap_kit/$hostname/ssh_host_ed25519_key.pub" \
-          root@127.0.0.1:"/$rootDir/etc/ssh"; rm -rf "$bootstrap_kit") &
-      fi
 
       # For non-graphical VMs, launch VM and start ssh session in new
       # terminal windows

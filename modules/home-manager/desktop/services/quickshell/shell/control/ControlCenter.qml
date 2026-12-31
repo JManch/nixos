@@ -48,6 +48,10 @@ Item {
         width: parent.width - 2 * root.padding
         spacing: 12
 
+        MediaCard {
+            Layout.fillWidth: true
+        }
+
         // Otherwise they are in the bar
         Stats {
             Layout.fillWidth: true
@@ -60,21 +64,45 @@ Item {
             visible: Config.devices.powerProfiles
         }
 
-        BluetoothCard {
+        // The panel grows away from the bar, so this keeps the button under the pointer
+        Loader {
             Layout.fillWidth: true
-            onManage: root.closeAndRun(() => Config.run(Config.commands.bluetoothManager))
+            visible: active
+            active: bluetoothButton.available && bluetoothButton.expanded && Config.bar.bottom
+            sourceComponent: bluetoothDevices
         }
 
-        MediaCard {
+        RowLayout {
             Layout.fillWidth: true
+            visible: bluetoothButton.available || homeButton.available
+            spacing: 8
+
+            BluetoothButton {
+                id: bluetoothButton
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+            }
+
+            Button {
+                id: homeButton
+
+                readonly property bool available: Config.homeAssistant !== null
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                visible: available
+                icon: "󰋜"
+                label: "Home"
+                onClicked: root.showHome = true
+            }
         }
 
-        Button {
+        Loader {
             Layout.fillWidth: true
-            visible: Config.homeAssistant !== null
-            icon: "󰋜"
-            label: "Home"
-            onClicked: root.showHome = true
+            visible: active
+            active: bluetoothButton.available && bluetoothButton.expanded && !Config.bar.bottom
+            sourceComponent: bluetoothDevices
         }
 
         RowLayout {
@@ -212,6 +240,15 @@ Item {
             entry: modelData
             compact: true
             onDismissed: Notifs.forget(modelData)
+        }
+    }
+
+    Component {
+        id: bluetoothDevices
+
+        BluetoothDevices {
+            bluetooth: bluetoothButton
+            onManage: root.closeAndRun(() => Config.run(Config.commands.bluetoothManager))
         }
     }
 

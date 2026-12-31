@@ -456,42 +456,27 @@ let
       }
     );
 
+  # Shows llama.cpp's prompt processing progress. Based on the llama-cpp-stats
+  # extension, which patches fetch for every request. Here that is only done for
+  # compaction and branch summaries because Pi doesn't run the provider request
+  # hooks for them. Chats use the hooks so that title requests aren't included.
   prefillExtension = pkgs.writeText "pi-prefill.ts" ''
     import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-    type Phase = "chat" | "compaction" | "branch";
+    // `processed` and `total` include the `cache` tokens restored from the
+    // prompt cache, but `time_ms` only covers the ones that weren't cached
+    type Progress = { total: number; cache: number; processed: number; time_ms: number };
 
-    const WIDGET_KEY = "prefill";
-    const MIN_CHARS_PER_TOKEN = 6;
     const MAX_RATE_POINTS = 20;
+    const WIDGET_KEY = "prefill";
 
-    let phase: Phase = "chat";
-    let currentProgress: { total?: number; processed?: number; time_ms?: number } | null = null;
-    let prevProcessed = 0;
-    let prevTimeMs = 0;
-    // Prompt cache restored when this run's first progress report landed.
-    // `processed` counts the whole prompt, cached prefix included, so the bar
-    // measures the work this run actually does.
-    let prefillBaseline = 0;
-    let hasReceivedPrefill = false;
     let active = false;
-    // Generation-phase counting: llama.cpp only reports usage on the final chunk,
-    // and speculative decoding packs several tokens into one chunk, so the chunk
-    // count is floored by a conservative characters-per-token ratio.
-    let generatedChunks = 0;
-    let generatedChars = 0;
-    let completionTokensExact: number | null = null;
+    let previous: Progress | undefined;
     const rateHistory: { processed: number; tps: number }[] = [];
-    let uiRef: ExtensionContext["ui"] | undefined;
-    let hasUIRef = false;
-    let widgetVisible = false;
-    let lastWidgetLine: string | null = null;
 
     const formatDuration = (seconds: number) => {
-      if (seconds < 60) return `''${Math.round(seconds)}s`;
-      const m = Math.floor(seconds / 60);
-      const s = Math.round(seconds % 60);
-      return `''${m}m ''${s}s`;
+      const total = Math.round(seconds);
+      return total < 60 ? total + "s" : Math.floor(total / 60) + "m " + (total % 60) + "s";
     };
 
     // Linear regression: fit TPS = slope * processed + intercept
@@ -525,198 +510,138 @@ let
       return ratio > 0 ? Math.log(ratio) / slope : 0;
     };
 
-    const formatTokenCount = (n: number) => {
-      if (n < 1000) return `''${n}`;
-      if (n < 10000) return `''${(n / 1000).toFixed(1)}k`;
-      return `''${Math.round(n / 1000)}k`;
-    };
+    const progressMessage = (progress: Progress): string => {
+      const work = progress.total - progress.cache;
+      const done = Math.max(0, progress.processed - progress.cache);
+      const ratio = Math.min(1, done / work);
+      const filled = Math.round(ratio * 20);
+      const text = "Prefilling... " + "█".repeat(filled) + "░".repeat(20 - filled) + " " + Math.round(ratio * 100) + "%";
 
-    const getGeneratedTokenCount = (): number => {
-      if (completionTokensExact !== null) return completionTokensExact;
-      if (generatedChunks <= 0 && generatedChars <= 0) return 0;
-      return Math.max(generatedChunks, Math.round(generatedChars / MIN_CHARS_PER_TOKEN));
-    };
-
-    const isPrefillComplete = (): boolean => {
-      if (!currentProgress?.total || currentProgress.processed === undefined) return false;
-      return currentProgress.processed >= currentProgress.total || currentProgress.total <= prefillBaseline;
-    };
-
-    const getProgressMessage = (label: string): string | null => {
-      if (!hasReceivedPrefill || !currentProgress?.total || currentProgress.processed === undefined) return null;
-      const { processed, total, time_ms } = currentProgress;
-      const work = Math.max(0, total - prefillBaseline);
-      const done = Math.max(0, processed - prefillBaseline);
-      const pct = work > 0 ? (done / work) * 100 : 100;
-      const filled = Math.min(20, Math.max(0, Math.round((pct / 100) * 20)));
-      let text = `''${label}... ''${"█".repeat(filled)}''${"░".repeat(20 - filled)} ''${pct.toFixed(0)}%`;
-      if (time_ms && done > 0) {
-        const remaining = total - processed;
-        let eta = remaining / (done / (time_ms / 1000));
-        const predicted = estimateEtaSec(done, work);
-        if (predicted > 0) eta = predicted;
-        const deltaProcessed = processed - prevProcessed;
-        const deltaTimeMs = time_ms - prevTimeMs;
-        const tps = deltaTimeMs > 0 && deltaProcessed > 0
-          ? deltaProcessed / (deltaTimeMs / 1000)
-          : done / (time_ms / 1000);
-        text += ` · ''${formatDuration(eta)} · ''${tps.toFixed(1)} tok/s`;
+      // The first report has nothing to measure a rate against
+      const tokens = previous ? progress.processed - previous.processed : 0;
+      const ms = previous ? progress.time_ms - previous.time_ms : 0;
+      if (tokens > 0 && ms > 0) {
+        rateHistory.push({ processed: done, tps: tokens / (ms / 1000) });
+        if (rateHistory.length > MAX_RATE_POINTS) rateHistory.shift();
       }
-      return text;
-    };
-
-    const showSummaryWidget = (line: string) => {
-      if (!uiRef || !hasUIRef || lastWidgetLine === line) return;
-      lastWidgetLine = line;
-      widgetVisible = true;
-      try {
-        uiRef.setWidget(WIDGET_KEY, [line]);
-      } catch {
-        widgetVisible = false;
-      }
-    };
-
-    const hideSummaryWidget = () => {
-      lastWidgetLine = null;
-      if (!widgetVisible) return;
-      widgetVisible = false;
-      try {
-        uiRef?.setWidget(WIDGET_KEY, undefined);
-      } catch {
-        // Ignore UI errors (e.g. mode without widget support)
-      }
-    };
-
-    const updateProgressDisplay = () => {
-      if (!uiRef || !hasUIRef) return;
-      if (phase === "chat") {
-        hideSummaryWidget();
-        const msg = getProgressMessage("Prefilling");
-        if (msg === null) return;
-        if (isPrefillComplete()) uiRef.setWorkingMessage();
-        else uiRef.setWorkingMessage(msg);
-        return;
-      }
-      if (isPrefillComplete()) {
-        const tokens = getGeneratedTokenCount();
-        if (tokens <= 0) hideSummaryWidget();
-        else showSummaryWidget(`Generating... ''${formatTokenCount(tokens)} tok`);
-        return;
-      }
-      const msg = getProgressMessage("Prefilling");
-      if (msg !== null) showSummaryWidget(msg);
+      const latest = rateHistory.at(-1);
+      if (!latest) return text;
+      const eta = estimateEtaSec(done, work);
+      return text + " · " + formatDuration(eta > 0 ? eta : (work - done) / latest.tps) + " · " + latest.tps.toFixed(1) + " tok/s";
     };
 
     const resetProgress = () => {
-      currentProgress = null;
-      prevProcessed = 0;
-      prevTimeMs = 0;
-      prefillBaseline = 0;
-      hasReceivedPrefill = false;
+      previous = undefined;
       rateHistory.length = 0;
-      generatedChunks = 0;
-      generatedChars = 0;
-      completionTokensExact = null;
     };
 
-    const endSummarizationPhase = () => {
-      phase = "chat";
-      resetProgress();
-      if (uiRef && hasUIRef) hideSummaryWidget();
+    const readChunks = async (body: ReadableStream<Uint8Array>, onChunk: (chunk: any) => void) => {
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for await (const bytes of body) {
+        buffer += decoder.decode(bytes, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop()!;
+        for (const line of lines) {
+          if (line.startsWith("data: {")) onChunk(JSON.parse(line.slice(6)));
+        }
+      }
+    };
+
+    let endSummary = () => {};
+
+    // Pi's spinner ignores the working message while summarising so the progress
+    // is shown in a widget above the editor instead
+    const beginSummary = (ctx: ExtensionContext, signal: AbortSignal) => {
+      endSummary();
+      if (!ctx.hasUI || ctx.model?.provider !== "llama.cpp") return;
+      const { ui } = ctx;
+      const originalFetch = globalThis.fetch;
+      let ended = false;
+      let shown: string | undefined;
+      const show = (line: string | undefined) => {
+        if (ended || line === shown) return;
+        shown = line;
+        ui.setWidget(WIDGET_KEY, line === undefined ? undefined : [line]);
+      };
+
+      const summaryFetch: typeof fetch = async (input, init) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (ended || !url.endsWith("/chat/completions") || typeof init?.body !== "string") return originalFetch(input, init);
+        const response = await originalFetch(input, {
+          ...init,
+          body: JSON.stringify({ ...JSON.parse(init.body), return_progress: true }),
+        });
+        if (!response.ok || !response.body) return response;
+
+        resetProgress();
+        // Usage is only reported at the end so until then estimate the tokens.
+        // Speculative decoding can put several in one chunk.
+        let chunks = 0;
+        let chars = 0;
+        void readChunks(response.clone().body!, (chunk) => {
+          const progress: Progress | undefined = chunk.prompt_progress;
+          if (progress) {
+            show(progress.processed < progress.total ? progressMessage(progress) : undefined);
+            previous = progress;
+          }
+          const delta = chunk.choices?.[0]?.delta;
+          const text = (delta?.reasoning_content ?? "") + (delta?.content ?? "");
+          if (!text) return;
+          chunks++;
+          chars += text.length;
+          const tokens = Math.max(chunks, Math.round(chars / 6));
+          show("Generating... " + (tokens < 1000 ? tokens : (tokens / 1000).toFixed(1) + "k") + " tok");
+        })
+          // Pi handles errors and aborts through its own copy of the response
+          .catch(() => undefined)
+          .finally(() => show(undefined));
+        return response;
+      };
+
+      endSummary = () => {
+        show(undefined);
+        ended = true;
+        signal.removeEventListener("abort", endSummary);
+        if (globalThis.fetch === summaryFetch) globalThis.fetch = originalFetch;
+        endSummary = () => {};
+      };
+      // No event is sent when a branch summary is cancelled
+      signal.addEventListener("abort", endSummary);
+      globalThis.fetch = summaryFetch;
     };
 
     export default function (pi: ExtensionAPI) {
-      pi.on("before_provider_request", (event, ctx) => {
-        uiRef = ctx.ui;
-        hasUIRef = ctx.hasUI;
-        if (ctx.model?.provider !== "llama.cpp" || !event.payload || typeof event.payload !== "object") return;
-        active = true;
-        resetProgress();
-        return { ...(event.payload as Record<string, unknown>), return_progress: true };
-      });
-
-      pi.on("provider_stream_event", (event) => {
-        const chunk = event.data as {
-          prompt_progress?: { total?: number; processed?: number; time_ms?: number };
-          choices?: { delta?: Record<string, unknown> }[];
-          usage?: { completion_tokens?: number };
-        } | null;
-        if (!chunk || typeof chunk !== "object") return;
-
-        if (chunk.prompt_progress) {
-          const p = chunk.prompt_progress;
-          if (!hasReceivedPrefill) prefillBaseline = p.processed ?? 0;
-          if (currentProgress) {
-            prevProcessed = currentProgress.processed ?? 0;
-            prevTimeMs = currentProgress.time_ms ?? 0;
-          }
-          currentProgress = p;
-          hasReceivedPrefill = true;
-          const deltaP = (p.processed ?? 0) - prevProcessed;
-          const deltaT = (p.time_ms ?? 0) - prevTimeMs;
-          if (deltaT > 0 && deltaP > 0) {
-            rateHistory.push({ processed: Math.max(0, (p.processed ?? 0) - prefillBaseline), tps: deltaP / (deltaT / 1000) });
-            if (rateHistory.length > MAX_RATE_POINTS) rateHistory.shift();
-          }
-        }
-
-        const delta = chunk.choices?.[0]?.delta;
-        if (delta) {
-          const text =
-            (typeof delta.content === "string" ? delta.content : "") +
-            (typeof delta.reasoning_content === "string" ? delta.reasoning_content : "");
-          if (text) {
-            generatedChunks++;
-            generatedChars += text.length;
-          }
-        }
-        if (typeof chunk.usage?.completion_tokens === "number" && chunk.usage.completion_tokens >= 0) {
-          completionTokensExact = chunk.usage.completion_tokens;
-        }
-        updateProgressDisplay();
-      });
-
-      pi.on("message_end", (event, ctx) => {
-        if (event.message.role !== "assistant") return;
-        active = false;
-        if (ctx.hasUI) ctx.ui.setWorkingMessage();
-      });
-
-      pi.on("session_before_compact", (_event, ctx) => {
-        uiRef = ctx.ui;
-        hasUIRef = ctx.hasUI;
-        phase = "compaction";
-        resetProgress();
-      });
-      pi.on("session_compact", () => endSummarizationPhase());
-      pi.on("session_compact_failed", () => endSummarizationPhase());
-
+      pi.on("session_before_compact", (event, ctx) => beginSummary(ctx, event.signal));
+      pi.on("session_compact", () => endSummary());
+      pi.on("session_compact_failed", () => endSummary());
       pi.on("session_before_tree", (event, ctx) => {
-        if (!event.preparation?.userWantsSummary) return;
-        uiRef = ctx.ui;
-        hasUIRef = ctx.hasUI;
-        phase = "branch";
+        if (event.preparation.userWantsSummary) beginSummary(ctx, event.signal);
+      });
+      pi.on("session_tree", () => endSummary());
+      // Or when one fails
+      pi.on("before_agent_start", () => endSummary());
+      pi.on("session_shutdown", () => endSummary());
+
+      pi.on("before_provider_request", (event, ctx) => {
         resetProgress();
-      });
-      pi.on("session_tree", () => endSummarizationPhase());
-
-      pi.on("agent_start", () => {
-        // Self-heal: a missed end event must not keep chat turns in the summary phase.
-        if (phase !== "chat" && !active) endSummarizationPhase();
+        active = ctx.hasUI && ctx.model?.provider === "llama.cpp" && !!event.payload && typeof event.payload === "object";
+        if (active) return { ...(event.payload as Record<string, unknown>), return_progress: true };
       });
 
-      pi.on("turn_end", (_event, ctx) => {
-        if (ctx.hasUI) ctx.ui.setWorkingMessage();
-        if (phase === "chat") hideSummaryWidget();
+      pi.on("provider_stream_event", (event, ctx) => {
+        if (!active) return;
+        const progress = (event.data as { prompt_progress?: Progress } | null)?.prompt_progress;
+        if (!progress) return;
+        ctx.ui.setWorkingMessage(progress.processed < progress.total ? progressMessage(progress) : undefined);
+        previous = progress;
       });
 
-      pi.on("session_shutdown", () => {
-        if (uiRef && hasUIRef) hideSummaryWidget();
-        uiRef = undefined;
-        hasUIRef = false;
-        phase = "chat";
+      // Also runs when a request fails or is aborted while prefilling
+      pi.on("message_end", (event, ctx) => {
+        if (event.message.role !== "assistant" || !active) return;
         active = false;
-        resetProgress();
+        ctx.ui.setWorkingMessage();
       });
     }
   '';

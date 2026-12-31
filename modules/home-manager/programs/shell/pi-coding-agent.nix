@@ -16,6 +16,13 @@ let
   # IDs must match the llama-cpp worker model names on ncase-m1
   defaultModel = "muse-glimmer-1.5-30b";
 
+  # Pi caches compiled extensions here. Created on the host because the jail
+  # can only mount directories that exist.
+  mountCache = codingAgent.jailCombinators.add-runtime ''
+    ${lib.getExe' pkgs.coreutils "mkdir"} -p ~/.cache/pi
+    RUNTIME_ARGS+=(--bind ~/.cache/pi ~/.cache/pi)
+  '';
+
   package = codingAgent.jail {
     name = "pi";
     pkg = pkgs.pi-coding-agent;
@@ -26,10 +33,12 @@ let
       PI_CODING_AGENT_DIR = configDir;
       PI_OFFLINE = "1";
       LLAMA_BASE_URL = "https://llm.${fqDomain}";
+      EDITOR = lib.getExe pkgs.${lib.ns}.nvim;
     };
     extraPkgs = [ pkgs.nodejs_latest ];
     # Only set by pi-hass, which passes the MCP server URL to the jail
     extraFwdEnv = [ "PI_HASS_MCP_URL" ];
+    extraJailOptions = [ mountCache ];
   };
 
   inherit (osConfig.${lib.ns}.core.device) hassIntegration;
@@ -673,10 +682,8 @@ let
       esac
       host=''${1:?"$usage"}
 
-      # Brackets stop pgrep matching the remote shell running it
-      running='pi-monorepo/dist/[b]undle|bin/[.]pi-wrapped'
-      # shellcheck disable=SC2029
-      if pgrep -f "$running" >/dev/null || ssh "$host" "pgrep -f '$running'" >/dev/null; then
+      # Pi sets its process title to "pi"
+      if pgrep -x pi >/dev/null || ssh "$host" pgrep -x pi >/dev/null; then
         echo "Close all Pi sessions on both hosts before syncing" >&2
         exit 1
       fi
@@ -795,5 +802,8 @@ in
   ]
   ++ lib.optional hassIntegration.enable piHass;
 
-  ns.persistence.directories = [ ".config/pi" ];
+  ns.persistence.directories = [
+    ".cache/pi"
+    ".config/pi"
+  ];
 }

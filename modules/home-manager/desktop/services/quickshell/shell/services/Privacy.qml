@@ -57,7 +57,7 @@ Singleton {
 
     // Not volume meters, filters like noise suppression or our dictation
     function isApplication(properties: var): bool {
-        return properties["stream.monitor"] !== "true" && !properties["node.link-group"] && !/voxtype/i.test(`${properties["application.name"]} ${properties["node.name"]}`);
+        return properties["stream.monitor"] !== "true" && !properties["node.link-group"] && !/dictation/i.test(`${properties["application.name"]} ${properties["node.name"]}`);
     }
 
     function name(node: PwNode): string {

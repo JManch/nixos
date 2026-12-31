@@ -15,12 +15,12 @@ Singleton {
         Activity {
             active: Dictation.active
             icon: Dictation.recording ? "󰍬" : "󰦨"
-            text: !Dictation.recording ? "Transcribing" : Dictation.ending ? `Stopping in ${Dictation.remaining}s` : `Recording ${Format.timer(Dictation.elapsed)}`
+            text: !Dictation.recording ? "Transcribing" : `Recording ${Format.timer(Dictation.elapsed)}`
             color: Dictation.recording ? Theme.red : Theme.accent
             levels: Dictation.recording && Audio.source ? Dictation.levels : []
             overlay: true
             peekable: false
-            onRightClicked: Config.run(Config.values.dictationCancelCommand)
+            onRightClicked: Dictation.cancel()
         },
         Activity {
             active: Recorder.active

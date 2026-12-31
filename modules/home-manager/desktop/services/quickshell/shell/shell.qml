@@ -53,6 +53,28 @@ ShellRoot {
         }
     }
 
+    GlobalShortcut {
+        appid: "shell"
+        name: "dictate"
+        description: "Hold or tap to dictate"
+        onPressed: Dictation.press()
+        onReleased: Dictation.release()
+    }
+
+    GlobalShortcut {
+        appid: "shell"
+        name: "dictation-copy"
+        description: "Copy the last dictation"
+        onPressed: Dictation.copyLast()
+    }
+
+    GlobalShortcut {
+        appid: "shell"
+        name: "dictation-toggle-cpu"
+        description: "Switch between using the GPU and CPU for dictation"
+        onPressed: Dictation.toggleCpu()
+    }
+
     // qs -c shell ipc call <target> <function> [args]
 
     IpcHandler {
@@ -60,6 +82,14 @@ ShellRoot {
 
         function toggle(): void {
             BarState.setHidden(Panels.focusedScreen, !BarState.isHidden(Panels.focusedScreen));
+        }
+    }
+
+    IpcHandler {
+        target: "dictation"
+
+        function cancel(): void {
+            Dictation.cancel();
         }
     }
 

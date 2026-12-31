@@ -38,7 +38,7 @@
         wluma.enable = false;
         hypridle.enable = true;
         darkman.enable = true;
-        voxtype.enable = true;
+        dictation.enable = true;
 
         lan-mouse = {
           enable = true;

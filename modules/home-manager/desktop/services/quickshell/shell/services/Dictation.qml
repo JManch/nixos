@@ -5,21 +5,28 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Pipewire
 
-// State of the dictation daemon, which it writes to files in the runtime directory
+// Transcribes what we say and pastes it into the focused window
 Singleton {
     id: root
 
-    readonly property bool recording: status === "recording" || status === "streaming"
-    readonly property bool transcribing: status === "transcribing" || status === "outputting"
+    // Null if disabled
+    readonly property var commands: Config.values.dictation ?? null
+    readonly property string file: `${Quickshell.env("XDG_RUNTIME_DIR")}/dictation.raw`
+
+    property bool recording: false
+    property bool transcribing: false
     readonly property bool active: recording || transcribing
 
-    property string status
+    // Useful when something else needs the VRAM
+    property bool useCpu: false
+    property string last
+    // When the key was pressed whilst it's held to record, otherwise 0
+    property real heldSince: 0
+    // The microphone if we unmuted it. The default could change whilst recording.
+    property PwNode unmuted: null
+
     // Seconds since the recording started
     property int elapsed: 0
-    // When the recording stops by itself, 0 if unknown
-    property int limit: 0
-    readonly property int remaining: Math.max(0, limit - elapsed)
-    readonly property bool ending: limit > 0 && remaining <= 15
     // Most recent microphone levels from 0 to 1
     property list<real> levels: Array(8).fill(0)
 
@@ -28,51 +35,146 @@ Singleton {
         levels = Array(8).fill(0);
     }
 
-    component StateFile: FileView {
-        required property string name
-
-        path: Config.values.dictationStateDir ? `${Quickshell.env("XDG_RUNTIME_DIR")}/${Config.values.dictationStateDir}/${name}` : ""
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
+    // Holding the key records until it's released. Tapping it keeps recording until it's
+    // pressed again.
+    function press(): void {
+        heldSince = 0;
+        if (recording)
+            stop();
+        else if (start())
+            heldSince = Date.now();
     }
 
-    // Only exists during a recording
-    StateFile {
-        name: "recording.json"
-        onLoaded: root.limit = JSON.parse(text()).max_duration_secs
-        onLoadFailed: root.limit = 0
+    function release(): void {
+        if (heldSince && Date.now() - heldSince >= 300)
+            stop();
+        heldSince = 0;
     }
 
-    // How the last recording ended. The daemon sends notifications for failures because
-    // they explain how to recover the recording.
-    StateFile {
-        name: "outcome.json"
-        onLoaded: {
-            const { outcome, at_ms } = JSON.parse(text());
-            const message = ({ no_speech: "No speech detected", empty: "Nothing transcribed" })[outcome];
-            // It's still there after restarting
-            if (message && Date.now() - at_ms < 3000)
-                Osd.showStatus("󰍭", "Dictation", message, "off");
+    function start(): bool {
+        // Processes take a moment to exit after cancelling
+        if (!commands || recorder.running || transcriber.running)
+            return false;
+        if (!Audio.source) {
+            showStatus("No microphone", "alert");
+            return false;
+        }
+        if (Audio.source.audio.muted) {
+            unmuted = Audio.source;
+            unmuted.audio.muted = false;
+        }
+        recording = true;
+        recorder.running = true;
+        // Loads the model whilst we're talking then waits for its input to be closed
+        transcriber.stdinEnabled = true;
+        transcriber.running = true;
+        return true;
+    }
+
+    function stop(): void {
+        if (recording)
+            tail.start();
+    }
+
+    function cancel(): void {
+        reset();
+        transcriber.running = false;
+    }
+
+    function reset(): void {
+        recording = false;
+        transcribing = false;
+        tail.stop();
+        recorder.running = false;
+        remute();
+    }
+
+    function remute(): void {
+        if (unmuted?.audio)
+            unmuted.audio.muted = true;
+        unmuted = null;
+    }
+
+    function copyLast(): void {
+        if (last)
+            Quickshell.execDetached([...commands.copy, last]);
+        showStatus(last ? "Copied last dictation" : "Nothing to copy", last ? "on" : "alert");
+    }
+
+    function toggleCpu(): void {
+        useCpu = !useCpu;
+        showStatus(`Using the ${useCpu ? "CPU" : "GPU"}`, "on");
+    }
+
+    function showStatus(status: string, tone: string): void {
+        Osd.showStatus(tone === "on" ? "󰍬" : "󰍭", "Dictation", status, tone);
+    }
+
+    Process {
+        id: recorder
+
+        command: [...root.commands?.record ?? [], root.file]
+        onExited: {
+            if (!root.recording)
+                return;
+            root.remute();
+            root.recording = false;
+            root.transcribing = true;
+            transcriber.stdinEnabled = false;
         }
     }
 
-    StateFile {
-        name: "state"
-        onLoaded: {
-            // Empty if we happen to read it in the middle of a write
-            const status = text().trim();
-            if (status)
-                root.status = status;
+    Process {
+        id: transcriber
+
+        command: [...root.commands?.transcribe ?? [], root.useCpu ? "cpu" : "auto", root.file]
+        stdout: StdioCollector {
+            id: output
         }
-        onLoadFailed: root.status = ""
+        stderr: StdioCollector {
+            id: errors
+        }
+        onExited: exitCode => {
+            // Cancelled
+            if (!root.active)
+                return;
+            root.reset();
+            const text = output.text.trim();
+            if (exitCode !== 0) {
+                console.warn(`Dictation failed: ${errors.text}`);
+                root.showStatus("Transcription failed", "alert");
+            } else if (!text) {
+                root.showStatus("Nothing transcribed", "off");
+            } else {
+                root.last = text;
+                Quickshell.execDetached([...root.commands.paste, text]);
+            }
+        }
+    }
+
+    // Finish the last word if the key is released too early
+    Timer {
+        id: tail
+
+        interval: 200
+        onTriggered: recorder.running = false
     }
 
     Timer {
         interval: 1000
         running: root.recording
         repeat: true
-        onTriggered: root.elapsed++
+        onTriggered: {
+            root.elapsed++;
+            // Probably forgotten about
+            if (root.elapsed >= 15 * 60)
+                root.stop();
+        }
+    }
+
+    // Mute is only available on tracked nodes
+    PwObjectTracker {
+        objects: [root.unmuted]
     }
 
     PwNodePeakMonitor {

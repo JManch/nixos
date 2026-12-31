@@ -96,7 +96,7 @@ in
         hypridle.enable = true;
         wayvnc.enable = true;
         hyprsunset.enable = true;
-        voxtype.enable = true;
+        dictation.enable = true;
 
         lan-mouse = {
           enable = true;

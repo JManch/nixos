@@ -51,8 +51,7 @@ let
   shellConfig = {
     inherit hostname;
     inherit (cfg)
-      dictationStateDir
-      dictationCancelCommand
+      dictation
       indicators
       wallpapers
       ;
@@ -256,16 +255,18 @@ in
       }
     );
 
-    dictationStateDir = nullOrStr ''
-      Directory containing the state files of voxtype, relative to
-      $XDG_RUNTIME_DIR. Displayed in the center of the bar whilst recording or
-      transcribing. The directory must exist before the shell starts.
-    '';
-
-    dictationCancelCommand = nullOrStr ''
-      Command that discards the current dictation. Runs when right clicking the
-      dictation state in the bar.
-    '';
+    dictation = mkOption {
+      type = with types; nullOr (attrsOf (listOf (either str package)));
+      default = null;
+      description = ''
+        Commands used for dictation, null to disable it:
+        - record: writes raw audio to a file until it's terminated
+        - transcribe: loads the model, waits for its input to be closed and then prints
+          what was said in the file. Takes "auto" or "cpu" before the file.
+        - paste: pastes text into the focused window
+        - copy: copies text
+      '';
+    };
 
     indicators = mkOption {
       type = types.attrsOf (

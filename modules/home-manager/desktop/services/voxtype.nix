@@ -146,6 +146,8 @@ let
         tap_ms=300
         # Contains when the key was pressed whilst it's held to record
         held="$XDG_RUNTIME_DIR/voxtype-held"
+        # Contains the microphone to mute after recording and which press unmuted it
+        remute="$XDG_RUNTIME_DIR/voxtype-remute"
         now=$(date +%s%3N)
 
         # Ensures that a quick tap is not released before it has started
@@ -156,11 +158,46 @@ let
           [[ $(${voxtype} status --format text) == "recording" ]]
         }
 
+        # Mutes the microphone again once the recording ends, however that happens. Waits
+        # for the state to change because recording continues briefly after being stopped.
+        remute_after() {
+          state="$XDG_RUNTIME_DIR/voxtype/state"
+          capturing() { [[ $(cat "$state" 2>/dev/null) == "recording" ]]; }
+
+          # The daemon ignores us if it's still busy with the last dictation
+          for (( i = 0; i < 20; i++ )); do
+            if capturing; then break; fi
+            sleep 0.1
+          done
+          while capturing; do sleep 0.1; done
+
+          exec 9>"$XDG_RUNTIME_DIR/voxtype-record.lock"
+          flock 9
+          # A newer recording takes over responsibility for muting
+          read -r owner source < "$remute" || exit 0
+          [[ $owner == "$1" ]] || exit 0
+          rm "$remute"
+          wpctl set-mute "$source" 1
+        }
+
         start() {
           systemctl is-active --quiet --user voxtype.service || exit 1
           # @DEFAULT_AUDIO_SOURCE@ can resolve to a sink if no sources exist
           wpctl inspect @DEFAULT_AUDIO_SOURCE@ | grep 'media\.class' | grep -q '"Audio/Source' || exit 1
-          wpctl set-mute @DEFAULT_AUDIO_SOURCE@ 0
+          # The default could change whilst recording so remember which one we unmuted
+          source=$(wpctl inspect @DEFAULT_AUDIO_SOURCE@ | grep -oP '^id \K\d+')
+          if [[ $(wpctl get-volume "$source") == *MUTED* ]]; then
+            echo "$now $source" > "$remute"
+          elif [[ -e $remute ]]; then
+            # Only unmuted because the last recording hasn't muted it again yet
+            read -r _ previous < "$remute"
+            echo "$now $previous" > "$remute"
+          fi
+          if [[ -e $remute ]]; then
+            # Must not inherit the lock
+            remute_after "$now" 9>&- &
+          fi
+          wpctl set-mute "$source" 0
           ${voxtype} record start || exit 1
           echo "$now" > "$held"
         }

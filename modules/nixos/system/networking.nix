@@ -31,9 +31,9 @@ let
     mkOption
     types
     ;
-  inherit (lib.${ns}) addPatches wrapHyprlandMoveToActive mkHyprlandCenterFloatRule;
+  inherit (lib.${ns}) wrapHyprlandMoveToActive mkHyprlandCenterFloatRule;
   inherit (config.${ns}.core) home-manager;
-  inherit (config.${ns}.system) desktop;
+  inherit (config.${ns}.system) desktop impermanence;
   homeFirewall = config.${ns}.hmNs.firewall;
   osd = lib.${ns}.osdCommand pkgs config.${ns}.hmNs.desktop.services.quickshell;
   rfkill = getExe' pkgs.util-linux "rfkill";
@@ -170,6 +170,8 @@ in
     "Custom wireless config should not be used with networkmanager"
     (cfg.wireless.eduroam -> cfg.wireless.backend == "iwd")
     "Eduroam only works with IWD backend"
+    (cfg.wireless.enable && impermanence.enable -> cfg.wireless.backend != "wpa_supplicant")
+    "The wpa_supplicant backend cannot save networks on impermanence hosts, use IWD"
   ];
 
   nixpkgs.overlays = [
@@ -179,15 +181,6 @@ in
       # https://gitlab.com/craftyguy/networkd-dispatcher/-/issues/55
       networkd-dispatcher = lib.${ns}.addPatches prev.networkd-dispatcher [
         "networkd-dispatcher-wait-for-interface.patch"
-      ];
-
-      wpa_supplicant = addPatches prev.wpa_supplicant [
-        # We want to persist /etc/wpa_supplicant.conf with a bind mount but
-        # wpa_supplicant renames a temporary file to modify the config. This
-        # doesn't work with bind mounts due to "device or resource busy" error.
-        # Patch works around this by copying file contents instead of renaming.
-        # https://github.com/nix-community/impermanence/issues/175
-        "wpa-supplicant-impermanence-config-rename.patch"
       ];
     })
   ];
@@ -341,11 +334,6 @@ in
       '') inputs.nix-resources.secrets.iwdNetworks}
     '';
   };
-
-  # To persist imperatively configured networks
-  ns.persistence.files = optional (
-    cfg.wireless.enable && cfg.wireless.backend == "wpa_supplicant"
-  ) "/etc/wpa_supplicant.conf";
 
   services.resolved.enable = cfg.resolved.enable;
 

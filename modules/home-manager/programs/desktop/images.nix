@@ -12,6 +12,8 @@
 
   ns.desktop.xdg.removeMimeTypePackages = [ pkgs.gthumb ];
 
+  ns.desktop.hyprland.windowRules."hypriv" = lib.${lib.ns}.mkHyprlandCenterFloatRule "hypriv" 75 75;
+
   programs.zsh.shellAliases = {
     img-edit = "gthumb";
     screenshot-edit = "gthumb ${config.xdg.userDirs.pictures}/screenshots/*(.om[1])";

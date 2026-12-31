@@ -197,7 +197,11 @@ in
               printf '\e]133;A\a'
             }
 
+            # Commands that only follow something never finish so they shouldn't count as working
+            local zellij_follow_regex='(^|[|;&[:cntrl:]] *)(sudo )?((journalctl|tail) ([^|;&]* )?(-[a-zA-Z]*[fF]|--follow)|dmesg ([^|;&]* )?(-[a-zA-Z]*w|--follow)|(watch|ping) )'
+
             function preexec_zellij_command_status() {
+              [[ $3 =~ $zellij_follow_regex ]] && return
               zellij_command_running=1
               printf '\e]133;C;cmdline=%s\a' "''${(q)1}"
             }

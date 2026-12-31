@@ -325,7 +325,7 @@ in
 
           while :; do
             read -r -p "Enter path to nix-resources repo: " nix_resources
-            if [[ -f "$nix_resources/secrets/secrets.nix" ]]; then
+            if [[ -f "$nix_resources/secrets/agenix-rules.nix" ]]; then
               break
             else
               echo "Error: '$nix_resources' is not a valid path (flake.nix not found)" >&2

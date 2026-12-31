@@ -127,11 +127,28 @@ let
 
   # The context size that llama-cpp loads a model with depends on how much VRAM
   # is free. Pi's llama.cpp provider reads the actual size but only refreshes at
-  # startup, which PI_OFFLINE disables, or when running /llama.
+  # startup, which PI_OFFLINE disables, or when running /llama. Until a model has
+  # been loaded once the server only knows its trained context, which is far
+  # larger than what fits, so fit-ctx is used instead.
   contextExtension = pkgs.writeText "pi-context.ts" ''
     import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
     const provider = "llama.cpp";
+
+    // The minimum context of an unloaded model, if `contextWindow` is just its
+    // trained context rather than a size it previously ran with
+    const fitContext = async (id: string, contextWindow: number): Promise<number | undefined> => {
+      const headers = process.env.LLAMA_API_KEY ? { Authorization: "Bearer " + process.env.LLAMA_API_KEY } : undefined;
+      const url = process.env.LLAMA_BASE_URL!.replace(/\/+$/, "") + "/models";
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(3000) });
+      const { data } = (await response.json()) as { data: any[] };
+      const entry = data.find((model) => model.id === id);
+      if (!entry || entry.meta?.n_ctx || entry.context_length !== contextWindow) return;
+      const args: string[] = entry.status?.args ?? [];
+      const index = args.indexOf("--fit-ctx");
+      const size = index === -1 ? 0 : Number(args[index + 1]);
+      return size > 0 && size < contextWindow ? size : undefined;
+    };
 
     export default function (pi: ExtensionAPI) {
       const sync = async (ctx: ExtensionContext) => {
@@ -143,15 +160,24 @@ let
         await ctx.modelRegistry
           .refresh({ providers: [provider], allowNetwork: true, signal: AbortSignal.timeout(3000) })
           .catch(() => undefined);
-        const model = ctx.modelRegistry.find(provider, id);
-        if (!model || model.contextWindow === ctx.model?.contextWindow) return;
+        let model = ctx.modelRegistry.find(provider, id);
+        if (!model) return;
+        const size = await fitContext(id, model.contextWindow).catch(() => undefined);
+        if (size) model = { ...model, contextWindow: size, maxTokens: size };
+        const current = ctx.model;
+        // Another model was selected while refreshing
+        if (!missing && current?.id !== id) return;
+        if (model.contextWindow === current?.contextWindow && model.reasoning === current.reasoning) return;
         const thinking = pi.getThinkingLevel();
         await pi.setModel(model);
-        // Setting the model resets the level to the default
-        if (!missing) pi.setThinkingLevel(thinking);
+        // Setting the model resets the level to the default. Keep the default if
+        // the level was only off because thinking support wasn't known until the
+        // model loaded.
+        if (!missing && current!.reasoning) pi.setThinkingLevel(thinking);
       };
 
       pi.on("session_start", (_event, ctx) => sync(ctx));
+      pi.on("model_select", (_event, ctx) => sync(ctx));
       // The first request loads the model. This is awaited so the size is
       // correct before Pi checks if it needs to compact.
       pi.on("message_end", async (event, ctx) => {

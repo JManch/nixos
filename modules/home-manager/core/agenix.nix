@@ -1,4 +1,13 @@
-{ config, inputs }:
+{
+  lib,
+  config,
+  inputs,
+  osConfig,
+  vmVariant,
+}:
+let
+  inherit (lib) ns;
+in
 {
   enableOpt = false;
 
@@ -7,5 +16,9 @@
     nix-resources.homeManagerModules.secrets
   ];
 
-  age.identityPaths = [ "${config.home.homeDirectory}/.ssh/agenix_ed25519_key" ];
+  # Read straight from persist so that the key doesn't need a bind mount
+  age.identityPaths = [
+    (lib.${ns}.impermanencePrefix osConfig "${config.xdg.configHome}/age/agenix_key")
+  ];
+  age.enable = lib.mkIf vmVariant (lib.mkVMOverride false);
 }

@@ -70,7 +70,7 @@ let
       cp "$bootstrap_kit/joshua/id_ed25519.pub" "$ssh_dir"
 
       # Hardcode ncase-m1 as we definitely have the access tokens encrypted for this host
-      if access_tokens=$(age -d -i "$bootstrap_kit/ncase-m1/ssh_host_ed25519_key" "''${NIX_ACCESS_TOKENS:-${self.inputs.nix-resources}/secrets/nix-access-tokens.age}"); then
+      if access_tokens=$(age -d -i "$bootstrap_kit/ncase-m1/agenix_key" "''${NIX_ACCESS_TOKENS:-${self.inputs.nix-resources}/secrets/nix-access-tokens.age}"); then
         export NIX_CONFIG="$access_tokens"
       else
         echo "Error: Failed to decrypt nix access tokens"

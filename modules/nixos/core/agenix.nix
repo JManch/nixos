@@ -7,6 +7,9 @@
 let
   inherit (lib) ns;
   inherit (inputs) agenix nix-resources;
+  # Agenix decrypts before impermanence creates mounts so the key has to be read
+  # straight from persist
+  keyDir = lib.${ns}.impermanencePrefix config "/etc/agenix";
   scriptInputs = [
     pkgs.fd
     pkgs.${ns}.bootstrap-kit
@@ -31,10 +34,11 @@ let
       }
       trap cleanup EXIT
 
-      bootstrap-kit decrypt "$bootstrap_kit"
+      # Use the kit from the working tree as the pinned one might be outdated
+      BOOTSTRAP_KIT="$PWD/bootstrap-kit.tar.age" bootstrap-kit decrypt "$bootstrap_kit"
 
       keys=""
-      for file in $(fd --base-directory "$bootstrap_kit" --absolute-path --type file --exclude "*.pub" "ssh_host_ed25519_key|agenix_ed25519_key"); do
+      for file in $(fd --base-directory "$bootstrap_kit" --absolute-path --type file --exclude "*.pub" "ssh_host_ed25519_key|agenix_key"); do
         keys+=" -i $file"
       done
 
@@ -90,9 +94,9 @@ in
     rekeySecretScript
   ];
 
-  # Agenix decrypts before impermanence creates mounts so we have to get key
-  # from persist
-  age.identityPaths = [
-    (lib.${ns}.impermanencePrefix config "/etc/ssh/ssh_host_ed25519_key")
-  ];
+  age.identityPaths = [ "${keyDir}/agenix_key" ];
+
+  # VMs run as an unprivileged user so they should never have access to host
+  # keys. Services that need secrets will fail to start.
+  virtualisation.vmVariant.age.enable = lib.mkVMOverride false;
 }

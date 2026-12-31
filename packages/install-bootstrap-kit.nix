@@ -52,8 +52,21 @@ writeShellApplication {
     install -d -m700 "$root_dir/home/$username" "$root_dir/home/$admin_username"
     install -d -m700 "$root_dir/home/$username/.ssh" "$root_dir/home/$admin_username/.ssh"
 
+    install_user_keys() {
+      local keys="$bootstrap_kit/$1" home="$root_dir/home/$1"
+      if [[ -f $keys/agenix_key ]]; then
+        install -d -m700 "$home/.config" "$home/.config/age"
+        mv "$keys"/agenix_key* "$home/.config/age"
+      fi
+      mv "$keys"/* "$home/.ssh"
+    }
+
     # Host keys
     mv "$bootstrap_kit/$hostname"/ssh_host_ed25519_key* "$root_dir/etc/ssh"
+
+    # Agenix key
+    install -d -m700 "$root_dir/etc/agenix"
+    mv "$bootstrap_kit/$hostname"/agenix_key* "$root_dir/etc/agenix"
 
     # Nix store keys
     if [[ -f $bootstrap_kit/$hostname/nix_store_ed25519_key ]]; then
@@ -62,12 +75,12 @@ writeShellApplication {
 
     # User keys
     if [[ -d $bootstrap_kit/$username ]]; then
-      mv "$bootstrap_kit/$username"/* "$root_dir/home/$username/.ssh"
+      install_user_keys "$username"
     fi
 
     # Admin user keys
     if [[ -d $bootstrap_kit/$admin_username && -n "$(ls -A "$bootstrap_kit/$admin_username")" ]]; then
-      mv "$bootstrap_kit/$admin_username"/* "$root_dir/home/$admin_username/.ssh"
+      install_user_keys "$admin_username"
     fi
 
     # user:users

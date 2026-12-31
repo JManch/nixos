@@ -104,6 +104,8 @@ let
             }; do
               mkdir kit/$host
               ssh-keygen -q -t ed25519 -N "" -C "root@$host" -f kit/$host/ssh_host_ed25519_key
+              age-keygen -o kit/$host/agenix_key
+              age-keygen -y -o kit/$host/agenix_key.pub kit/$host/agenix_key
             done
             for user in ${
               toString (unique [
@@ -113,13 +115,15 @@ let
             }; do
               mkdir kit/$user
               ssh-keygen -q -t ed25519 -N "" -C "$user" -f kit/$user/id_ed25519
+              age-keygen -o kit/$user/agenix_key
+              age-keygen -y -o kit/$user/agenix_key.pub kit/$user/agenix_key
             done
             cp -r kit $out/kit
 
             ${lib.getExe mkpasswd} ${passphrase} | tr -d '\n' > $out/passwd
             echo "access-tokens = github.com=dummy" > $out/tokens
             for secret in passwd tokens; do
-              age -R kit/${hostname}/ssh_host_ed25519_key.pub -R kit/ncase-m1/ssh_host_ed25519_key.pub \
+              age -R kit/${hostname}/agenix_key.pub -R kit/ncase-m1/agenix_key.pub \
                 -o $out/secrets/$secret.age $out/$secret
             done
 
@@ -387,9 +391,12 @@ let
             check_key(
                 f"{root}/etc/ssh/ssh_host_ed25519_key", "root", "${hostname}/ssh_host_ed25519_key"
             )
+            check_key(f"{root}/etc/agenix/agenix_key", "root", "${hostname}/agenix_key")
             ${concatMapStringsSep "\n    "
               (user: ''
                 check_key(f"{root}/home/${user}/.ssh/id_ed25519", "${user}", "${user}/id_ed25519")
+                    check_key(f"{root}/home/${user}/.config/age/agenix_key", "${user}", "${user}/agenix_key")
+                    target.fail(f"ls {root}/home/${user}/.ssh/agenix_key*")
               '')
               (unique [
                 adminUsername

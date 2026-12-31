@@ -45,6 +45,8 @@ let
     let
       excludePaths = [
         "/var/nix-tmp"
+        "/etc/agenix"
+        "/home/${username}/.config/age"
         "/home/${username}/.mozilla"
       ]
       ++ map (p: p.filePath) config.${ns}.persistence.files

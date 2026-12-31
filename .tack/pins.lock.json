@@ -738,9 +738,9 @@
     "type": "github",
     "owner": "JManch",
     "repo": "nix-resources",
-    "rev": "8f7fcb00af238ac94f6dc45ad87d1422fe8062b6",
-    "narHash": "sha256-oLABlOjVniEKB80w4ivqaGXB/3/nuYszbJ5Uo7pZqw4=",
-    "lastModified": 1798566236
+    "rev": "840016d189b0ab3b58c2947525c078918e6a7c7a",
+    "narHash": "sha256-Rg3UHfYGdC8kj2wvaJfHxOWui/ZZyjqz63CIsRE4z4s=",
+    "lastModified": 1798741465
   },
   "nixos-hardware": {
     "type": "github",

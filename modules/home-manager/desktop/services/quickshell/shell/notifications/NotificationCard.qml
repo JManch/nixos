@@ -31,7 +31,16 @@ WindowShape {
     readonly property string image: entry?.image ?? ""
     readonly property bool imageIsFile: image.startsWith("image://icon//")
     readonly property bool imageIsIcon: !imageIsFile && image.startsWith("image://icon/")
-    readonly property string picture: imageIsFile ? image.replace("image://icon/", "file://") : !imageIsIcon && entry?.notification ? image : ""
+    // Applications can reuse the same path for different pictures, which would only be loaded
+    // once if the URL stayed the same. The query is ignored when opening the file.
+    readonly property string fileVersion: `?${entry?.time.getTime() ?? 0}`
+    readonly property string picture: {
+        if (imageIsFile)
+            return image.replace("image://icon/", "file://") + fileVersion;
+        if (image.startsWith("file:"))
+            return image + fileVersion;
+        return !imageIsIcon && entry?.notification ? image : "";
+    }
     readonly property string iconName: (imageIsIcon ? image : "") || (entry?.appIcon ?? "")
 
     signal dismissed

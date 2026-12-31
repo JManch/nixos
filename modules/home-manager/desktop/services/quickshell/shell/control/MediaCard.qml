@@ -6,8 +6,7 @@ import qs.services
 Rectangle {
     id: root
 
-    // Prefer whatever is playing
-    readonly property MprisPlayer player: Mpris.players.values.find(p => p.isPlaying) ?? Mpris.players.values[0] ?? null
+    readonly property MprisPlayer player: Media.player
 
     visible: player !== null
     implicitHeight: 72

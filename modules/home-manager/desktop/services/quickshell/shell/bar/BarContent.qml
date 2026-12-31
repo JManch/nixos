@@ -24,6 +24,8 @@ Item {
         spacing: 17
 
         Workspaces {
+            id: workspaces
+
             anchors.verticalCenter: parent.verticalCenter
             monitor: root.monitor
             maxWidth: Math.max(0, root.centerStart - left.x - (submap.visible ? submap.width + left.spacing : 0))
@@ -31,6 +33,11 @@ Item {
 
         Submap {
             id: submap
+        }
+
+        // Gets the space that the workspaces don't need
+        NowPlaying {
+            maxWidth: Math.min(450, workspaces.maxWidth - (workspaces.visible ? workspaces.width + left.spacing : 0))
         }
     }
 

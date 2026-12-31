@@ -1,71 +1,73 @@
 diff --git a/src/main/index.ts b/src/main/index.ts
-index 7533c157..35edc67e 100644
+index 22b19a7..62d7d91 100644
 --- a/src/main/index.ts
 +++ b/src/main/index.ts
-@@ -23,9 +23,11 @@ import {
+@@ -1,6 +1,7 @@
+ import type { UpdateCheckResult } from 'electron-updater';
+ 
+ import { is } from '@electron-toolkit/utils';
++import { execFile } from 'child_process';
+ import {
+     app,
+     BrowserWindow,
+@@ -22,7 +23,8 @@ import {
+ } from 'electron';
  import electronLocalShortcut from 'electron-localshortcut';
- import log from 'electron-log/main';
  import { AppImageUpdater, autoUpdater, MacUpdater, NsisUpdater } from 'electron-updater';
 -import { access, constants } from 'fs';
-+import { access, constants, createWriteStream } from 'fs';
++import { access, constants, writeFileSync } from 'fs';
++import { tmpdir } from 'os';
  import path, { join } from 'path';
  import semver from 'semver';
-+import { execFile } from 'child_process';
-+import { tmpdir } from 'os';
  
- import packageJson from '../../package.json';
- import { disableMediaKeys, enableMediaKeys } from './features/core/player/media-keys';
-@@ -956,6 +958,45 @@ ipcMain.on(
+@@ -1052,6 +1054,42 @@ ipcMain.on(
      },
  );
  
-+ipcMain.on('notify-send', (_event, args: string[]) => {
-+    const iconIndex = args.findIndex((a) => a.startsWith('--icon='));
++let latestNotification = 0;
 +
-+    if (iconIndex === -1) {
-+        execFile('notify-send', args, (error) => {
-+            if (error) {
-+                createLog({ message: `notify-send failed: ${error.message}`, type: 'error' });
++ipcMain.on('notify-send', async (_event, args: string[]) => {
++    const notification = ++latestNotification;
++    const iconArg = args.find((a) => a.startsWith('--icon='));
++    let newArgs = args;
++
++    if (iconArg) {
++        newArgs = args.filter((a) => a !== iconArg);
++
++        try {
++            const response = await net.fetch(iconArg.replace('--icon=', ''), {
++                signal: AbortSignal.timeout(5000),
++            });
++            if (!response.ok) throw new Error(`HTTP status ${response.status}`);
++            const icon = Buffer.from(await response.arrayBuffer());
++
++            // The file is shared so it can only be written for the latest track
++            if (notification === latestNotification) {
++                const iconPath = path.join(tmpdir(), 'feishin-notify-icon');
++                writeFileSync(iconPath, icon);
++                newArgs = [`--icon=${iconPath}`, ...newArgs];
 +            }
-+        });
-+        return;
++        } catch (error) {
++            log.error('Failed to fetch notification icon', error);
++        }
++
++        // The track changed whilst downloading
++        if (notification !== latestNotification) return;
 +    }
 +
-+    const iconUrl = args[iconIndex].replace('--icon=', '');
-+    const iconPath = path.join(tmpdir(), 'feishin-notify-icon');
-+
-+    const request = net.request(iconUrl);
-+    request.on('response', (response) => {
-+        const file = createWriteStream(iconPath);
-+        response.on('data', (chunk) => file.write(chunk));
-+        response.on('end', () => {
-+            file.end(() => {
-+                const newArgs = [...args];
-+                newArgs[iconIndex] = `--icon=${iconPath}`;
-+                execFile('notify-send', newArgs, (error) => {
-+                    if (error) {
-+                        createLog({ message: `notify-send failed: ${error.message}`, type: 'error' });
-+                    }
-+                });
-+            });
-+        });
++    execFile('notify-send', newArgs, (error) => {
++        if (error) log.error('notify-send failed', error);
 +    });
-+    request.on('error', (error) => {
-+        createLog({ message: `Failed to fetch notification icon: ${error.message}`, type: 'error' });
-+        const newArgs = args.filter((_, i) => i !== iconIndex);
-+        execFile('notify-send', newArgs);
-+    });
-+    request.end();
 +});
 +
  ipcMain.handle('power-save-blocker-start', (_event, { full }: { full: boolean }) => {
      if (powerSaveBlockerId !== null) {
          return powerSaveBlockerId;
 diff --git a/src/renderer/features/player/hooks/use-scrobble.ts b/src/renderer/features/player/hooks/use-scrobble.ts
-index 98b4af6b..030fbf48 100644
+index e5aca60..9a6d01a 100644
 --- a/src/renderer/features/player/hooks/use-scrobble.ts
 +++ b/src/renderer/features/player/hooks/use-scrobble.ts
-@@ -328,15 +328,22 @@ export const useScrobble = () => {
+@@ -405,15 +405,23 @@ export const useScrobble = () => {
                      ) {
                          const artists =
                              currentSong.artists?.length > 0
@@ -80,6 +82,7 @@ index 98b4af6b..030fbf48 100644
 +                            '--transient',
 +                            '--hint=string:x-canonical-private-synchronous:feishin-track',
 +                            ...(imageUrlRef.current ? [`--icon=${imageUrlRef.current}`] : []),
++                            '--',
 +                            currentSong.name,
 +                            `${artists} – ${currentSong.album}`,
 +                        ];
@@ -92,5 +95,5 @@ index 98b4af6b..030fbf48 100644
 -                            });
 +                            window.api.ipc.send('notify-send', args);
                          } catch (error) {
-                             logFn.error('an error occurred while sending a desktop notification', {
-                                 category: LogCategory.SCROBBLE,
+                             logger.error('an error occurred while sending a desktop notification', {
+                                 error: error as Error,

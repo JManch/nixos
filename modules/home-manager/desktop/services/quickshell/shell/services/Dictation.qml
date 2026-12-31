@@ -19,6 +19,8 @@ Singleton {
 
     // Useful when something else needs the VRAM
     property bool useCpu: false
+    // What the current dictation uses, which switching doesn't change
+    property bool onCpu: false
     property string last
     // When the key was pressed whilst it's held to record, otherwise 0
     property real heldSince: 0
@@ -63,6 +65,7 @@ Singleton {
             unmuted = Audio.source;
             unmuted.audio.muted = false;
         }
+        onCpu = useCpu;
         recording = true;
         recorder.running = true;
         // Loads the model whilst we're talking then waits for its input to be closed
@@ -127,7 +130,7 @@ Singleton {
     Process {
         id: transcriber
 
-        command: [...root.commands?.transcribe ?? [], root.useCpu ? "cpu" : "auto", root.file]
+        command: [...root.commands?.transcribe ?? [], root.onCpu ? "cpu" : "auto", root.file]
         stdout: StdioCollector {
             id: output
         }

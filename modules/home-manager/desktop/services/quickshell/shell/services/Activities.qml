@@ -14,7 +14,7 @@ Singleton {
     readonly property list<Activity> all: [
         Activity {
             active: Dictation.active
-            icon: Dictation.recording ? "󰍬" : "󰦨"
+            icon: Dictation.recording ? "󰍬" : (Dictation.onCpu ? SysStats.cpu : SysStats.gpu).icon
             text: !Dictation.recording ? "Transcribing" : `Recording ${Format.timer(Dictation.elapsed)}`
             color: Dictation.recording ? Theme.red : Theme.accent
             levels: Dictation.recording && Audio.source ? Dictation.levels : []

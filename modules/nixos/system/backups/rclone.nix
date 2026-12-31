@@ -197,6 +197,20 @@ in
                         concatStringsSep " " (defaultFlags ++ backup.backendOptions.check.flags)
                       }
                     ''
+                    + optionalString (backup.backendOptions.prune.maxAge != null) (
+                      let
+                        inherit (backup.backendOptions.prune) maxAge minRecent;
+                        flags = concatStringsSep " " defaultFlags;
+                      in
+                      ''
+                        recent=$(rclone lsf "${remotePath}" --files-only --max-age ${maxAge} ${flags} | wc -l)
+                        if [[ $recent -ge ${toString minRecent} ]]; then
+                          rclone delete "${remotePath}" --min-age ${maxAge} ${flags}
+                        else
+                          echo "Only $recent files are newer than ${maxAge}, not deleting old files"
+                        fi
+                      ''
+                    )
                   ) backup.paths}
                 '';
               }
@@ -268,6 +282,26 @@ in
             type = types.listOf types.str;
             default = [ ];
             description = "List of flags appended to check command";
+          };
+        };
+
+        prune = {
+          maxAge = mkOption {
+            type = with types; nullOr str;
+            default = null;
+            example = "90d";
+            description = ''
+              Delete remote files older than this after a successful backup.
+            '';
+          };
+
+          minRecent = mkOption {
+            type = types.ints.positive;
+            default = 10;
+            description = ''
+              Do not delete anything unless there are at least this many remote
+              files newer than `maxAge`.
+            '';
           };
         };
       };

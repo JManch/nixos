@@ -20,6 +20,8 @@ Singleton {
     readonly property var devices: values.devices
     readonly property var commands: values.commands
     readonly property var indicators: values.indicators
+    // Null if there is no room to control
+    readonly property var homeAssistant: values.homeAssistant ?? null
 
     // Run a configured shell command, if there is one, detached from Quickshell. It isn't
     // typed as a string because that would turn null into "null".

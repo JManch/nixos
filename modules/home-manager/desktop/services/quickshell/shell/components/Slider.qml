@@ -7,6 +7,9 @@ Item {
     property string icon
     property real value
     property bool dimmed: false
+    property string valueText: `${Math.round(value * 100)}%`
+    property real valueWidth: 40
+    readonly property bool pressed: mouseArea.pressed
 
     signal moved(value: real)
     signal iconClicked
@@ -53,6 +56,8 @@ Item {
         }
 
         MouseArea {
+            id: mouseArea
+
             function update(x: real): void {
                 root.moved(Math.max(0, Math.min(1, x / width)));
             }
@@ -69,11 +74,11 @@ Item {
         id: valueLabel
 
         anchors.right: parent.right
-        width: 40
+        width: root.valueWidth
         height: parent.height
         horizontalAlignment: Text.AlignRight
         color: root.dimmed ? Theme.muted : Theme.text
-        text: `${Math.round(root.value * 100)}%`
+        text: root.valueText
     }
 
     ScrollSteps {

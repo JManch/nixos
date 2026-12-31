@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.components
+import qs.home
 import qs.notifications
 import qs.services
 
@@ -10,6 +11,8 @@ Item {
     required property string monitor
     required property int maxHeight
     readonly property int padding: 16
+    // Whether the Home Assistant page is shown instead
+    property bool showHome: false
 
     // Close first so that we don't end up in screenshots or recordings
     function closeAndRun(action: var): void {
@@ -18,11 +21,28 @@ Item {
         afterClose.restart();
     }
 
-    implicitHeight: layout.implicitHeight + 2 * padding + (history.visible ? history.height + layout.spacing : 0)
+    implicitHeight: showHome ? home.implicitHeight : layout.implicitHeight + 2 * padding + (history.count > 0 ? history.height + layout.spacing : 0)
+
+    Loader {
+        id: home
+
+        width: parent.width
+        active: root.showHome
+        sourceComponent: HomePage {}
+
+        Connections {
+            target: home.item
+
+            function onBack(): void {
+                root.showHome = false;
+            }
+        }
+    }
 
     ColumnLayout {
         id: layout
 
+        visible: !root.showHome
         x: root.padding
         y: root.padding
         width: parent.width - 2 * root.padding
@@ -47,6 +67,14 @@ Item {
 
         MediaCard {
             Layout.fillWidth: true
+        }
+
+        Button {
+            Layout.fillWidth: true
+            visible: Config.homeAssistant !== null
+            icon: "󰋜"
+            label: "Home"
+            onClicked: root.showHome = true
         }
 
         RowLayout {
@@ -171,7 +199,7 @@ Item {
         x: root.padding
         width: layout.width
         height: Math.min(contentHeight, available)
-        visible: count > 0
+        visible: count > 0 && !root.showHome
         clip: true
         spacing: 6
         boundsBehavior: Flickable.StopAtBounds

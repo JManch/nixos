@@ -36,6 +36,7 @@ let
   inherit (desktop.services) darkman;
 
   laptop = device.type == "laptop";
+  homeAssistant = device.hassIntegration.enable && cfg.homeAssistant != null;
   systemctl = getExe' pkgs.systemd "systemctl";
   darkmanExe = getExe config.services.darkman.package;
   launchApp = app: "${getExe pkgs.app2unit} -t service ${app}.desktop";
@@ -55,6 +56,16 @@ let
       indicators
       wallpapers
       ;
+    homeAssistant =
+      if homeAssistant then
+        cfg.homeAssistant
+        // {
+          url = device.hassIntegration.endpoint;
+          # Contains environment variables
+          tokenFile = config.age.secrets.hassToken.path;
+        }
+      else
+        null;
     zellij = config.${ns}.programs.shell.enable;
     shell = pkgs.runtimeShell;
     # Has to be undone to know the actual distance
@@ -291,6 +302,62 @@ in
       description = "Service statuses to display in the bar whilst they are active";
     };
 
+    homeAssistant = mkOption {
+      type = types.nullOr (
+        types.submodule {
+          options = {
+            room = mkOption {
+              type = types.str;
+              example = "joshua";
+              description = "Home Assistant room ID";
+            };
+
+            lights = mkOption {
+              type = types.listOf (
+                types.submodule {
+                  options = {
+                    id = mkOption {
+                      type = types.str;
+                      example = "joshua_lamp_bed";
+                      description = "Light entity ID";
+                    };
+
+                    name = mkOption {
+                      type = types.str;
+                      description = "Name to display";
+                    };
+
+                    icon = mkOption {
+                      type = types.str;
+                      default = "󰌵";
+                      description = "Icon to display";
+                    };
+                  };
+                }
+              );
+              default = [ ];
+              description = "Lights that can be individually toggled";
+            };
+
+            spotlights = mkOption {
+              type = with types; listOf (listOf str);
+              default = [ ];
+              description = "Entity IDs of ceiling spotlights in each row, as seen from above";
+            };
+
+            airConditioning = nullOrStr "Climate entity ID of the air conditioning";
+            underfloorHeating = nullOrStr "Climate entity ID of the underfloor heating";
+            temperature = nullOrStr "Entity ID of the temperature sensor";
+          };
+        }
+      );
+      default = null;
+      description = ''
+        Room to control from the control center. Requires the device to have
+        hass integration enabled.
+      '';
+    };
+
     ipc = mkOption {
       type = types.str;
       readOnly = true;
@@ -306,12 +373,16 @@ in
 
   programs.quickshell = {
     enable = true;
-    package = addPatches pkgs.quickshell [
-      # Requests would replace the active one, which then never finishes
-      "quickshell-polkit-queue.patch"
-      # Otherwise it loses track of named workspaces that have an ID
-      "quickshell-find-workspace-by-id.patch"
-    ];
+    package =
+      (addPatches pkgs.quickshell [
+        # Requests would replace the active one, which then never finishes
+        "quickshell-polkit-queue.patch"
+        # Otherwise it loses track of named workspaces that have an ID
+        "quickshell-find-workspace-by-id.patch"
+      ]).overrideAttrs
+        (old: {
+          buildInputs = old.buildInputs ++ optional homeAssistant pkgs.qt6.qtwebsockets;
+        });
     configs.shell = shell;
     activeConfig = "shell";
     systemd.enable = true;

@@ -50,7 +50,49 @@ in
       };
 
       services = {
-        quickshell.enable = true;
+        quickshell = {
+          enable = true;
+          homeAssistant = {
+            room = "joshua";
+            airConditioning = "joshua_faikin_mqtt_hvac";
+            underfloorHeating = "joshua_room_underfloor_heating";
+            temperature = "joshua_sensor_temperature";
+            spotlights = [
+              [
+                "joshua_spot_ceiling_4"
+                "joshua_spot_ceiling_5"
+                "joshua_spot_ceiling_6"
+              ]
+              [
+                "joshua_spot_ceiling_1"
+                "joshua_spot_ceiling_2"
+                "joshua_spot_ceiling_3"
+              ]
+            ];
+            lights = [
+              {
+                id = "joshua_lamp_floor";
+                name = "Floor";
+                icon = "󰣝";
+              }
+              {
+                id = "joshua_lamp_bed";
+                name = "Bed";
+                icon = "󰋣";
+              }
+              {
+                id = "joshua_play_desk_1";
+                name = "Desk 1";
+                icon = "󰥟";
+              }
+              {
+                id = "joshua_play_desk_2";
+                name = "Desk 2";
+                icon = "󰥟";
+              }
+            ];
+          };
+        };
         hypridle.enable = true;
         wayvnc.enable = true;
         hyprsunset.enable = true;

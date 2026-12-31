@@ -12,6 +12,8 @@ Item {
     readonly property bool playing: player?.isPlaying ?? false
     readonly property string title: player?.trackTitle ?? ""
     readonly property string album: player?.trackAlbum ?? ""
+    // Singles usually have the same name as their album
+    readonly property string detail: album.toLowerCase() === title.toLowerCase() ? player?.trackArtist ?? "" : album
 
     // Not worth showing if there's only space for a few letters
     visible: title !== "" && maxWidth >= 100
@@ -45,7 +47,7 @@ Item {
             width: Math.min(implicitWidth, root.maxWidth - icon.width - row.spacing)
             elide: Text.ElideRight
             font.weight: Font.Normal
-            text: root.album ? `${root.title} – ${root.album}` : root.title
+            text: root.detail ? `${root.title} – ${root.detail}` : root.title
         }
     }
 

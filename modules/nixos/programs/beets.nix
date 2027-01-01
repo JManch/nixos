@@ -4,7 +4,7 @@
   config,
 }:
 let
-  inherit (lib) ns getExe singleton;
+  inherit (lib) ns singleton;
   inherit (config.${ns}.hardware.file-system) mediaDir;
 in
 {
@@ -107,6 +107,7 @@ in
                 "albumartists"
                 "albumtype"
                 "albumtypes"
+                "genres"
                 "year"
               ];
             };

@@ -52,38 +52,9 @@
   ...
 }:
 let
-  # The firmware requires exactly 5 points and uses the hotspot temperature,
-  # ignoring `temperature_key`. Allowed range is 25-100C.
-  fanCurves = {
-    default = {
-      "65" = "0.25";
-      "70" = "0.5";
-      "75" = "0.6";
-      "80" = "0.65";
-      "90" = "0.75";
-    };
-
-    # LLM inference is bursty so use a long plateau to keep the fan speed
-    # consistent. Only ramps up to protect against high temperatures.
-    llm = {
-      "25" = "0.5";
-      "60" = "0.5";
-      "80" = "0.5";
-      "90" = "0.65";
-      "100" = "1.0";
-    };
-  };
-
-  formatCurve =
-    quote: curve:
-    "{${
-      lib.concatStringsSep ", " (
-        lib.mapAttrsToList (temp: speed: "${quote}${temp}${quote}: ${speed}") curve
-      )
-    }}";
-
-  # Toggles between the default fan config and one that suits running LLMs. Lasts
-  # until toggled again or lactd restarts.
+  # Switches between the default fan curve and a static speed. LLM inference is
+  # bursty so with a curve the fans constantly ramp up and down. Lasts until
+  # switched back or lactd restarts.
   toggleLlmFans = pkgs.writeShellApplication {
     name = "toggle-llm-fans";
     excludeShellChecks = [ "SC2016" ]; # jaq variables in single quotes
@@ -92,25 +63,37 @@ let
       nmap
     ];
     text = ''
+      state=''${1:-toggle}
+      if [[ $state != @(on|off|toggle) ]]; then
+        echo "Usage: toggle-llm-fans [on|off]" >&2
+        exit 1
+      fi
+
       request() { ncat -U /run/lactd.sock | jaq -ce 'if .status == "ok" then .data else error(tostring) end'; }
 
       id=$(echo '{"command": "list_devices"}' | request | jaq -r '.[0].id')
       # "command" must come before "args" in requests
       config=$(jaq -nc --arg id "$id" '{command: "get_gpu_config", args: {id: $id}}' | request)
 
-      if [[ $(jaq '.pmfw_options.zero_rpm' <<< "$config") == true ]]; then
-        state=on zero_rpm=false curve='${formatCurve "\"" fanCurves.llm}'
-      else
-        state=off zero_rpm=true curve='${formatCurve "\"" fanCurves.default}'
+      current=$(jaq -r '.fan_control_settings.mode' <<< "$config")
+      if [[ $state == toggle ]]; then
+        if [[ $current == curve ]]; then state=on; else state=off; fi
+      fi
+      if [[ $state == on ]]; then mode=static; else mode=curve; fi
+      if [[ $mode == "$current" ]]; then
+        echo "LLM fans already $state"
+        exit
       fi
 
-      jaq -c --arg id "$id" --argjson zero_rpm "$zero_rpm" --argjson curve "$curve" \
-        '{command: "set_gpu_config", args: {id: $id, config: (.pmfw_options.zero_rpm = $zero_rpm | .fan_control_settings.curve = $curve)}}' \
+      # Static mode also disables zero RPM
+      jaq -c --arg id "$id" --arg mode "$mode" \
+        '{command: "set_gpu_config", args: {id: $id, config: (.fan_control_settings.mode = $mode)}}' \
         <<< "$config" | request > /dev/null
       echo '{"command": "confirm_pending_config", "args": {"command": "confirm"}}' | request > /dev/null
       echo "LLM fans $state"
     '';
   };
+
 in
 {
   # Tracker for second monitor flickering issue: https://gitlab.freedesktop.org/drm/amd/-/issues/2904
@@ -196,10 +179,16 @@ in
               fan_control_enabled: true
               fan_control_settings:
                 mode: curve
-                static_speed: 0.5
+                static_speed: 0.8 # used by toggle-llm-fans
                 temperature_key: edge
                 interval_ms: 500
-                curve: ${formatCurve "" fanCurves.default}
+                # Firmware uses the hotspot temperature, ignoring temperature_key
+                curve:
+                  65: 0.25
+                  70: 0.5
+                  75: 0.6
+                  80: 0.65
+                  90: 0.75
                 spindown_delay_ms: 5000
                 change_threshold: 2
               pmfw_options:

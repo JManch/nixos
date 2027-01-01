@@ -282,6 +282,51 @@ in
       };
   };
 
+  systemd.services.llm-fans = {
+    description = "Static GPU fan speed whilst llama-cpp is working";
+    wantedBy = [ "llama-cpp.service" ];
+    bindsTo = [ "llama-cpp.service" ];
+    requires = [ "lactd.service" ];
+    after = [
+      "llama-cpp.service"
+      "lactd.service"
+    ];
+    serviceConfig = {
+      # Enables the static fan speed when llama-cpp starts working on a request and
+      # disables it after 5 minutes without any. Slots log their progress every few
+      # seconds whilst working.
+      ExecStart = lib.getExe (
+        pkgs.writeShellApplication {
+          name = "llm-fans-watcher";
+          runtimeInputs = [
+            toggleLlmFans
+            pkgs.gnugrep
+            pkgs.systemd
+          ];
+          text = ''
+            active=false
+            while true; do
+              rc=0
+              read -r -t 300 _ || rc=$?
+              if ((rc == 0)); then
+                # If this fails it's retried on the next log line
+                if [[ $active == false ]] && toggle-llm-fans on; then active=true; fi
+              elif ((rc > 128)); then
+                if [[ $active == true ]] && toggle-llm-fans off; then active=false; fi
+              else
+                echo "Lost the llama-cpp logs" >&2
+                exit 1
+              fi
+            done < <(journalctl -u llama-cpp -f -n 0 -o cat | grep --line-buffered -E 'slot .*\| task [0-9]+ \|')
+          '';
+        }
+      );
+      ExecStopPost = "${lib.getExe toggleLlmFans} off";
+      Restart = "on-failure";
+      RestartSec = 10;
+    };
+  };
+
   # Does not build with lto kernel
   # programs.ryzen-monitor-ng.enable = true;
 

@@ -23,6 +23,13 @@ let
     RUNTIME_ARGS+=(--bind ~/.cache/pi ~/.cache/pi)
   '';
 
+  # Pi has no --add-dir flag so tell it about the directories in the prompt
+  describeAddDirs = codingAgent.jailCombinators.add-runtime ''
+    if ((''${#_add_dirs[@]})); then
+      set -- --append-system-prompt "You also have read-write access to these directories outside the working directory:$(printf '\n- %s' "''${_add_dirs[@]}")" "$@"
+    fi
+  '';
+
   package = codingAgent.jail {
     name = "pi";
     pkg = pkgs.pi-coding-agent;
@@ -38,7 +45,10 @@ let
     extraPkgs = [ pkgs.nodejs_latest ];
     # Only set by pi-hass, which passes the MCP server URL to the jail
     extraFwdEnv = [ "PI_HASS_MCP_URL" ];
-    extraJailOptions = [ mountCache ];
+    extraJailOptions = [
+      mountCache
+      describeAddDirs
+    ];
   };
 
   inherit (osConfig.${lib.ns}.core.device) hassIntegration;

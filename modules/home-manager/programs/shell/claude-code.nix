@@ -11,24 +11,6 @@ let
   configDir = "${config.xdg.configHome}/claude";
   codingAgent = import ../../../../lib/coding-agent.nix { inherit lib pkgs inputs; };
 
-  # Bind directories passed with --add-dir read-write. Mounts are fixed at
-  # startup so /add-dir can't work. To add a dir to a running session, exit and
-  # resume with `claude --continue --add-dir <dir>`.
-  mountAddDirs = codingAgent.jailCombinators.add-runtime ''
-    _add_dir=0
-    for _arg in "$@"; do
-      case $_arg in
-        --add-dir) _add_dir=1; continue ;;
-        --add-dir=*) _dir=''${_arg#--add-dir=} ;;
-        -*) _add_dir=0; continue ;;
-        *) [[ $_add_dir == 1 ]] || continue; _dir=$_arg ;;
-      esac
-      if _dir=$(${pkgs.coreutils}/bin/realpath -e -- "$_dir" 2>/dev/null) && [[ -d $_dir ]]; then
-        RUNTIME_ARGS+=(--bind "$_dir" "$_dir")
-      fi
-    done
-  '';
-
   claudeSync = pkgs.writeShellApplication {
     name = "claude-sync";
     runtimeInputs = with pkgs; [
@@ -108,7 +90,7 @@ let
     inherit configDir;
     hostName = osConfig.networking.hostName;
     env.CLAUDE_CONFIG_DIR = configDir;
-    extraJailOptions = [ mountAddDirs ];
+    nativeAddDir = true;
   };
 
   inherit (osConfig.${lib.ns}.core.device) hassIntegration;

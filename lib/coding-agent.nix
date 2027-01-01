@@ -125,6 +125,8 @@ in
       extraPkgs ? [ ],
       extraFwdEnv ? [ ],
       extraJailOptions ? [ ],
+      # Whether the agent has its own --add-dir flag. If not it's stripped.
+      nativeAddDir ? false,
     }:
     let
       commonJailOptions = with jailCombinators; [
@@ -133,6 +135,36 @@ in
         (try-readwrite (noescape "~/.remote-builds"))
         (try-readwrite (noescape "~/.config/nixos"))
       ];
+      # Bind directories passed with --add-dir read-write. Mounts are fixed at
+      # startup so to add a dir to a running session, exit and resume with
+      # `--continue --add-dir <dir>`.
+      mountAddDirs = jailCombinators.add-runtime ''
+        _args=("$@")
+        _rest=()
+        _add_dirs=()
+        _mode=
+        while (($#)); do
+          _arg=$1
+          case $_arg in
+            --) break ;;
+            --add-dir) _mode=first; shift; continue ;;
+            --add-dir=*) _mode=single; _arg=''${_arg#--add-dir=} ;;
+            -*) _mode= ;;
+          esac
+          if [[ -n $_mode ]] && _dir=$(${pkgs.coreutils}/bin/realpath -e -- "$_arg" 2>/dev/null) && [[ -d $_dir ]]; then
+            _add_dirs+=("$_dir")
+            RUNTIME_ARGS+=(--bind "$_dir" "$_dir")
+            if [[ $_mode == single ]]; then _mode=""; else _mode="more"; fi
+          elif [[ $_mode == first || $_mode == single ]]; then
+            echo "${name}: --add-dir: not a directory: $_arg" >&2
+            exit 1
+          else
+            _rest+=("$_arg")
+          fi
+          shift
+        done
+        set -- ${if nativeAddDir then ''"''${_args[@]}"'' else ''"''${_rest[@]}" "$@"''}
+      '';
       # Created on the host before the jail starts so it's always mounted,
       # even if agent-paste hasn't been run yet
       mountResources = jailCombinators.add-runtime ''
@@ -170,7 +202,7 @@ in
       enableGitWorktrees = true;
       # System registry so nixpkgs# etc. resolve to our pinned flake inputs
       extraReadonlyDirs = [ "/etc/nix/registry.json" ];
-      extraJailOptions = commonJailOptions ++ extraJailOptions ++ [ mountResources ];
+      extraJailOptions = commonJailOptions ++ [ mountAddDirs ] ++ extraJailOptions ++ [ mountResources ];
     })
     // lib.optionalAttrs (pkg ? version) { inherit (pkg) version; }
     // lib.optionalAttrs (pkg ? meta) { inherit (pkg) meta; };

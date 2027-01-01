@@ -162,6 +162,10 @@ in
       wantedBy = mkForce (optional cfg.worker.autoStart "multi-user.target");
     };
 
+    # If a model can't fit in VRAM llama-server just logs a warning and loads it
+    # anyway, spilling into RAM. Doesn't detect spills that happen after loading.
+    programs.zsh.shellAliases.llama-check-spill = "journalctl -u llama-cpp -b --all --no-pager --grep 'failed to fit params' || echo 'No spills logged at model load this boot'";
+
     ns.persistence.directories = singleton {
       directory = "/var/lib/private/llama-cpp";
       user = "nobody";

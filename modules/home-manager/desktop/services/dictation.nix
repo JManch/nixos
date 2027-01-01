@@ -1,16 +1,20 @@
 {
   lib,
+  cfg,
   pkgs,
   config,
 }:
 let
-  inherit (lib) ns getExe getExe';
+  inherit (lib)
+    ns
+    types
+    mkOption
+    getExe
+    getExe'
+    ;
   inherit (lib.${ns}) mkHyprBind;
 
-  model = pkgs.fetchurl {
-    url = "https://models.voxtype.io/cohere/cohere-transcribe-2.0-q8_0-gguf/cohere-transcribe-2.0-Q8_0.gguf";
-    hash = "sha256-VUHt8pbRwurHKqKZ1lOtdQ3BFhyJhuGj31YMPxUH2co=";
-  };
+  transcribe = getExe pkgs.${ns}.dictate-transcribe;
 
   paste = pkgs.writeShellApplication {
     name = "dictation-paste";
@@ -59,6 +63,28 @@ in
     "Dictation requires Quickshell"
   ];
 
+  opts.models = {
+    gpu = mkOption {
+      type = types.package;
+      default = pkgs.fetchurl {
+        url = "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/c5ee570b152bafdede71a08da15a10526d889209/cohere-transcribe-2.0-Q8_0.gguf";
+        hash = "sha256-VUHt8pbRwurHKqKZ1lOtdQ3BFhyJhuGj31YMPxUH2co=";
+      };
+      defaultText = "Cohere Transcribe 2.0";
+      description = "GGUF model supported by transcribe.cpp to use in GPU mode";
+    };
+
+    cpu = mkOption {
+      type = types.package;
+      default = pkgs.fetchurl {
+        url = "https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf/resolve/e964315c3683c5c767418452ccce0819f455ac11/cohere-transcribe-2.0-nano-Q8_0.gguf";
+        hash = "sha256-KvsWvOA+dfLCWu/D28Dquoc0qYpt2zu6UBR9a2/LzYk=";
+      };
+      defaultText = "Cohere Transcribe 2.0 Nano";
+      description = "GGUF model supported by transcribe.cpp to use in CPU mode";
+    };
+  };
+
   # Otherwise the microphone would stay unmuted if we're recording. Uses the PID because
   # the config has already changed when rebuilding.
   systemd.user.services.quickshell.Service.ExecStop =
@@ -75,9 +101,15 @@ in
         "--rate=16000"
         "--channels=1"
       ];
-      transcribe = [
-        (getExe pkgs.${ns}.dictate-transcribe)
-        model
+      transcribeGpu = [
+        transcribe
+        cfg.models.gpu
+        "auto"
+      ];
+      transcribeCpu = [
+        transcribe
+        cfg.models.cpu
+        "cpu"
       ];
       paste = [ (getExe paste) ];
       copy = [

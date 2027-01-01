@@ -261,8 +261,8 @@ in
       description = ''
         Commands used for dictation, null to disable it:
         - record: writes raw audio to a file until it's terminated
-        - transcribe: loads the model, waits for its input to be closed and then prints
-          what was said in the file. Takes "auto" or "cpu" before the file.
+        - transcribeGpu, transcribeCpu: loads the model, waits for its input to be closed
+          and then prints what was said in the file
         - paste: pastes text into the focused window
         - copy: copies text
       '';

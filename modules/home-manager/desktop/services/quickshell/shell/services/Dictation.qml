@@ -130,7 +130,7 @@ Singleton {
     Process {
         id: transcriber
 
-        command: [...root.commands?.transcribe ?? [], root.onCpu ? "cpu" : "auto", root.file]
+        command: [...(root.onCpu ? root.commands?.transcribeCpu : root.commands?.transcribeGpu) ?? [], root.file]
         stdout: StdioCollector {
             id: output
         }

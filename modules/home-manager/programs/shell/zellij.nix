@@ -215,7 +215,6 @@ in
           bind "Alt Shift r" { SwitchToMode "renametab"; TabNameInput 0; }
           bind "Alt c" { TogglePaneEmbedOrFloating; }
           bind "Alt m" { NewTab; }
-          bind "Alt Enter" { NewPane; }
           bind "Alt Shift Enter" { NewTab; }
           bind "Alt n" { ToggleTab; }
           bind "Alt w" { CloseTab; }

@@ -798,6 +798,7 @@ in
 
   home.packages = [
     piSync
+    codingAgent.inspect
     codingAgent.paste
   ]
   ++ lib.optional hassIntegration.enable piHass;

@@ -530,6 +530,7 @@ in
   '';
 
   home.packages = [
+    codingAgent.inspect
     codingAgent.paste
     claudeSync
     (pkgs.writeShellScriptBin "claude-unjailed" ''

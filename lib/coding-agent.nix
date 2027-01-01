@@ -55,6 +55,64 @@ in
     '';
   };
 
+  # Opens a shell in the root file system of a running agent jail
+  inspect = pkgs.writeShellApplication {
+    name = "agent-inspect";
+    runtimeInputs = with pkgs; [
+      coreutils
+      fzf
+      gawk
+      gnused
+      procps
+    ];
+    text = ''
+      usage() {
+        echo "Usage: agent-inspect [-p] [PATH]"
+        echo "Open a shell at PATH (default /) in the file system of a running agent jail"
+        echo "  -p  print the host path instead of opening a shell"
+      }
+
+      print=false
+      while getopts "ph" opt; do
+        case $opt in
+          p) print=true ;;
+          h) usage; exit ;;
+          *) usage >&2; exit 1 ;;
+        esac
+      done
+      shift $((OPTIND - 1))
+      path="''${1:-/}"
+
+      jails=()
+      for pid in $(pgrep -x bwrap); do
+        # The outer bwrap process stays in the host's mount namespace. Only the
+        # inner one is PID 1 of its own namespace.
+        [[ $(awk '/^NSpid:/ && NF > 2 { print $NF }' "/proc/$pid/status" 2>/dev/null) == 1 ]] || continue
+        name=$(tr '\0' '\n' 2>/dev/null < "/proc/$pid/cmdline" | sed -n '/^AGENT_JAIL$/{n;p}') || continue
+        [[ -n $name ]] || continue
+        agent=$(pgrep -o -P "$pid") || continue
+        cwd=$(readlink "/proc/$agent/cwd") || continue
+        jails+=("$agent"$'\t'"$name"$'\t'"$cwd")
+      done
+
+      case ''${#jails[@]} in
+        0) echo "No running agent jails" >&2; exit 1 ;;
+        1) jail=''${jails[0]} ;;
+        *) jail=$(printf '%s\n' "''${jails[@]}" | fzf --height=~50% --header="Select an agent jail") || exit ;;
+      esac
+      IFS=$'\t' read -r agent name cwd <<< "$jail"
+
+      target="/proc/$agent/root/''${path#/}"
+      if [[ $print == true ]]; then
+        echo "$target"
+        exit
+      fi
+      echo "Inspecting $name jail (PID $agent, $cwd)" >&2
+      cd "$target"
+      exec "''${SHELL:-bash}"
+    '';
+  };
+
   # Bubblewrap jail for a coding agent, as used for Claude Code. Mounts only
   # the config dir, the working dir and the paths below read-write
   jail =
@@ -87,9 +145,12 @@ in
       inherit
         name
         pkg
-        env
         extraPkgs
         ;
+      # Identifies the jail for agent-inspect
+      env = env // {
+        AGENT_JAIL = name;
+      };
       configPaths = [ configDir ];
       fwdEnv = [
         "ZELLIJ"

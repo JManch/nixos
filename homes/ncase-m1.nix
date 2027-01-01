@@ -135,6 +135,7 @@ in
         cava.enable = true;
         claude-code.enable = true;
         pi-coding-agent.enable = true;
+        opencode.enable = true;
         git.enable = true;
         fastfetch.enable = true;
         neovim.enable = true;

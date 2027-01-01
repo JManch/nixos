@@ -66,6 +66,7 @@
         cava.enable = true;
         claude-code.enable = true;
         pi-coding-agent.enable = true;
+        opencode.enable = true;
         git.enable = true;
         neovim.enable = true;
         fastfetch.enable = true;

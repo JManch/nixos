@@ -18,13 +18,20 @@ let
 
   setup = # bash
     ''
-      if [[ $(id -u) != 0 ]]; then
-         echo "agenix script must be run as root" >&2
+      if [[ $PWD != */nix-resources/secrets ]]; then
+         echo "agenix script must be run in secrets dir of nix-resources" >&2
          exit 1
       fi
 
-      if [[ $PWD != */nix-resources/secrets ]]; then
-         echo "agenix script must be run in secrets dir of nix-resources" >&2
+      if [[ ''${EDITOR:-} != "cp /dev/stdin" ]]; then
+        export EDITOR=nano
+      fi
+    '';
+
+  decryptKeys = # bash
+    ''
+      if [[ $(id -u) != 0 ]]; then
+         echo "agenix script must be run as root to decrypt secrets" >&2
          exit 1
       fi
 
@@ -41,10 +48,6 @@ let
       for file in $(fd --base-directory "$bootstrap_kit" --absolute-path --type file --exclude "*.pub" "ssh_host_ed25519_key|agenix_key"); do
         keys+=" -i $file"
       done
-
-      if [[ ''${EDITOR:-} != "cp /dev/stdin" ]]; then
-        export EDITOR=nano
-      fi
     '';
 
   editSecretScript = pkgs.writeShellApplication {
@@ -58,6 +61,17 @@ let
 
       ${setup}
 
+      # Creating a secret only needs the public keys
+      if [[ ! -e $1 ]]; then
+        agenix -e "$1"
+        if [[ $(id -u) == 0 && -e $1 ]]; then
+          chown 1000:100 "$1"
+        fi
+        exit 0
+      fi
+
+      ${decryptKeys}
+
       eval agenix -e "$1" "$keys" < /dev/stdin
       chown 1000:100 ./*
     '';
@@ -68,6 +82,7 @@ let
     runtimeInputs = scriptInputs;
     text = ''
       ${setup}
+      ${decryptKeys}
       eval agenix -r "$keys"
       chown 1000:100 ./*
     '';

@@ -178,15 +178,16 @@ in
       wantedBy = mkForce (optional cfg.rpc.autoStart "multi-user.target");
 
       serviceConfig = {
-        ExecStart = "${lib.getExe' pkgs.llama-cpp-vulkan "ggml-rpc-server"} -H ${cfg.rpc.host} -p ${toString cfg.rpc.port}";
+        # Cache tensors on disk so clients don't resend them on every model load.
+        # Only tensors larger than 10MiB are cached.
+        ExecStart = "${lib.getExe' pkgs.llama-cpp-vulkan "ggml-rpc-server"} -c -H ${cfg.rpc.host} -p ${toString cfg.rpc.port}";
         Restart = "on-failure";
         RestartSec = 300;
 
         DynamicUser = true;
-        StateDirectory = "llama-cpp";
-        CacheDirectory = "llama-cpp";
-        WorkingDirectory = "/var/lib/llama-cpp";
-        Environment = [ "LLAMA_CACHE=/var/cache/llama-cpp" ];
+        StateDirectory = "llama-cpp-rpc";
+        WorkingDirectory = "/var/lib/llama-cpp-rpc";
+        Environment = [ "LLAMA_CACHE=/var/lib/llama-cpp-rpc" ];
 
         AmbientCapabilities = [ "" ];
         CapabilityBoundingSet = [ "" ];
@@ -228,6 +229,13 @@ in
     networking.firewall.interfaces = genAttrs cfg.rpc.interfaces (_: {
       allowedTCPPorts = [ cfg.rpc.port ];
     });
+
+    ns.persistence.directories = singleton {
+      directory = "/var/lib/private/llama-cpp-rpc";
+      user = "nobody";
+      group = "nogroup";
+      mode = "0700";
+    };
   })
 
   (mkIf cfg.proxy.enable {

@@ -19,6 +19,7 @@ in
     ./disko.nix
     ./hardware-configuration.nix
     ./friends-dns.nix
+    inputs.nix-resources.nixosModules.garmin-sleep
   ];
 
   ${ns} = {
@@ -69,6 +70,7 @@ in
       air-vpn.confinement.enable = true;
       atuin-server.enable = true;
       fluxer.enable = true;
+      garmin-sleep.enable = true;
       anki-sync-server.enable = true;
       arr-stack.enable = true;
       qbittorrent-nox.enable = true;

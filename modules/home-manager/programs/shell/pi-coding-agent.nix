@@ -144,6 +144,25 @@ let
     }
   '';
 
+  # Whilst the agent is working Pi steers on enter and queues on the follow-up
+  # key. This swaps them. Not done by swapping the keybinds because the follow-up
+  # key sends built-in commands and !bash to the model as plain text.
+  queueExtension = pkgs.writeText "pi-queue.ts" ''
+    import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+
+    export default function (pi: ExtensionAPI) {
+      pi.on("input", ({ text, images, source, streamingBehavior }) => {
+        // Messages sent below come back here with the "extension" source
+        if (source !== "interactive" || !streamingBehavior) return;
+        pi.sendUserMessage(images?.length ? [{ type: "text", text }, ...images] : text, {
+          deliverAs: streamingBehavior === "steer" ? "followUp" : "steer",
+          expandPromptTemplates: true,
+        });
+        return { action: "handled" };
+      });
+    }
+  '';
+
   # The context size that llama-cpp loads a model with depends on how much VRAM
   # is free. Pi's llama.cpp provider reads the actual size but only refreshes at
   # startup, which PI_OFFLINE disables, or when running /llama. Until a model has
@@ -753,6 +772,9 @@ in
       extensions = [ ];
     };
 
+    # Steers because queueExtension swaps steering and follow-ups
+    keybindings."app.message.followUp" = "ctrl+enter";
+
     # Models are discovered from the llama.cpp server at runtime.
     context = ''
       ${codingAgent.rules.nixos}
@@ -781,6 +803,7 @@ in
     "${configDir}/extensions/footer.ts".source = footerExtension;
     "${configDir}/extensions/context.ts".source = contextExtension;
     "${configDir}/extensions/prefill.ts".source = prefillExtension;
+    "${configDir}/extensions/queue.ts".source = queueExtension;
   }
   // lib.mapAttrs' (
     name: source: lib.nameValuePair "${configDir}/skills/${name}" { inherit source; }

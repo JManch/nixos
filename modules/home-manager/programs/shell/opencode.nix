@@ -72,6 +72,7 @@ in
     context = ''
       ${codingAgent.rules.nixos}
 
+      ${codingAgent.rules.playwright}
       The sections below only apply when working on `.nix` files.
 
       ${codingAgent.rules.nixComments}

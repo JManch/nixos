@@ -257,6 +257,22 @@ in
         at the newest file there.
     '';
 
+    playwright = ''
+      # Playwright
+
+      Browsers downloaded by `playwright install` don't run on NixOS. Don't try
+      to fix them with wrappers or `LD_LIBRARY_PATH`. Use the ones from nixpkgs:
+
+      - Set `PLAYWRIGHT_BROWSERS_PATH` to the output of
+        `nix build --no-link --print-out-paths nixpkgs#playwright-driver.browsers`
+        and `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS=true`.
+      - Each Playwright version only works with its own browser builds. The
+        project's version must match the major and minor version of
+        `nix eval --raw nixpkgs#playwright-driver.version`.
+      - There is no display so always launch browsers headless. Don't set the
+        executable path.
+    '';
+
     nixComments = ''
       # Comments in Nix files
 

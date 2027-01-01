@@ -792,6 +792,7 @@ in
         which page would likely have it. The user is happy to search for you.
       - Never present a guess as fact. Say what you couldn't confirm.
 
+      ${codingAgent.rules.playwright}
       The sections below only apply when working on `.nix` files.
 
       ${codingAgent.rules.nixComments}

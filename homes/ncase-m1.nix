@@ -57,6 +57,16 @@ in
             airConditioning = "joshua_faikin_mqtt_hvac";
             underfloorHeating = "joshua_room_underfloor_heating";
             temperature = "joshua_sensor_temperature";
+            blinds = [
+              {
+                id = "joshua_blind_garden";
+                name = "Garden";
+              }
+              {
+                id = "joshua_blind_driveway";
+                name = "Driveway";
+              }
+            ];
             spotlights = [
               [
                 "joshua_spot_ceiling_4"

@@ -1,42 +1,72 @@
 import QtQuick
 import qs.components
+import qs.services
 
-// Position of the blinds. They only start moving after letting go.
-Slider {
+// Position of a blind, or all of them. It only starts moving after letting go.
+Item {
     id: root
 
-    readonly property string entity: HomeAssistant.blinds
+    required property string entity
+    required property string label
+    readonly property int position: HomeAssistant.blindPosition(entity)
+    readonly property int target: HomeAssistant.blindTarget(entity)
     property int pending: -1
-    readonly property int target: HomeAssistant.blindsTarget
+
+    function apply(): void {
+        delay.stop();
+        if (pending < 0)
+            return;
+        HomeAssistant.moveBlind(entity, pending);
+        pending = -1;
+    }
 
     visible: HomeAssistant.exists(entity)
     enabled: HomeAssistant.available(entity)
-    icon: HomeAssistant.blindsPosition > 0 ? "󱀑" : "󰂬"
-    value: (pending >= 0 ? pending : HomeAssistant.blindsPosition) / 100
-    valueText: pending < 0 && target >= 0 ? `→ ${target}%` : `${Math.round(value * 100)}%`
-    valueWidth: 48
-    onMoved: value => {
-        pending = Math.round(value * 100);
-        apply.restart();
-    }
-    onPressedChanged: {
-        if (!pressed && pending >= 0)
-            apply.triggered();
-    }
-    onIconClicked: HomeAssistant.moveBlinds(HomeAssistant.blindsPosition > 0 ? 0 : 100)
-    // Closing the panel shouldn't discard it
-    Component.onDestruction: apply.triggered()
+    implicitHeight: slider.implicitHeight
 
+    // Closing the panel shouldn't discard it
+    Component.onDestruction: apply()
+
+    StyledText {
+        id: name
+
+        width: 76
+        height: parent.height
+        elide: Text.ElideRight
+        color: root.enabled ? Theme.text : Theme.muted
+        font.pixelSize: 13
+        text: root.label
+    }
+
+    Slider {
+        id: slider
+
+        anchors.left: name.right
+        anchors.right: parent.right
+        dimmed: !root.enabled
+        icon: root.position > 0 ? "󱀑" : "󰂬"
+        value: (root.pending >= 0 ? root.pending : root.position) / 100
+        valueText: root.pending < 0 && root.target >= 0 ? `→ ${root.target}%` : `${Math.round(value * 100)}%`
+        valueWidth: 54
+        onMoved: value => {
+            root.pending = Math.round(value * 100);
+            delay.restart();
+        }
+        onPressedChanged: {
+            if (!pressed)
+                root.apply();
+        }
+        onIconClicked: HomeAssistant.moveBlind(root.entity, root.position > 0 ? 0 : 100)
+    }
+
+    // Scrolling has no end
     Timer {
-        id: apply
+        id: delay
 
         interval: 400
         onTriggered: {
-            if (root.pressed || root.pending < 0)
-                return;
-            HomeAssistant.moveBlinds(root.pending);
-            root.pending = -1;
-            stop();
+            if (!slider.pressed)
+                root.apply();
         }
     }
 }

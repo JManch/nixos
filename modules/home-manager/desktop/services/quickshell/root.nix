@@ -367,6 +367,27 @@ in
               description = "Entity IDs of ceiling spotlights in each row, as seen from above";
             };
 
+            blinds = mkOption {
+              type = types.listOf (
+                types.submodule {
+                  options = {
+                    id = mkOption {
+                      type = types.str;
+                      example = "joshua_blind_garden";
+                      description = "Cover entity ID";
+                    };
+
+                    name = mkOption {
+                      type = types.str;
+                      description = "Name to display";
+                    };
+                  };
+                }
+              );
+              default = [ ];
+              description = "Blinds that can be individually controlled";
+            };
+
             airConditioning = nullOrStr "Climate entity ID of the air conditioning";
             underfloorHeating = nullOrStr "Climate entity ID of the underfloor heating";
             temperature = nullOrStr "Entity ID of the temperature sensor";

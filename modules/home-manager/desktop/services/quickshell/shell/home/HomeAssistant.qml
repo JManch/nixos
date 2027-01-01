@@ -161,26 +161,34 @@ Singleton {
 
     // Blinds
 
-    // Position that was asked for, until they get there. Otherwise -1.
-    property int blindsTarget: -1
-    readonly property int blindsPosition: get(blinds, "current_position") ?? (get(blinds, "state") === "closed" ? 0 : 100)
-    readonly property bool blindsMoving: ["opening", "closing"].includes(get(blinds, "state"))
+    // Positions that were asked for, until they get there
+    property var blindTargets: ({})
 
-    onBlindsMovingChanged: {
-        if (!blindsMoving && !blindsStart.running)
-            blindsTarget = -1;
-    }
-    onBlindsPositionChanged: {
-        if (Math.abs(blindsPosition - blindsTarget) <= 1)
-            blindsTarget = -1;
+    function blindPosition(id: string): int {
+        return get(id, "current_position") ?? (get(id, "state") === "closed" ? 0 : 100);
     }
 
-    function moveBlinds(position: int): void {
-        if (!available(blinds) || position === blindsPosition)
+    // -1 if it isn't going anywhere
+    function blindTarget(id: string): int {
+        return blindTargets[id]?.position ?? -1;
+    }
+
+    function moveBlind(id: string, position: int): void {
+        if (!available(id) || position === blindPosition(id))
             return;
-        blindsTarget = position;
+        // Whichever was asked for last is what they are doing
+        const others = id === blinds ? {} : Object.assign({}, blindTargets, { [blinds]: undefined });
+        blindTargets = Object.assign({}, others, { [id]: { position, started: Date.now() } });
         blindsStart.restart();
-        call("cover.set_cover_position", blinds, { position }, {});
+        call("cover.set_cover_position", id, { position }, {});
+    }
+
+    // Forget the targets of blinds that got there or stopped. They take a moment to start
+    // moving, or never do if they are already there.
+    function settleBlinds(): void {
+        const moving = Object.entries(blindTargets).filter(([id, target]) => target && Math.abs(blindPosition(id) - target.position) > 1 && (["opening", "closing"].includes(get(id, "state")) || Date.now() - target.started < 3000));
+        if (moving.length < Object.keys(blindTargets).length)
+            blindTargets = moving.reduce((targets, [id, target]) => Object.assign(targets, { [id]: target }), {});
     }
 
     // Climate
@@ -214,6 +222,7 @@ Singleton {
             delete next[id];
         entities = next;
         settle((id, name, request) => matches(id, name, request.value));
+        settleBlinds();
     }
 
     function receive(message: var): void {
@@ -224,7 +233,7 @@ Singleton {
         case "auth_ok":
             subscription = send({
                 type: "subscribe_entities",
-                entity_ids: [lights, blinds, autoLights, autoBlinds, adaptive, sleepMode, airConditioning, underfloorHeating, temperature, ...[].concat(...config.spotlights).map(id => `light.${id}`), ...config.lights.map(light => `light.${light.id}`)].filter(id => id !== "")
+                entity_ids: [lights, blinds, autoLights, autoBlinds, adaptive, sleepMode, airConditioning, underfloorHeating, temperature, ...[].concat(...config.spotlights).map(id => `light.${id}`), ...config.lights.map(light => `light.${light.id}`), ...config.blinds.map(blind => `cover.${blind.id}`)].filter(id => id !== "")
             });
             break;
         case "auth_invalid":
@@ -260,7 +269,7 @@ Singleton {
         ready = false;
         entities = {};
         requested = {};
-        blindsTarget = -1;
+        blindTargets = {};
         lastId = 0;
     }
 
@@ -311,15 +320,11 @@ Singleton {
         }
     }
 
-    // They take a moment to start moving, or never do if they are already there
     Timer {
         id: blindsStart
 
-        interval: 3000
-        onTriggered: {
-            if (!root.blindsMoving)
-                root.blindsTarget = -1;
-        }
+        interval: 3050
+        onTriggered: root.settleBlinds()
     }
 
     // Stay connected for long enough to send the last changes

@@ -69,8 +69,27 @@ Page {
             Column {
                 spacing: 12
 
-                BlindsSlider {
+                Column {
                     width: parent.width
+                    spacing: 4
+
+                    BlindsSlider {
+                        width: parent.width
+                        entity: HomeAssistant.blinds
+                        label: "All"
+                    }
+
+                    Repeater {
+                        model: HomeAssistant.config.blinds
+
+                        delegate: BlindsSlider {
+                            required property var modelData
+
+                            width: parent.width
+                            entity: `cover.${modelData.id}`
+                            label: modelData.name
+                        }
+                    }
                 }
 
                 AutoBlinds {

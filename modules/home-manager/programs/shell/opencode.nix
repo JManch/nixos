@@ -38,7 +38,6 @@ in
     };
 
     settings = {
-      model = "llama-cpp/${defaultModel}";
       share = "disabled";
       update = "disable";
       # Compact at 60% because llama-cpp gets slow with a large context
@@ -51,8 +50,9 @@ in
         # llama-cpp lists context sizes and modalities in the OpenRouter format.
         # The openai format only reads model IDs.
         discovery.format = "openrouter";
-        # Discovery finishes too late for the default model to be selected at
-        # startup unless it's declared
+        # Discovery finishes too late for a model to be selected at startup unless
+        # one is declared. Not using the `model` option because switching agents
+        # then resets the selected model.
         models.${defaultModel} = { };
       };
 

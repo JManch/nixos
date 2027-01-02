@@ -20,6 +20,7 @@ in
     ./hardware-configuration.nix
     ./friends-dns.nix
     inputs.nix-resources.nixosModules.garmin-sleep
+    inputs.nix-resources.nixosModules.fluxer-bedtime-bot
   ];
 
   ${ns} = {

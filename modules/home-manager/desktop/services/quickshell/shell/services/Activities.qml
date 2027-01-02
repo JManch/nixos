@@ -15,9 +15,9 @@ Singleton {
         Activity {
             active: Dictation.active
             icon: Dictation.recording ? "󰍬" : (Dictation.onCpu ? SysStats.cpu : SysStats.gpu).icon
-            text: !Dictation.recording ? "Transcribing" : `Recording ${Format.timer(Dictation.elapsed)}`
-            color: Dictation.recording ? Theme.red : Theme.accent
-            levels: Dictation.recording && Audio.source ? Dictation.levels : []
+            text: !Dictation.recording ? "Transcribing" : !Dictation.hearing ? "Starting" : `Recording ${Format.timer(Dictation.elapsed)}`
+            color: !Dictation.recording ? Theme.accent : Dictation.hearing ? Theme.red : Theme.yellow
+            levels: Dictation.hearing ? Dictation.levels : []
             overlay: true
             peekable: false
             onRightClicked: Dictation.cancel()

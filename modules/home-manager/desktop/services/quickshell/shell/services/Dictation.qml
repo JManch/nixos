@@ -14,6 +14,8 @@ Singleton {
     readonly property string file: `${Quickshell.env("XDG_RUNTIME_DIR")}/dictation.raw`
 
     property bool recording: false
+    // Whether the recording has any sound yet. Microphones can take a moment to wake up.
+    property bool hearing: false
     property bool transcribing: false
     readonly property bool active: recording || transcribing
 
@@ -27,12 +29,13 @@ Singleton {
     // The microphone if we unmuted it. The default could change whilst recording.
     property PwNode unmuted: null
 
-    // Seconds since the recording started
+    // Seconds since we started hearing something
     property int elapsed: 0
     // Most recent microphone levels from 0 to 1
     property list<real> levels: Array(8).fill(0)
 
     onRecordingChanged: {
+        hearing = false;
         elapsed = 0;
         levels = Array(8).fill(0);
     }
@@ -185,6 +188,13 @@ Singleton {
 
         node: Audio.source
         enabled: root.recording
+        // It's exactly 0 until then
+        onPeakChanged: {
+            if (root.recording && !root.hearing && peak > 0) {
+                root.hearing = true;
+                root.elapsed = 0;
+            }
+        }
     }
 
     Timer {
